@@ -1,7 +1,12 @@
 "use server";
 
 import { zodFail } from "@/lib/action-state";
-import { registerSchema, readRegisterForm } from "@/lib/register-form";
+import {
+  registerSchema,
+  readRegisterForm,
+  readRegisterValues,
+  type RegisterValues,
+} from "@/lib/register-form";
 import { createClient } from "@/lib/supabase/server";
 import { provisionMemberLogin } from "@/app/app/members/provision-login";
 import { logActivityAs } from "@/lib/activity";
@@ -48,6 +53,9 @@ export type RegisterState = {
   loginTempPassword?: string;
   loginNote?: string;
   fieldErrors?: Record<string, string>;
+  // Echoed back on an error so the form can repaint the fields the user typed;
+  // see readRegisterValues. Absent on success (the form unmounts to the receipt).
+  values?: RegisterValues;
 };
 
 function isAdult(dob: string): boolean {
@@ -58,7 +66,23 @@ function isAdult(dob: string): boolean {
   return d <= cutoff;
 }
 
+// Public entry point. Runs the registration, then — on any error — echoes the
+// submitted field values back so the form survives React 19's post-action reset
+// (see readRegisterValues). Success returns untouched: the form unmounts to the
+// receipt, so there is nothing to repaint. Every error path flows through here,
+// so no individual `return` inside the body has to remember to carry values.
 export async function registerMember(
+  prev: RegisterState,
+  formData: FormData,
+): Promise<RegisterState> {
+  const result = await registerMemberInner(prev, formData);
+  if (result.status === "error") {
+    return { ...result, values: readRegisterValues(formData) };
+  }
+  return result;
+}
+
+async function registerMemberInner(
   _prev: RegisterState,
   formData: FormData,
 ): Promise<RegisterState> {
