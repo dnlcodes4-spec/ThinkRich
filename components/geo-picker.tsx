@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { Button } from "@/components/ui/button";
 import { GeoPickerAddUnit } from "./geo-picker-add-unit";
 import { GeoPickerAddWard } from "./geo-picker-add-ward";
 
@@ -23,6 +24,7 @@ export async function GeoPicker({
   locked,
   hiddenFields = {},
   submitLabel = "Show",
+  submitPrimary = false,
   addPollingUnit = false,
   addWard = false,
 }: {
@@ -32,6 +34,9 @@ export async function GeoPicker({
   locked: GeoSelection;
   hiddenFields?: Record<string, string>;
   submitLabel?: string;
+  /** Render the submit as a prominent primary button (for step-through flows
+   *  where it is the obvious "continue", not a secondary "show these" filter). */
+  submitPrimary?: boolean;
   /** Offer an inline "add a polling unit" once a ward is chosen (CR-0018). */
   addPollingUnit?: boolean;
   /** Offer an inline "add a ward" once an LGA is chosen (mirrors CR-0018). */
@@ -109,12 +114,18 @@ export async function GeoPicker({
         {field("lga", "LGA", lgas, lgaId, reaches(depth, "lga"))}
         {field("ward", "Ward", wards, wardId, reaches(depth, "ward"))}
         {field("pu", "Polling unit", units, puId, reaches(depth, "polling_unit"))}
-        <button
-          type="submit"
-          className="min-h-11 shrink-0 rounded-sm border border-border bg-surface-muted px-4 text-sm font-semibold text-foreground hover:bg-border"
-        >
-          {submitLabel}
-        </button>
+        {submitPrimary ? (
+          <Button type="submit" className="shrink-0 rounded-sm sm:self-end">
+            {submitLabel}
+          </Button>
+        ) : (
+          <button
+            type="submit"
+            className="min-h-11 shrink-0 rounded-sm border border-border bg-surface-muted px-4 text-sm font-semibold text-foreground hover:bg-border"
+          >
+            {submitLabel}
+          </button>
+        )}
       </form>
       {showAddUnit ? (
         <GeoPickerAddUnit wardId={wardId!} action={action} params={preserved} />

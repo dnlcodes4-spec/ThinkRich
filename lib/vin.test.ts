@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { sanitizeVin, isValidVin, normalizeVin, VIN_LENGTH } from "./vin";
+import { sanitizeVin, isValidVin, normalizeVin, VIN_LENGTH, VIN_MIN_LENGTH } from "./vin";
 
 const VALID = "90F5B05EEB1234567AB"; // 19 chars
+const VALID_18 = "90F5B05EEB1234567A"; // 18 chars — some INEC cards are this short
 
 describe("sanitizeVin", () => {
   it("strips the separators people actually type", () => {
@@ -23,12 +24,18 @@ describe("sanitizeVin", () => {
 });
 
 describe("isValidVin", () => {
-  it("accepts exactly 19 uppercase alphanumerics", () => {
+  it("accepts 19 uppercase alphanumerics", () => {
     expect(isValidVin(VALID)).toBe(true);
   });
 
-  it("rejects the wrong length", () => {
-    expect(isValidVin(VALID.slice(0, 18))).toBe(false);
+  it("accepts 18, the shorter length some INEC cards carry", () => {
+    expect(isValidVin(VALID_18)).toBe(true);
+    expect(VALID_18).toHaveLength(VIN_MIN_LENGTH);
+  });
+
+  it("rejects lengths outside 18–19", () => {
+    expect(isValidVin(VALID.slice(0, 17))).toBe(false); // 17, too short
+    expect(isValidVin(VALID + "C")).toBe(false); // 20, too long
     expect(isValidVin("")).toBe(false);
   });
 
@@ -43,10 +50,14 @@ describe("normalizeVin", () => {
     expect(normalizeVin("90f5b-05eeb-1234567ab")).toBe(VALID);
   });
 
+  it("accepts an 18-character card", () => {
+    expect(normalizeVin("90F5B05EEB1234567A")).toBe(VALID_18);
+  });
+
   it("returns null for absent or unusable input", () => {
     expect(normalizeVin(null)).toBeNull();
     expect(normalizeVin("")).toBeNull();
-    expect(normalizeVin("too-short")).toBeNull();
+    expect(normalizeVin("too-short")).toBeNull(); // 8 sanitised chars
   });
 
   it("is idempotent, so re-normalising a stored value is safe", () => {
