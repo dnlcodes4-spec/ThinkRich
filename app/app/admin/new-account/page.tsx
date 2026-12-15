@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { GeoPicker } from "@/components/geo-picker";
+import { Button } from "@/components/ui/button";
 import { isNationalTier } from "@/lib/terms";
 import { NewAccountForm } from "./new-account-form";
 import { allowedTargets, ROLE_LEVEL, LEVEL_LABEL, roleLabel, type Role, type GeoLevel } from "./tiers";
@@ -147,12 +148,9 @@ export default async function NewAccountPage({
                 ))}
               </select>
             </label>
-            <button
-              type="submit"
-              className="min-h-11 shrink-0 rounded-sm border border-border bg-surface-muted px-4 text-sm font-semibold text-foreground hover:bg-border"
-            >
+            <Button type="submit" className="shrink-0 rounded-sm">
               Continue
-            </button>
+            </Button>
           </form>
         </section>
       ) : null}
@@ -169,7 +167,8 @@ export default async function NewAccountPage({
             depth={level}
             locked={locked}
             hiddenFields={{ role: target.role }}
-            submitLabel="Choose area"
+            submitLabel="Continue"
+            submitPrimary
             addPollingUnit={level === "polling_unit"}
             addWard={level === "ward"}
           />
