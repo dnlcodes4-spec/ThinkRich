@@ -26,6 +26,18 @@ export function RegisterMemberForm(props: RegisterFormProps) {
 function Inner({ onReset, pollingUnitId, leaders }: RegisterFormProps & { onReset: () => void }) {
   const [state, action, pending] = useActionState(registerMember, initial);
   const fe = state.fieldErrors ?? {};
+  // React 19 resets this uncontrolled `<form action>` once the action settles,
+  // including on a validation error, which would otherwise blank every field.
+  // Two mechanisms keep the registrar's input:
+  //  - Text inputs are uncontrolled: the action echoes the submitted values back
+  //    on an error and we feed them as each field's defaultValue, so the reset
+  //    lands on what was typed, not "".
+  //  - Selects ignore a changed defaultValue after mount and a reset returns them
+  //    to their first default, so they are controlled here instead; their state
+  //    rides through the reset the same way VinInput's does.
+  const v = state.values;
+  const [gender, setGender] = useState(v?.gender ?? "");
+  const [registeredBy, setRegisteredBy] = useState(v?.registered_by ?? "");
   // Artifact form: on success it shows the persistent block above, so no toast.
   const error = state.status === "error" ? state.message : undefined;
 
@@ -84,7 +96,13 @@ function Inner({ onReset, pollingUnitId, leaders }: RegisterFormProps & { onRese
               : "No leader has been created in this polling unit yet, so you will hold this voter yourself."}
           </p>
           {leaders.length > 0 ? (
-            <Select label="Leader" name="registered_by" defaultValue="" error={fe.registered_by}>
+            <Select
+              label="Leader"
+              name="registered_by"
+              value={registeredBy}
+              onChange={(e) => setRegisteredBy(e.target.value)}
+              error={fe.registered_by}
+            >
               <option value="">No leader (I will hold this voter)</option>
               {leaders.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -99,13 +117,14 @@ function Inner({ onReset, pollingUnitId, leaders }: RegisterFormProps & { onRese
       <fieldset className="min-w-0 border-0 p-0">
         <legend className="mb-4 text-sm font-semibold text-foreground">Voter details</legend>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Input label="Full name" name="full_name" autoComplete="name" required error={fe.full_name} />
+          <Input label="Full name" name="full_name" autoComplete="name" required defaultValue={v?.full_name ?? ""} error={fe.full_name} />
           <Input
             label="Phone number"
             name="phone"
             type="tel"
             autoComplete="tel"
             required
+            defaultValue={v?.phone ?? ""}
             hint="Nigerian mobile, e.g. 0803 123 4567."
             error={fe.phone}
           />
@@ -114,12 +133,20 @@ function Inner({ onReset, pollingUnitId, leaders }: RegisterFormProps & { onRese
             name="date_of_birth"
             type="date"
             required
+            defaultValue={v?.date_of_birth ?? ""}
             hint="Must be 18 or older."
             error={fe.date_of_birth}
           />
-          <Input label="NIN" name="nin" required hint="National ID number" error={fe.nin} />
-          <VinInput error={fe.vin} />
-          <Select label="Gender" name="gender" required defaultValue="" error={fe.gender}>
+          <Input label="NIN" name="nin" required defaultValue={v?.nin ?? ""} hint="National ID number" error={fe.nin} />
+          <VinInput defaultValue={v?.vin ?? ""} error={fe.vin} />
+          <Select
+            label="Gender"
+            name="gender"
+            required
+            value={gender}
+            onChange={(e) => setGender(e.target.value)}
+            error={fe.gender}
+          >
             <option value="" disabled>
               Select&hellip;
             </option>
@@ -135,9 +162,9 @@ function Inner({ onReset, pollingUnitId, leaders }: RegisterFormProps & { onRese
         </legend>
         <p className="mb-4 text-sm text-muted">Used for voter rewards. You can add this later.</p>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Input label="Bank name" name="bank_name" error={fe.bank_name} />
-          <Input label="Account name" name="account_name" error={fe.account_name} />
-          <Input label="Account number" name="account_number" inputMode="numeric" error={fe.account_number} />
+          <Input label="Bank name" name="bank_name" defaultValue={v?.bank_name ?? ""} error={fe.bank_name} />
+          <Input label="Account name" name="account_name" defaultValue={v?.account_name ?? ""} error={fe.account_name} />
+          <Input label="Account number" name="account_number" inputMode="numeric" defaultValue={v?.account_number ?? ""} error={fe.account_number} />
         </div>
       </fieldset>
 
@@ -153,6 +180,7 @@ function Inner({ onReset, pollingUnitId, leaders }: RegisterFormProps & { onRese
           type="email"
           autoComplete="off"
           required
+          defaultValue={v?.email ?? ""}
           error={fe.email}
         />
       </fieldset>

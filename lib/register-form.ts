@@ -38,6 +38,44 @@ function str(formData: FormData, key: string): string {
   return typeof v === "string" ? v : "";
 }
 
+// The raw string values the form needs to repaint itself after a failed submit.
+// React 19 auto-resets an uncontrolled `<form action>` once the action settles,
+// success OR error, so without this every field would blank out on a validation
+// error (the VIN only survived because its input is controlled). The action
+// echoes these back on an error result and the form feeds them to each field's
+// `defaultValue`, so the reset lands on the values the user just typed. Only the
+// user-entered text fields are carried; geography comes from the URL/props.
+export type RegisterValues = {
+  full_name: string;
+  date_of_birth: string;
+  nin: string;
+  vin: string;
+  phone: string;
+  gender: string;
+  email: string;
+  account_number: string;
+  account_name: string;
+  bank_name: string;
+  registered_by: string;
+};
+
+/** Raw, untrimmed field values for repopulating the form after an error. */
+export function readRegisterValues(formData: FormData): RegisterValues {
+  return {
+    full_name: str(formData, "full_name"),
+    date_of_birth: str(formData, "date_of_birth"),
+    nin: str(formData, "nin"),
+    vin: str(formData, "vin"),
+    phone: str(formData, "phone"),
+    gender: str(formData, "gender"),
+    email: str(formData, "email"),
+    account_number: str(formData, "account_number"),
+    account_name: str(formData, "account_name"),
+    bank_name: str(formData, "bank_name"),
+    registered_by: str(formData, "registered_by"),
+  };
+}
+
 /** Shape the FormData into the object the schema expects, with no stray nulls. */
 export function readRegisterForm(formData: FormData): Record<string, unknown> {
   return {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { registerSchema, readRegisterForm } from "./register-form";
+import { registerSchema, readRegisterForm, readRegisterValues } from "./register-form";
 
 function fd(entries: Record<string, string>): FormData {
   const f = new FormData();
@@ -84,5 +84,61 @@ describe("register-form", () => {
     expect(messages).toContain("Enter the voter's full name.");
     expect(messages).toContain("Enter the voter's email address.");
     expect(messages).toContain("Enter the voter's card number (VIN).");
+  });
+});
+
+describe("readRegisterValues", () => {
+  it("returns every user-entered field for repopulating the form after an error", () => {
+    const values = readRegisterValues(
+      fd({
+        full_name: "Ada Obi",
+        date_of_birth: "1990-01-01",
+        nin: "12345678901",
+        vin: "90F5B05EEB1234567AB",
+        phone: "08031234567",
+        gender: "male",
+        email: "ada@example.com",
+        account_number: "0123456789",
+        account_name: "Ada Obi",
+        bank_name: "Test Bank",
+        registered_by: "11111111-1111-4111-8111-111111111111",
+      }),
+    );
+    expect(values).toEqual({
+      full_name: "Ada Obi",
+      date_of_birth: "1990-01-01",
+      nin: "12345678901",
+      vin: "90F5B05EEB1234567AB",
+      phone: "08031234567",
+      gender: "male",
+      email: "ada@example.com",
+      account_number: "0123456789",
+      account_name: "Ada Obi",
+      bank_name: "Test Bank",
+      registered_by: "11111111-1111-4111-8111-111111111111",
+    });
+  });
+
+  it("keeps the raw value untrimmed so the user sees exactly what they typed", () => {
+    const values = readRegisterValues(fd({ full_name: "  Ada  ", vin: "90F5B-05EEB" }));
+    expect(values.full_name).toBe("  Ada  ");
+    expect(values.vin).toBe("90F5B-05EEB");
+  });
+
+  it("coalesces absent fields to empty strings, never null", () => {
+    const values = readRegisterValues(fd({}));
+    expect(values).toEqual({
+      full_name: "",
+      date_of_birth: "",
+      nin: "",
+      vin: "",
+      phone: "",
+      gender: "",
+      email: "",
+      account_number: "",
+      account_name: "",
+      bank_name: "",
+      registered_by: "",
+    });
   });
 });
