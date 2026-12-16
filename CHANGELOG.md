@@ -180,6 +180,17 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Wrong dashboard or "your role cannot ..." right after sign-in.** A failed profile read was
+  treated as "no profile", which then became a role: a super admin saw the member home
+  (`role ?? "member"`), and new-account said "Your role cannot create accounts", until a hard
+  refresh. Reproduced in production on 2026-12-16. New `lib/auth/caller.ts` (`getCaller()`) looks
+  up the user and profile once per request (shared by the layout and the page through React
+  `cache`), retries a failed read (up to 3 attempts, waiting 0.5 s then 1 s), logs the Supabase error code, and reports an error rather
+  than a role. Home, new-account and register now throw into the error boundary on a failed lookup
+  instead of rendering for the wrong role. The `/app` and stats error pages now use Next 16's
+  `unstable_retry()`, so "Try again" re-fetches from the server (`reset` only re-rendered the
+  client). The remaining pages still use their own lookups and move over incrementally (finding F3,
+  `docs/architecture/reviews/2026-12-15-architecture-review.md`).
 - **Registering a voter could permanently fail on a perfectly valid VIN** with "enter the
   19-character number from the voter's card." `voter_ids` has only ever had an INSERT RLS policy —
   0029 dropped SELECT outright and neither it nor UPDATE was ever recreated. Registration wrote the

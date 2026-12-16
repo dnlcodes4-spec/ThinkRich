@@ -8,10 +8,11 @@ import { Button } from "@/components/ui/button";
 // the app-wide boundary. Plain words, a retry, and never the raw error text.
 export default function StatsError({
   error,
-  reset,
+  unstable_retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  // Next 16: re-fetches the segment; `reset` would only re-render the client.
+  unstable_retry: () => void;
 }) {
   useEffect(() => {
     console.error("Stats route error:", error.digest ?? error.message);
@@ -27,7 +28,7 @@ export default function StatsError({
           This is usually temporary. Try again, and if it keeps happening, tell your coordinator.
         </p>
         <div className="mt-4">
-          <Button onClick={reset}>Try again</Button>
+          <Button onClick={() => unstable_retry()}>Try again</Button>
         </div>
         {error.digest ? (
           <p className="mt-4 text-xs text-muted">

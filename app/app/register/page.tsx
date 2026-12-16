@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getCaller, CallerLookupError } from "@/lib/auth/caller";
 import { GeoPicker } from "@/components/geo-picker";
 import { RegisterMemberForm } from "./register-form";
 
@@ -26,17 +28,12 @@ export default async function RegisterMemberPage({
 }) {
   const sp = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data: profile } = user
-    ? await supabase
-        .from("profiles")
-        .select("role, state_id, lga_id, ward_id, polling_unit_id")
-        .eq("id", user.id)
-        .maybeSingle()
-    : { data: null };
+  // A failed lookup must not read as "your role cannot register voters".
+  const caller = await getCaller();
+  if (caller.status === "error") throw new CallerLookupError(caller.stage, caller.code);
+  if (caller.status === "signed_out") redirect("/login");
+  const user = caller.user;
+  const profile = caller.status === "ok" ? caller.profile : null;
 
   const role = profile?.role ?? "";
   const fixedPu = FIXED_PU_ROLES.includes(role);
