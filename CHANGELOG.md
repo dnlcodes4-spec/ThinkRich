@@ -180,6 +180,11 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Closing a state by hand now sticks, and reactivating a State Coordinator reopens their
+  state.** The switch on the States page is a recorded override (`closed_by_admin`, migration
+  0061): appointing or reactivating a state admin no longer silently reopens a state an admin
+  closed. Deactivating the last state admin already closed the state; reactivating them now
+  opens it again unless an admin closed it by hand. Review F7 item 4.
 - **A failed account lookup no longer turns into "you can't do that" anywhere.** Every page and
   action now gets the signed-in user from one place (`lib/auth/caller.ts`). A failed lookup shows
   the error page with a retry, or "We could not confirm your account just now", instead of a

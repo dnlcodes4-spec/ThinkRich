@@ -182,7 +182,9 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
    (`admin/team/actions.ts:40`) does not reopen the state. The manual toggle
    (`admin/states/actions.ts:28-31`) can close a state that still has an admin, which
    contradicts `data-model.md:53`. **Disagrees.** Fix: one trigger that both opens and closes.
-   Open product question (raised by the F6 fix): a partner's state admin opens the shared
+   **Decided and fixed 2026-12-16** (0061): any state admin, core or partner, opens the switch;
+   a manual close is a recorded override (`closed_by_admin`) appointments respect;
+   reactivating a state admin reopens the state. Original question (raised by the F6 fix): a partner's state admin opens the shared
    `states.is_active` flag for everyone, and the close trigger counts partner state admins too.
    Decide whether a partner appointment should open a state for core registration.
    Then decide whether a manual close is an override (store it as its own column) or not allowed.

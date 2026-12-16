@@ -1099,6 +1099,7 @@ export type Database = {
       }
       states: {
         Row: {
+          closed_by_admin: boolean
           code: string
           created_at: string
           id: string
@@ -1106,6 +1107,7 @@ export type Database = {
           name: string
         }
         Insert: {
+          closed_by_admin?: boolean
           code: string
           created_at?: string
           id?: string
@@ -1113,6 +1115,7 @@ export type Database = {
           name: string
         }
         Update: {
+          closed_by_admin?: boolean
           code?: string
           created_at?: string
           id?: string
