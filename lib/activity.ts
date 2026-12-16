@@ -1,3 +1,4 @@
+import "server-only";
 import type { Database, Json } from "@/lib/database.types";
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import type { ActivityAction } from "@/lib/activity-meta";

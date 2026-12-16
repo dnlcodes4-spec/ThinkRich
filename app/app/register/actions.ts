@@ -1,5 +1,6 @@
 "use server";
 
+import { isNationalTier } from "@/lib/terms";
 import { zodFail } from "@/lib/action-state";
 import {
   registerSchema,
@@ -181,7 +182,9 @@ async function registerMemberInner(
   if (!state.is_active) {
     return {
       status: "error",
-      message: role === "national_admin"
+      // isNationalTier, not `=== "national_admin"`: a super admin can activate
+      // states too and got the coordinator wording (review F7 item 5).
+      message: isNationalTier(role)
         ? `${state.name} is not activated yet. Activate it, then register.`
         : "Your state is not active yet. Registration opens once it is activated.",
     };

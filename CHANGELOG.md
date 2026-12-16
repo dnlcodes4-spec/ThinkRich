@@ -180,6 +180,14 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Rules that lived only in app code now also hold in the database or the build** (review F7):
+  - A super admin registering into a closed state gets the "Activate it" message, not the
+    coordinator one (`isNationalTier` instead of `=== "national_admin"`).
+  - `change_requests.field` no longer accepts `vin`, matching the app's list. A test now pins
+    the two lists together (migration 0060).
+  - `profiles.status` only accepts `active` or `inactive` (migration 0060).
+  - The service-role, push, notify, activity and states modules import `server-only`, so a
+    client import fails the build instead of relying on a comment.
 - **The voting reminder names the LG Chairman candidate again.** It still read the `candidates`
   table that migration 0016 replaced with `candidacies`, so every reminder fell back to the
   generic title. It now reads published LG Chairman candidacies. Found by typing the Supabase
