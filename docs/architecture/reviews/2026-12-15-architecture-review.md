@@ -277,7 +277,8 @@ for RLS performance), or pass one `private.caller_ctx()` row into the scope func
 predicate the same, and prove it with the existing SQL RLS tests before and after. Expect
 10 to 100 times faster on every scoped read.
 
-**Cause 2: aggregates are computed by pulling whole tables into the app.** `movementTotal`
+**Cause 2: aggregates are computed by pulling whole tables into the app.** **Home page fixed 2026-12-16
+by migration 0059**; the stats page (`stats/page.tsx:113`) still pulls rows. `movementTotal`
 fetches every staff id and every onboarded member's `user_id` to de-duplicate them in JavaScript,
 on every home page load. Its own comment says it "would move to an aggregate RPC". The home
 page runs 21 queries. `app/app/stats/page.tsx:113` also pulls member and staff rows to aggregate

@@ -180,6 +180,11 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Home page totals are counted in the database.** "Everyone in the movement" and the national
+  map used to download every staff id and member row to count them in the app, and would have
+  undercounted silently past PostgREST's 1,000-row limit. Two scoped SQL functions
+  (`movement_total_in_scope`, `movement_by_state`, migration 0059) now return the figures under
+  the caller's own permissions. Review finding F8, cause 2.
 - **Dashboards and lists load much faster.** The database permission rules for members and
   profiles looked up the signed-in user again for every row they checked. They now read it once
   per query (migration 0058, same rules). Counting all members as the super admin went from
