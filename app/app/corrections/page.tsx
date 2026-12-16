@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createClient } from "@/lib/supabase/server";
+import { requireCaller } from "@/lib/auth/caller";
 import { fieldLabel } from "@/app/app/members/change-request-fields";
 import { reviewChangeRequest } from "@/app/app/members/detail-actions";
 import { isNationalTier, isPartnerScoped } from "@/lib/terms";
@@ -31,14 +32,9 @@ type Row = {
 
 export default async function CorrectionsPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: me } = user
-    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
-    : { data: null };
+  const { profile: me } = await requireCaller();
 
-  if (!me || me.role === "member") {
+  if (me.role === "member") {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-16">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">

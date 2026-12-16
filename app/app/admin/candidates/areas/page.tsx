@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { requireCaller } from "@/lib/auth/caller";
 import { type ConstituencyKind } from "@/lib/offices";
 import { isNationalTier } from "@/lib/terms";
 import { CandidateTabs } from "../tabs";
@@ -36,14 +37,9 @@ export default async function ConstituencyAreasPage({
 }) {
   const sp = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: profile } = user
-    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
-    : { data: null };
+  const { profile } = await requireCaller();
 
-  if (!isNationalTier(profile?.role)) {
+  if (!isNationalTier(profile.role)) {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-16">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">

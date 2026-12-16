@@ -180,6 +180,13 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **A failed account lookup no longer turns into "you can't do that" anywhere.** Every page and
+  action now gets the signed-in user from one place (`lib/auth/caller.ts`). A failed lookup shows
+  the error page with a retry, or "We could not confirm your account just now", instead of a
+  wrong role, a refusal, or (in member reactivate and delete) carrying on with an unknown role.
+  The layout no longer shows a false "complete your membership" prompt or the full navigation to
+  a partner it could not load. The proxy verifies the session token locally instead of calling
+  the Auth server on every request. A lint rule blocks new ad-hoc lookups. Review F3.
 - **The 18+ check agrees with the database on the birthday itself.** It compared a UTC-midnight
   date with the current local time; it now compares calendar dates like the members_min_age
   trigger, including Postgres's 29 February rule. Registration had its own copy of the check,

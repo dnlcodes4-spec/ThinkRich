@@ -13,8 +13,7 @@ import { partnerOnboardSchema } from "@/lib/partners";
 // neither of which any constraint would notice. So the mocks below model the
 // whole chain and the tests assert the unwinding, not just the return value.
 
-const getUser = vi.fn();
-const profileRole = vi.fn();
+const callerForAction = vi.fn();
 
 // Caller-client (RLS) spies. `partnersInsert` records the row AND supplies the
 // result the action sees, so a test sets both from one place.
@@ -31,13 +30,17 @@ const createUser = vi.fn();
 const deleteUser = vi.fn();
 const adminProfileInsert = vi.fn();
 
+// The caller comes from the shared caller layer; its real messages are kept.
+vi.mock("@/lib/auth/caller", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/caller")>()),
+  callerForAction: () => callerForAction(),
+}));
+
+const asCaller = (role: string) => ({ ok: true, user: { id: "caller-1" }, profile: { id: "caller-1", role } });
+
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
-    auth: { getUser: () => getUser() },
     from: (table: string) => {
-      if (table === "profiles") {
-        return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: profileRole() }) }) }) };
-      }
       if (table === "partners") {
         return {
           insert: (row: unknown) => {
@@ -95,6 +98,7 @@ vi.mock("@/lib/activity", () => ({ logActivityAs: vi.fn(async () => {}) }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 
 const { onboardPartner } = await import("./actions");
+const { LOOKUP_FAILED_MESSAGE, NO_PROFILE_MESSAGE, SIGNED_OUT_MESSAGE } = await import("@/lib/auth/caller");
 
 const base = {
   name: "Bridge Builders",
@@ -127,8 +131,7 @@ describe("onboardPartner", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test-service-key");
-    getUser.mockReturnValue({ data: { user: { id: "caller-1" } } });
-    profileRole.mockReturnValue({ role: "super_admin" });
+    callerForAction.mockResolvedValue(asCaller("super_admin"));
     // The happy path by default; each test breaks exactly one link.
     stateLookup.mockReturnValue({ id: "state-1" });
     vinOnMember.mockReturnValue(null);
@@ -140,23 +143,30 @@ describe("onboardPartner", () => {
   });
 
   it("rejects a non-super_admin caller", async () => {
-    profileRole.mockReturnValue({ role: "national_admin" });
+    callerForAction.mockResolvedValue(asCaller("national_admin"));
     const result = await onboardPartner(base);
     expect(result.status).toBe("error");
     expect(result.message).toMatch(/super admin/i);
   });
 
   it("rejects a caller with no profile at all", async () => {
-    profileRole.mockReturnValue(null);
+    callerForAction.mockResolvedValue({ ok: false, message: NO_PROFILE_MESSAGE });
     const result = await onboardPartner(base);
-    expect(result.status).toBe("error");
-    expect(result.message).toMatch(/super admin/i);
+    expect(result).toEqual({ status: "error", message: NO_PROFILE_MESSAGE });
+    expect(partnersInsert).not.toHaveBeenCalled();
   });
 
   it("rejects a signed-out caller", async () => {
-    getUser.mockReturnValue({ data: { user: null } });
+    callerForAction.mockResolvedValue({ ok: false, message: SIGNED_OUT_MESSAGE });
     const result = await onboardPartner(base);
     expect(result).toEqual({ status: "error", message: "You must be signed in." });
+  });
+
+  it("reports a failed caller lookup as a lookup failure, not a denial", async () => {
+    callerForAction.mockResolvedValue({ ok: false, message: LOOKUP_FAILED_MESSAGE });
+    const result = await onboardPartner(base);
+    expect(result).toEqual({ status: "error", message: LOOKUP_FAILED_MESSAGE });
+    expect(partnersInsert).not.toHaveBeenCalled();
   });
 
   it("reports bad input as field errors rather than throwing", async () => {

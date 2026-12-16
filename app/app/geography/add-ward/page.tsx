@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { requireCaller } from "@/lib/auth/caller";
 import { GeoPicker } from "@/components/geo-picker";
 import { AddWardPanel } from "./add-ward-panel";
 
@@ -20,15 +21,9 @@ export default async function AddWardPage({
   searchParams: Promise<{ state?: string; lga?: string }>;
 }) {
   const sp = await searchParams;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: profile } = user
-    ? await supabase.from("profiles").select("role, state_id, lga_id").eq("id", user.id).maybeSingle()
-    : { data: null };
+  const { profile } = await requireCaller();
 
-  if (!profile || !ADMIN_ROLES.includes(profile.role)) {
+  if (!ADMIN_ROLES.includes(profile.role)) {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-16">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Add a ward</h1>

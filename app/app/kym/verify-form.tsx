@@ -44,6 +44,13 @@ export function VerifyForm() {
           <p className="mt-1 text-sm text-muted">Your session ended while this page was open.</p>
         </div>
       ) : null}
+
+      {state.status === "error" ? (
+        <div role="alert" className="mt-4 rounded-card border border-border bg-surface-muted p-4">
+          <p className="text-sm font-semibold text-foreground">Could not check that code</p>
+          <p className="mt-1 text-sm text-muted">{state.message}</p>
+        </div>
+      ) : null}
     </div>
   );
 }

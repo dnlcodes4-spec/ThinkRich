@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { callerForAction } from "@/lib/auth/caller";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notify } from "@/lib/notify";
 import { logActivityAs } from "@/lib/activity";
@@ -21,14 +22,14 @@ const RETENTION_DAYS = 30;
 
 const nowIso = () => new Date().toISOString();
 
+// A failed lookup is an error, never a role (see lib/auth/caller.ts). Before,
+// a failed profile read came back as role null, which slipped past the
+// `role === "member"` refusals below.
 async function caller() {
+  const c = await callerForAction();
+  if (!c.ok) return c;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
-  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  return { supabase, userId: user.id, role: profile?.role ?? null };
+  return { ok: true as const, supabase, userId: c.user.id, role: c.profile.role };
 }
 
 // ─────────────────────────── member: opt out / cancel ───────────────────────────
@@ -37,7 +38,7 @@ export type OptOutState = { status: "idle" | "success" | "error"; message?: stri
 
 export async function requestOptOut(_prev: OptOutState, formData: FormData): Promise<OptOutState> {
   const c = await caller();
-  if (!c) return { status: "error", message: "You must be signed in." };
+  if (!c.ok) return { status: "error", message: c.message };
 
   const reason = z.string().trim().max(500).optional().safeParse(formData.get("reason") || undefined);
   const reasonText = reason.success ? (reason.data ?? null) : null;
@@ -94,7 +95,7 @@ export async function requestOptOut(_prev: OptOutState, formData: FormData): Pro
 // Member changes their mind during the retention window.
 export async function cancelOptOut(): Promise<void> {
   const c = await caller();
-  if (!c) return;
+  if (!c.ok) return;
   const { data: member } = await c.supabase
     .from("members")
     .select("id, status, full_name, registered_by")
@@ -128,7 +129,7 @@ export async function cancelOptOut(): Promise<void> {
 
 export async function reactivateMember(formData: FormData): Promise<void> {
   const c = await caller();
-  if (!c || c.role === "member") return;
+  if (!c.ok || c.role === "member") return;
   const id = z.string().uuid().safeParse(formData.get("member_id"));
   if (!id.success) return;
 
@@ -168,7 +169,7 @@ export async function reactivateMember(formData: FormData): Promise<void> {
 
 export async function deleteMember(formData: FormData): Promise<void> {
   const c = await caller();
-  if (!c || c.role === "member") return;
+  if (!c.ok || c.role === "member") return;
   const id = z.string().uuid().safeParse(formData.get("member_id"));
   if (!id.success) return;
 

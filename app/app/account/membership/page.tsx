@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { requireCaller } from "@/lib/auth/caller";
 import { GeoPicker } from "@/components/geo-picker";
 import { MembershipForm } from "./membership-form";
 
@@ -22,36 +23,17 @@ export default async function CompleteMembershipPage({
 }) {
   const sp = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data: profile } = user
-    ? await supabase.from("profiles").select("role, full_name, vin_id").eq("id", user.id).maybeSingle()
-    : { data: null };
-
-  if (!profile) {
-    return (
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-16">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
-          Complete your membership
-        </h1>
-        <p className="text-sm text-muted">You must be signed in.</p>
-      </main>
-    );
-  }
+  const { user, profile } = await requireCaller();
 
   // Base-tier members get their membership at registration, not here.
   if (profile.role === "member") redirect("/app");
 
   // Already a member? Point them at their card instead of registering again.
-  const { data: existing } = user
-    ? await supabase
-        .from("members")
-        .select("id, membership_number, status")
-        .eq("user_id", user.id)
-        .maybeSingle()
-    : { data: null };
+  const { data: existing } = await supabase
+    .from("members")
+    .select("id, membership_number, status")
+    .eq("user_id", user.id)
+    .maybeSingle();
 
   if (existing) {
     return (

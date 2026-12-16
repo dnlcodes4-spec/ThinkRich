@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { callerForAction } from "@/lib/auth/caller";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { manageableRoles, type Role } from "@/app/app/admin/new-account/tiers";
 import { logActivityAs } from "@/lib/activity";
@@ -14,14 +15,13 @@ import { logActivityAs } from "@/lib/activity";
 // caller manages. Deactivating sets the profile status AND bans the auth user so
 // they can no longer sign in.
 export async function setAdminStatus(formData: FormData): Promise<void> {
+  // A failed lookup stops here, the same as a denial: this form has no message.
+  const caller = await callerForAction();
+  if (!caller.ok) return;
+  const { user, profile: me } = caller;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return;
 
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  const manages = me ? manageableRoles(me.role as Role) : [];
+  const manages = manageableRoles(me.role as Role);
   if (manages.length === 0) return; // this role manages no one
 
   const id = z.string().uuid().safeParse(formData.get("profile_id"));
@@ -63,14 +63,13 @@ export async function deleteAdminAccount(
   _prev: DeleteAccountState,
   formData: FormData,
 ): Promise<DeleteAccountState> {
+  // A failed lookup is an error, never a role (see lib/auth/caller.ts).
+  const caller = await callerForAction();
+  if (!caller.ok) return { status: "error", message: caller.message };
+  const { user, profile: me } = caller;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: "You must be signed in." };
 
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  const manages = me ? manageableRoles(me.role as Role) : [];
+  const manages = manageableRoles(me.role as Role);
   if (manages.length === 0) return { status: "error", message: "Your role does not manage accounts." };
 
   const id = z.string().uuid().safeParse(formData.get("profile_id"));

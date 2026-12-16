@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { redirect } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/database.types";
@@ -115,4 +116,36 @@ export class CallerLookupError extends Error {
     super(`Caller lookup failed at ${stage} (${code})`);
     this.name = "CallerLookupError";
   }
+}
+
+/**
+ * For Server Component pages. Signed out goes to /login; a lookup error or a
+ * missing profile throws CallerLookupError into the route's error boundary.
+ * It never returns a guessed role.
+ */
+export async function requireCaller(): Promise<{ user: User; profile: CallerProfile }> {
+  const caller = await getCaller();
+  if (caller.status === "signed_out") redirect("/login");
+  if (caller.status === "error") throw new CallerLookupError(caller.stage, caller.code);
+  if (caller.status === "no_profile") throw new CallerLookupError("profile", "no_profile");
+  return { user: caller.user, profile: caller.profile };
+}
+
+export const SIGNED_OUT_MESSAGE = "You must be signed in.";
+export const LOOKUP_FAILED_MESSAGE = "We could not confirm your account just now. Please try again.";
+export const NO_PROFILE_MESSAGE = "Your profile was not found.";
+
+/**
+ * For Server Actions, which must answer the form rather than throw. Returns the
+ * caller, or a message to show. A failed lookup is reported as a failure, never
+ * as "your role cannot do that".
+ */
+export async function callerForAction(): Promise<
+  { ok: true; user: User; profile: CallerProfile } | { ok: false; message: string }
+> {
+  const caller = await getCaller();
+  if (caller.status === "signed_out") return { ok: false, message: SIGNED_OUT_MESSAGE };
+  if (caller.status === "error") return { ok: false, message: LOOKUP_FAILED_MESSAGE };
+  if (caller.status === "no_profile") return { ok: false, message: NO_PROFILE_MESSAGE };
+  return { ok: true, user: caller.user, profile: caller.profile };
 }

@@ -10,6 +10,7 @@ import {
   type RegisterValues,
 } from "@/lib/register-form";
 import { createClient } from "@/lib/supabase/server";
+import { callerForAction } from "@/lib/auth/caller";
 import { provisionMemberLogin } from "@/app/app/members/provision-login";
 import { logActivityAs } from "@/lib/activity";
 import { normalizeVin, VIN_INVALID } from "@/lib/vin";
@@ -80,20 +81,14 @@ async function registerMemberInner(
   _prev: RegisterState,
   formData: FormData,
 ): Promise<RegisterState> {
+  // A failed lookup is an error, never a role (see lib/auth/caller.ts).
+  const caller = await callerForAction();
+  if (!caller.ok) return { status: "error", message: caller.message };
+  const { user, profile } = caller;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: "You must be signed in." };
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role, state_id, lga_id, ward_id, polling_unit_id, partner_id")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const role = profile?.role as (typeof REGISTRAR_ROLES)[number] | undefined;
-  if (!profile || !role || !REGISTRAR_ROLES.includes(role)) {
+  const role = profile.role as (typeof REGISTRAR_ROLES)[number];
+  if (!REGISTRAR_ROLES.includes(role)) {
     return { status: "error", message: "Your role cannot register voters." };
   }
   const fixedPu = (FIXED_PU_ROLES as readonly string[]).includes(role);

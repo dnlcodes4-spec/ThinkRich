@@ -4,6 +4,7 @@ import type { Database } from "@/lib/database.types";
 import { z } from "zod";
 import { zodFail } from "@/lib/action-state";
 import { createClient } from "@/lib/supabase/server";
+import { callerForAction } from "@/lib/auth/caller";
 import { normalizeWardName, wardKey, WARD_NAME_INVALID } from "@/lib/ward";
 
 // Add a ward the seed missed (mirrors CR-0018 for wards). RLS (0041) is the
@@ -29,18 +30,13 @@ const schema = z.object({
 });
 
 export async function addWard(_prev: AddWardState, formData: FormData): Promise<AddWardState> {
+  // A failed lookup is an error, never a role (see lib/auth/caller.ts).
+  const caller = await callerForAction();
+  if (!caller.ok) return { status: "error", message: caller.message };
+  const { profile: me } = caller;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: "You must be signed in." };
 
-  const { data: me } = await supabase
-    .from("profiles")
-    .select("role, state_id, lga_id")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (!me || !ADMIN_ROLES.includes(me.role)) {
+  if (!ADMIN_ROLES.includes(me.role)) {
     return { status: "error", message: "Your role cannot add wards." };
   }
 

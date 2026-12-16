@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { requireCaller } from "@/lib/auth/caller";
 import type { Database } from "@/lib/database.types";
 import { isNationalTier } from "@/lib/terms";
 import { GrowthChart, TierLadder, DistributionBars, SegmentedBar, Sparkline, MiniMeter } from "@/components/stats/charts";
@@ -83,14 +84,9 @@ function computeGrowth(items: { created_at: string }[]): {
 // national scale this would move to an aggregate RPC; fine at this size.
 export default async function StatsPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: profile } = user
-    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
-    : { data: null };
+  const { profile } = await requireCaller();
 
-  if (!profile || profile.role === "member") {
+  if (profile.role === "member") {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-16">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Statistics</h1>

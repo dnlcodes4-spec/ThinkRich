@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { getCaller, LOOKUP_FAILED_MESSAGE } from "@/lib/auth/caller";
 import { roleLabel, type Role } from "@/app/app/admin/new-account/tiers";
 
 // KYM verification (T-010, repaired in T-038 / CR-0009 §3.6).
@@ -16,22 +17,23 @@ import { roleLabel, type Role } from "@/app/app/admin/new-account/tiers";
 // code table, but can only ever return the holder's public identity.
 
 export type VerifyState = {
-  status: "idle" | "found" | "notfound" | "signedout";
+  status: "idle" | "found" | "notfound" | "signedout" | "error";
   leader?: { name: string; role: string; where: string };
+  /** Set with status "error": the caller lookup failed, which is not "signed out". */
+  message?: string;
 };
 
 export async function verifyKymCode(_prev: VerifyState, formData: FormData): Promise<VerifyState> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "signedout" };
+  // A failed lookup is an error, never a role (see lib/auth/caller.ts).
+  const caller = await getCaller();
+  if (caller.status === "error") return { status: "error", message: LOOKUP_FAILED_MESSAGE };
+  if (caller.status === "signed_out") return { status: "signedout" };
 
   // Product gate, not a security boundary: everything the function returns is
   // already public-facing. Whether members (or the public) may verify is the open
   // question in CR-0009 §3.6.
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (!me || me.role === "member") return { status: "signedout" };
+  if (caller.status === "no_profile" || caller.profile.role === "member") return { status: "signedout" };
+  const supabase = await createClient();
 
   const code = String(formData.get("code") ?? "").trim();
   if (!code) return { status: "notfound" };

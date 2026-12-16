@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { getCaller } from "@/lib/auth/caller";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const subSchema = z.object({
@@ -12,11 +12,10 @@ const subSchema = z.object({
 // Store this device's push subscription for the signed-in user (upsert by
 // user + endpoint). Writes via the service role; the row is always the caller's.
 export async function subscribeUser(sub: unknown): Promise<{ ok: boolean }> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false };
+  // Only the session is needed; the row is keyed to the caller's own id.
+  const caller = await getCaller();
+  if (caller.status === "signed_out" || caller.status === "error") return { ok: false };
+  const { user } = caller;
 
   const parsed = subSchema.safeParse(sub);
   if (!parsed.success) return { ok: false };
@@ -35,11 +34,10 @@ export async function subscribeUser(sub: unknown): Promise<{ ok: boolean }> {
 }
 
 export async function unsubscribeUser(endpoint: string): Promise<{ ok: boolean }> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false };
+  // Only the session is needed; the row is keyed to the caller's own id.
+  const caller = await getCaller();
+  if (caller.status === "signed_out" || caller.status === "error") return { ok: false };
+  const { user } = caller;
   if (typeof endpoint !== "string" || !endpoint) return { ok: false };
 
   const admin = createAdminClient();

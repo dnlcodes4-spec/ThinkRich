@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { zodFail } from "@/lib/action-state";
 import { createClient } from "@/lib/supabase/server";
+import { callerForAction } from "@/lib/auth/caller";
 import {
   normalizePollingUnitName,
   normalizePollingUnitCode,
@@ -33,18 +34,13 @@ const schema = z.object({
 });
 
 export async function addPollingUnit(_prev: AddUnitState, formData: FormData): Promise<AddUnitState> {
+  // A failed lookup is an error, never a role (see lib/auth/caller.ts).
+  const caller = await callerForAction();
+  if (!caller.ok) return { status: "error", message: caller.message };
+  const { profile: me } = caller;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: "You must be signed in." };
 
-  const { data: me } = await supabase
-    .from("profiles")
-    .select("role, state_id, lga_id, ward_id")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (!me || !ADMIN_ROLES.includes(me.role)) {
+  if (!ADMIN_ROLES.includes(me.role)) {
     return { status: "error", message: "Your role cannot add polling units." };
   }
 
