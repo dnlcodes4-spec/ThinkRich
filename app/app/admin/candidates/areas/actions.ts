@@ -4,6 +4,7 @@ import type { Database } from "@/lib/database.types";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { callerForAction } from "@/lib/auth/caller";
 import { type ActionState, ok, fail } from "@/lib/action-state";
 import { isNationalTier } from "@/lib/terms";
 
@@ -28,14 +29,13 @@ export async function saveMembership(
   _prev: MembershipState,
   formData: FormData,
 ): Promise<MembershipState> {
+  // A failed lookup is an error, never a role (see lib/auth/caller.ts).
+  const caller = await callerForAction();
+  if (!caller.ok) return fail(caller.message);
+  const { profile: me } = caller;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return fail("You must be signed in.");
 
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (!isNationalTier(me?.role)) return fail("Only the national admin can edit constituency areas.");
+  if (!isNationalTier(me.role)) return fail("Only the national admin can edit constituency areas.");
 
   const parsed = schema.safeParse({
     constituency_id: formData.get("constituency_id"),

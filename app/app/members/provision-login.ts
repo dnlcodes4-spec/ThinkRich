@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { callerForAction } from "@/lib/auth/caller";
 import { createAdminClient, isAdminConfigured, ADMIN_NOT_CONFIGURED } from "@/lib/supabase/admin";
 import { generateTempPassword } from "@/lib/provisioning";
 import { logActivityAs } from "@/lib/activity";
@@ -22,15 +23,13 @@ export type ProvisionResult =
   | { ok: false; error: string };
 
 export async function provisionMemberLogin(memberId: string): Promise<ProvisionResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "You must be signed in." };
+  // A failed lookup is an error, never a role (see lib/auth/caller.ts).
+  const caller = await callerForAction();
+  if (!caller.ok) return { ok: false, error: caller.message };
+  const { profile: me } = caller;
   if (!isAdminConfigured()) return { ok: false, error: ADMIN_NOT_CONFIGURED };
-
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (!me || me.role === "member") return { ok: false, error: "You cannot provision logins." };
+  if (me.role === "member") return { ok: false, error: "You cannot provision logins." };
+  const supabase = await createClient();
 
   // RLS scopes this read: if the caller can see the member, the member is in the
   // caller's management scope. No separate scope query needed.
@@ -119,15 +118,13 @@ export async function provisionMemberLoginAction(
 // a member, the member is visible under RLS (the scope check), and the member
 // already has a login. Uses the service role.
 export async function resetMemberLoginPassword(memberId: string): Promise<ProvisionResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "You must be signed in." };
+  // A failed lookup is an error, never a role (see lib/auth/caller.ts).
+  const caller = await callerForAction();
+  if (!caller.ok) return { ok: false, error: caller.message };
+  const { user, profile: me } = caller;
   if (!isAdminConfigured()) return { ok: false, error: ADMIN_NOT_CONFIGURED };
-
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (!me || me.role === "member") return { ok: false, error: "You cannot reset logins." };
+  if (me.role === "member") return { ok: false, error: "You cannot reset logins." };
+  const supabase = await createClient();
 
   const { data: member } = await supabase
     .from("members")
@@ -185,15 +182,13 @@ export async function addMemberEmail(
   memberId: string,
   rawEmail: string,
 ): Promise<ProvisionResult & { note?: string }> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "You must be signed in." };
+  // A failed lookup is an error, never a role (see lib/auth/caller.ts).
+  const caller = await callerForAction();
+  if (!caller.ok) return { ok: false, error: caller.message };
+  const { user, profile: me } = caller;
   if (!isAdminConfigured()) return { ok: false, error: ADMIN_NOT_CONFIGURED };
-
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (!me || me.role === "member") return { ok: false, error: "You cannot edit voter details." };
+  if (me.role === "member") return { ok: false, error: "You cannot edit voter details." };
+  const supabase = await createClient();
 
   const parsedEmail = emailField().safeParse(rawEmail);
   if (!parsedEmail.success) return { ok: false, error: "Enter a valid email address." };

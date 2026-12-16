@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { callerForAction } from "@/lib/auth/caller";
 
 // Move a rank-and-file member between partitions (CR-0026 Chunk B). The heavy
 // lifting, and the authoritative audit-log row, live in the
@@ -22,17 +23,14 @@ const schema = z.object({
 });
 
 export async function moveMember(_prev: MoveState, formData: FormData): Promise<MoveState> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: "You must be signed in." };
-
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (me?.role !== "super_admin") {
+  // A failed lookup is an error, never a role (see lib/auth/caller.ts).
+  const caller = await callerForAction();
+  if (!caller.ok) return { status: "error", message: caller.message };
+  if (caller.profile.role !== "super_admin") {
     return { status: "error", message: "Only a super admin can move a member between organisations." };
   }
 
+  const supabase = await createClient();
   const parsed = schema.safeParse({
     member_id: formData.get("member_id"),
     target: formData.get("target"),

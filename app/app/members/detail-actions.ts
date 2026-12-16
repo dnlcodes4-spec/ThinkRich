@@ -4,6 +4,7 @@ import type { Database } from "@/lib/database.types";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { callerForAction } from "@/lib/auth/caller";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notify } from "@/lib/notify";
 import { logActivityAs } from "@/lib/activity";
@@ -26,13 +27,12 @@ export async function uploadMemberPhotoByLeader(
   _prev: LeaderPhotoState,
   formData: FormData,
 ): Promise<LeaderPhotoState> {
+  // A failed lookup is an error, never a role (see lib/auth/caller.ts).
+  const caller = await callerForAction();
+  if (!caller.ok) return { status: "error", message: caller.message };
+  const { profile: me } = caller;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: "You must be signed in." };
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (!me || me.role === "member") return { status: "error", message: "You cannot manage member photos." };
+  if (me.role === "member") return { status: "error", message: "You cannot manage member photos." };
 
   const memberId = z.string().uuid().safeParse(formData.get("member_id"));
   if (!memberId.success) return { status: "error", message: "Invalid voter." };
@@ -72,13 +72,12 @@ export async function uploadMemberPhotoByLeader(
 
 // Approve (apply the value) or reject a member's change request.
 export async function reviewChangeRequest(formData: FormData): Promise<void> {
+  // A failed lookup stops here, the same as a denial: this form has no message.
+  const caller = await callerForAction();
+  if (!caller.ok) return;
+  const { user, profile: me } = caller;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return;
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (!me || (!isNationalTier(me.role) && !isPartnerScoped(me.role) && me.role !== "state_admin")) return;
+  if ((!isNationalTier(me.role) && !isPartnerScoped(me.role) && me.role !== "state_admin")) return;
 
   const id = z.string().uuid().safeParse(formData.get("request_id"));
   const decision = String(formData.get("decision") ?? "");

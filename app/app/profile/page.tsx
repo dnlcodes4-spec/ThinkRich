@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { requireCaller } from "@/lib/auth/caller";
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { StatusPill, type MemberStatus } from "@/components/ui/status-pill";
 import { PhotoUpload } from "./photo-upload";
@@ -26,19 +27,17 @@ const CORRECTION_STATUS: Record<string, string> = {
 // bucket. Editing details beyond the photo is deferred (change-request flow, T-006).
 export default async function ProfilePage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { user } = await requireCaller();
 
-  const { data: member } = user
-    ? await supabase
-        .from("members")
-        .select(
-          "id, membership_number, full_name, date_of_birth, email, status, passport_photo_url, state_id, lga_id, ward_id, polling_unit_id",
-        )
-        .eq("user_id", user.id)
-        .maybeSingle()
-    : { data: null };
+  const { data: member, error: memberErr } = await supabase
+    .from("members")
+    .select(
+      "id, membership_number, full_name, date_of_birth, email, status, passport_photo_url, state_id, lga_id, ward_id, polling_unit_id",
+    )
+    .eq("user_id", user.id)
+    .maybeSingle();
+  // A failed read is not "not a member": let the error boundary offer a retry.
+  if (memberErr) throw new Error(`Own member record could not be read (${memberErr.code})`);
 
   if (!member) {
     return (

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createClient } from "@/lib/supabase/server";
+import { requireCaller } from "@/lib/auth/caller";
 import { roleLabel } from "@/lib/terms";
 import { ACTION_META, ACTION_KEYS } from "@/lib/activity-meta";
 
@@ -39,22 +40,17 @@ export default async function LogsPage({
 }) {
   const { action } = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: me } = user
-    ? await supabase.from("profiles").select("role, status, vin_id").eq("id", user.id).maybeSingle()
-    : { data: null };
+  const { profile: me } = await requireCaller();
 
   // Who may see the activity page. A partner admin is admitted too: RLS (0046)
   // scopes their reads to their own partition, so they only ever see their rows.
   const canViewLogs =
-    me?.role === "national_admin" || me?.role === "super_admin" || me?.role === "partner_admin";
+    me.role === "national_admin" || me.role === "super_admin" || me.role === "partner_admin";
 
   // The read policy also requires status='active' (CR-0009). A national admin who
   // has not supplied a voter's card is not active, so RLS returns nothing — which
   // would otherwise read as "no activity" instead of "your account isn't active".
-  if (canViewLogs && me?.status !== "active") {
+  if (canViewLogs && me.status !== "active") {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-16">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Activity</h1>

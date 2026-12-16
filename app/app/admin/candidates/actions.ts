@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { zodFail } from "@/lib/action-state";
 import { createClient } from "@/lib/supabase/server";
+import { getCaller, LOOKUP_FAILED_MESSAGE } from "@/lib/auth/caller";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CANDIDATE_PHOTOS_BUCKET, scopeValuesFor, type ConstituencyKind } from "@/lib/offices";
 import { logActivityAs } from "@/lib/activity";
@@ -42,11 +43,13 @@ function str(fd: FormData, key: string) {
 }
 
 export async function saveCandidacy(_prev: CandidacyState, formData: FormData): Promise<CandidacyState> {
+  // Only the user id is needed (RLS is the boundary). A failed lookup is
+  // reported as such, never as signed out.
+  const caller = await getCaller();
+  if (caller.status === "signed_out") return { status: "error", message: "You are not signed in." };
+  if (caller.status === "error") return { status: "error", message: LOOKUP_FAILED_MESSAGE };
+  const { user } = caller;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: "You are not signed in." };
 
   const parsed = schema.safeParse({
     id: str(formData, "id"),
@@ -154,10 +157,12 @@ export async function saveCandidacy(_prev: CandidacyState, formData: FormData): 
 export async function deleteCandidacy(formData: FormData): Promise<void> {
   const id = formData.get("id");
   if (typeof id !== "string") return;
+  // The user id is only for the activity log; RLS decides the delete. Without
+  // a confirmed caller there is nothing to attribute, so stop here.
+  const caller = await getCaller();
+  if (caller.status === "signed_out" || caller.status === "error") return;
+  const { user } = caller;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
   // Read the name first (RLS-scoped, so seeing it is the scope check) for the log.
   const { data: cand } = await supabase
     .from("candidacies")
@@ -168,7 +173,7 @@ export async function deleteCandidacy(formData: FormData): Promise<void> {
   // RLS decides whether this is allowed; no extra check is needed here.
   const { error } = await supabase.from("candidacies").delete().eq("id", id);
   if (error) return;
-  await logActivityAs(user?.id ?? null, {
+  await logActivityAs(user.id, {
     action: "candidate.removed",
     summary: `Removed candidate ${cand.full_name}`,
     subjectType: "candidacy",

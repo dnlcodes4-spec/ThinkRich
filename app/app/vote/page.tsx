@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { requireCaller } from "@/lib/auth/caller";
 import {
   CANDIDATE_PHOTOS_BUCKET,
   KIND_LABEL,
@@ -27,13 +28,15 @@ export default async function CandidatesPage({
 }) {
   const sp = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { user } = await requireCaller();
 
-  const { data: member } = user
-    ? await supabase.from("members").select("state_id, lga_id, ward_id").eq("user_id", user.id).maybeSingle()
-    : { data: null };
+  const { data: member, error: memberErr } = await supabase
+    .from("members")
+    .select("state_id, lga_id, ward_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  // A failed read is not "not a member": let the error boundary offer a retry.
+  if (memberErr) throw new Error(`Own member record could not be read (${memberErr.code})`);
 
   if (!member) {
     return (

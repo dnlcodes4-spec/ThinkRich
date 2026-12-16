@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getCaller, LOOKUP_FAILED_MESSAGE, SIGNED_OUT_MESSAGE } from "@/lib/auth/caller";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notify } from "@/lib/notify";
 import { isChangeField, fieldLabel } from "@/app/app/members/change-request-fields";
@@ -18,11 +19,12 @@ export type ChangeReqState = {
 };
 
 export async function submitChangeRequest(_prev: ChangeReqState, formData: FormData): Promise<ChangeReqState> {
+  // Only the session is needed here; ownership is proven by the member read below.
+  const caller = await getCaller();
+  if (caller.status === "signed_out") return { status: "error", message: SIGNED_OUT_MESSAGE };
+  if (caller.status === "error") return { status: "error", message: LOOKUP_FAILED_MESSAGE };
+  const { user } = caller;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: "You must be signed in." };
 
   const { data: member } = await supabase
     .from("members")

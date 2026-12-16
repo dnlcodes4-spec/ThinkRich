@@ -11,6 +11,7 @@
 
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { callerForAction } from "@/lib/auth/caller";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizeVin, VIN_INVALID } from "@/lib/vin";
 import { type ActionState, ok, fail } from "@/lib/action-state";
@@ -24,16 +25,13 @@ export type VinCheckState = ActionState<{ vin: string; alreadyExisted: boolean }
 // anything, so the page's role check alone would NOT stop a direct call here —
 // least of all deleteTestVin, which runs on the service-role client.
 async function requireNonMember() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false as const, message: "You must be signed in." };
-
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (!me || me.role === "member") {
+  // A failed lookup is an error, never a role (see lib/auth/caller.ts).
+  const caller = await callerForAction();
+  if (!caller.ok) return { ok: false as const, message: caller.message };
+  if (caller.profile.role === "member") {
     return { ok: false as const, message: "Your role cannot register voters, so this test isn't representative for you." };
   }
+  const supabase = await createClient();
   return { ok: true as const, supabase };
 }
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { requireCaller } from "@/lib/auth/caller";
 import {
   CANDIDATE_PHOTOS_BUCKET,
   KIND_LABEL,
@@ -50,15 +51,10 @@ export default async function ManageCandidatesPage({
 }) {
   const sp = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: profile } = user
-    ? await supabase.from("profiles").select("role, state_id, lga_id, ward_id").eq("id", user.id).maybeSingle()
-    : { data: null };
+  const { profile } = await requireCaller();
 
-  const kinds = profile ? manageableKinds(profile.role) : [];
-  if (!profile || kinds.length === 0) {
+  const kinds = manageableKinds(profile.role);
+  if (kinds.length === 0) {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-16">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Manage candidates</h1>

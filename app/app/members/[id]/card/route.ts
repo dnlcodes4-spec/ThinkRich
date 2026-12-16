@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getCaller } from "@/lib/auth/caller";
 import { buildMembershipCard, cardFileName } from "@/lib/membership-card";
 
 // Membership card download (T-048, CR-0009 §3.5).
@@ -10,15 +11,22 @@ import { buildMembershipCard, cardFileName } from "@/lib/membership-card";
 // the members they registered, each admin only their own area. A request for
 // someone else's card returns the same 404 as a card that does not exist, so the
 // route cannot be used to probe which membership ids are real.
+//
+// Who is asking comes from the shared caller lookup. A route handler answers with
+// a status rather than redirecting or throwing: 401 when signed out, 503 when the
+// lookup itself failed (a fault, never a "not found"). The caller's profile plays
+// no part in the decision, so a caller without one still falls through to RLS.
 
 export async function GET(_request: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
 
+  const caller = await getCaller();
+  if (caller.status === "signed_out") return new Response("Sign in to download a card.", { status: 401 });
+  if (caller.status === "error") {
+    return new Response("We could not confirm your account just now. Please try again.", { status: 503 });
+  }
+
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return new Response("Not found", { status: 404 });
 
   // RLS scopes this read. Seeing the row IS the authorization check.
   const { data: member } = await supabase

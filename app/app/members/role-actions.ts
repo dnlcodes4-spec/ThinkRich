@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { callerForAction } from "@/lib/auth/caller";
 import { logActivityAs } from "@/lib/activity";
 import { openStateFor } from "@/lib/states";
 import { ROLE_RANK, ROLE_LEVEL, scopeColumnsToClear, roleLabel, type Role } from "@/app/app/admin/new-account/tiers";
@@ -44,11 +45,11 @@ export async function changeRole(
   _prev: RoleChangeState,
   formData: FormData,
 ): Promise<RoleChangeState> {
+  // A failed lookup is an error, never a role (see lib/auth/caller.ts).
+  const caller = await callerForAction();
+  if (!caller.ok) return { status: "error", message: caller.message };
+  const { user, profile: me } = caller;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: "You must be signed in." };
 
   const parsed = schema.safeParse({
     profile_id: formData.get("profile_id"),
@@ -60,9 +61,6 @@ export async function changeRole(
   if (profile_id === user.id) {
     return { status: "error", message: "You cannot change your own role." };
   }
-
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (!me) return { status: "error", message: "Your profile was not found." };
 
   // Mirror of the policy, so the user gets a sentence instead of a silent no-op.
   // The database refuses this independently; this is not the control.
