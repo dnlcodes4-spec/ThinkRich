@@ -259,7 +259,8 @@ time. The three most expensive queries are the three reads in `movementTotal`
 The next tier is the members list and the stats page (150 to 260 ms each). On these tables, a
 query should take about 1 ms.
 
-**Cause 1: the permission rules re-run the caller lookup for every row.** `members_select` is
+**Cause 1: the permission rules re-run the caller lookup for every row.** **Fixed 2026-12-16 by
+migration 0058** (`private.caller_ctx()`, read once per statement). `members_select` is
 `private.member_in_scope(...)` and `profiles_select` is `private.profile_in_scope(...)`. Both
 call `private.current_user_role()`, `current_partner_id()` and `current_*_id()`. Those are
 `SECURITY DEFINER`, so Postgres cannot inline them and runs each one **per row**, and each one

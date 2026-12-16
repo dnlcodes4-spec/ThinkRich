@@ -308,3 +308,25 @@ history, or an existing doc.
   `profiles` read. The same token is accepted moments later, so `getCaller()` retries 3 times
   with 0.5 s / 1 s waits. Worth raising with Supabase support (clock skew between Auth and
   PostgREST); if they fix it upstream the retry becomes a harmless no-op.
+
+### 2026-12-16 - RLS helpers ran once per row; two SQL suites had silently stopped running
+- **Context:** The home page's three counts took 300 to 900 ms each on tables of about 1,000 rows
+  and were about 80% of all authenticated database time. `profiles` showed 22.6 million index
+  scans for 1,140 rows.
+- **Lesson 1:** a policy like `using (private.member_in_scope(cols...))` runs the function per row,
+  and every `private.current_*()` call inside it is a SECURITY DEFINER lookup on `profiles`, so it
+  also runs per row. Wrapping those calls in `(select ...)` inside the function does NOT help: a
+  SQL function is only inlined into the query when its body has no subqueries and no `SET`
+  clause, so nothing gets hoisted (measured: no change). What works is reading the caller once in
+  the POLICY, as an uncorrelated `(select private.caller_ctx())`, which Postgres runs once per
+  statement as an InitPlan, and passing it to a pure comparison function. 228 ms became 16 ms.
+- **Lesson 2:** `rls_test.sql` and `elective_offices_rls_test.sql` had failed on their seed data
+  since 0024 added `profiles_vin_required` / `members_vin_required`, so none of their assertions
+  had run since then. Two expectations had gone stale meanwhile (CR-0017 item 7 lets
+  coordinators register members). A suite that dies in setup looks the same as a red assertion
+  only if someone runs it; nothing did.
+- **Action:** 0058 adds `private.caller_ctx()` plus `member_visible` / `profile_visible`, and the
+  7 scope policies pass the caller in once. Before applying an RLS change, run every suite in
+  `supabase/tests/` with and without the migration in a rolled-back transaction, and compare
+  per-user visible counts on real data inside ONE repeatable-read snapshot (live writes between
+  two separate runs make the comparison meaningless). Running the suites in CI is still open.

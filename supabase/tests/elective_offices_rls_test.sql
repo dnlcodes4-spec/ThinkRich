@@ -48,18 +48,42 @@ insert into public.polling_units (id, ward_id, name) values
   ('94000000-0000-0000-0000-000000000004','93000000-0000-0000-0000-000000000004','EO-PU-C1');
 
 -- ── profiles ──
-insert into public.profiles (id, role, full_name, state_id, lga_id, ward_id, polling_unit_id) values
-  ('90000000-0000-0000-0000-000000000001','national_admin','EO-NA',null,null,null,null),
-  ('90000000-0000-0000-0000-000000000002','state_admin','EO-SA1','91000000-0000-0000-0000-000000000001',null,null,null),
-  ('90000000-0000-0000-0000-000000000003','state_admin','EO-SA2','91000000-0000-0000-0000-000000000002',null,null,null),
-  ('90000000-0000-0000-0000-000000000004','lg_admin','EO-LGA-A-admin','91000000-0000-0000-0000-000000000001','92000000-0000-0000-0000-00000000000a',null,null),
-  ('90000000-0000-0000-0000-000000000005','lg_admin','EO-LGA-B-admin','91000000-0000-0000-0000-000000000001','92000000-0000-0000-0000-00000000000b',null,null),
-  ('90000000-0000-0000-0000-000000000006','ward_admin','EO-WA1','91000000-0000-0000-0000-000000000001','92000000-0000-0000-0000-00000000000a','93000000-0000-0000-0000-000000000001',null),
-  ('90000000-0000-0000-0000-000000000007','ward_admin','EO-WA2','91000000-0000-0000-0000-000000000001','92000000-0000-0000-0000-00000000000a','93000000-0000-0000-0000-000000000002',null),
-  ('90000000-0000-0000-0000-000000000008','unit_coordinator','EO-UC','91000000-0000-0000-0000-000000000001','92000000-0000-0000-0000-00000000000a','93000000-0000-0000-0000-000000000001','94000000-0000-0000-0000-000000000001'),
-  ('90000000-0000-0000-0000-000000000009','leader','EO-LD','91000000-0000-0000-0000-000000000001','92000000-0000-0000-0000-00000000000a','93000000-0000-0000-0000-000000000001','94000000-0000-0000-0000-000000000001'),
-  ('90000000-0000-0000-0000-00000000000b','leader','EO-LD2','91000000-0000-0000-0000-000000000002','92000000-0000-0000-0000-00000000000c','93000000-0000-0000-0000-000000000004','94000000-0000-0000-0000-000000000004'),
-  ('90000000-0000-0000-0000-00000000000a','member','EO-MEM',null,null,null,null);
+-- Staff need a VIN (profiles_vin_required, 0024). Seeded here so every
+-- denial below is denied by RLS, not by a missing VIN.
+insert into public.voter_ids (vin) values
+  ('EOTESTV000000000001'),
+  ('EOTESTV000000000002'),
+  ('EOTESTV000000000003'),
+  ('EOTESTV000000000004'),
+  ('EOTESTV000000000005'),
+  ('EOTESTV000000000006'),
+  ('EOTESTV000000000007'),
+  ('EOTESTV000000000008'),
+  ('EOTESTV000000000009'),
+  ('EOTESTV00000000000B'),
+  ('EOTESTV00000000000A');
+
+-- Members need a VIN too (members_vin_required, 0024).
+insert into public.voter_ids (vin) values
+  ('EONIN00001000000000'),
+  ('EONIN00002000000000'),
+  ('EONIN00003000000000'),
+  ('EONIN00004000000000');
+insert into public.voter_ids (vin) select 'EOBULK'||lpad(g::text,13,'0') from generate_series(1,20) g;
+insert into public.voter_ids (vin) select 'EOLDCAP'||lpad(g::text,12,'0') from generate_series(1,20) g;
+
+insert into public.profiles (id, role, full_name, state_id, lga_id, ward_id, polling_unit_id, vin_id) values
+  ('90000000-0000-0000-0000-000000000001','national_admin','EO-NA',null,null,null,null,'EOTESTV000000000001'),
+  ('90000000-0000-0000-0000-000000000002','state_admin','EO-SA1','91000000-0000-0000-0000-000000000001',null,null,null,'EOTESTV000000000002'),
+  ('90000000-0000-0000-0000-000000000003','state_admin','EO-SA2','91000000-0000-0000-0000-000000000002',null,null,null,'EOTESTV000000000003'),
+  ('90000000-0000-0000-0000-000000000004','lg_admin','EO-LGA-A-admin','91000000-0000-0000-0000-000000000001','92000000-0000-0000-0000-00000000000a',null,null,'EOTESTV000000000004'),
+  ('90000000-0000-0000-0000-000000000005','lg_admin','EO-LGA-B-admin','91000000-0000-0000-0000-000000000001','92000000-0000-0000-0000-00000000000b',null,null,'EOTESTV000000000005'),
+  ('90000000-0000-0000-0000-000000000006','ward_admin','EO-WA1','91000000-0000-0000-0000-000000000001','92000000-0000-0000-0000-00000000000a','93000000-0000-0000-0000-000000000001',null,'EOTESTV000000000006'),
+  ('90000000-0000-0000-0000-000000000007','ward_admin','EO-WA2','91000000-0000-0000-0000-000000000001','92000000-0000-0000-0000-00000000000a','93000000-0000-0000-0000-000000000002',null,'EOTESTV000000000007'),
+  ('90000000-0000-0000-0000-000000000008','unit_coordinator','EO-UC','91000000-0000-0000-0000-000000000001','92000000-0000-0000-0000-00000000000a','93000000-0000-0000-0000-000000000001','94000000-0000-0000-0000-000000000001','EOTESTV000000000008'),
+  ('90000000-0000-0000-0000-000000000009','leader','EO-LD','91000000-0000-0000-0000-000000000001','92000000-0000-0000-0000-00000000000a','93000000-0000-0000-0000-000000000001','94000000-0000-0000-0000-000000000001','EOTESTV000000000009'),
+  ('90000000-0000-0000-0000-00000000000b','leader','EO-LD2','91000000-0000-0000-0000-000000000002','92000000-0000-0000-0000-00000000000c','93000000-0000-0000-0000-000000000004','94000000-0000-0000-0000-000000000004','EOTESTV00000000000B'),
+  ('90000000-0000-0000-0000-00000000000a','member','EO-MEM',null,null,null,null,'EOTESTV00000000000A');
 
 -- ── the constituency overlay: three deliberately different shapes ──
 --  SD-A  senatorial district, exactly ONE LGA, no ward split  -> LG-A admin CAN manage
@@ -373,8 +397,8 @@ begin
   perform set_config('role','authenticated',true);
   perform set_config('request.jwt.claims','{"sub":"90000000-0000-0000-0000-000000000001"}',true);
   begin
-    insert into public.members (registered_by, state_id, lga_id, ward_id, polling_unit_id, full_name, date_of_birth, nin)
-      values ('90000000-0000-0000-0000-000000000001','91000000-0000-0000-0000-000000000002','92000000-0000-0000-0000-00000000000c','93000000-0000-0000-0000-000000000004','94000000-0000-0000-0000-000000000004','EO NatMember','1990-01-01','EONIN00001');
+    insert into public.members (registered_by, state_id, lga_id, ward_id, polling_unit_id, full_name, date_of_birth, nin, vin_id)
+      values ('90000000-0000-0000-0000-000000000001','91000000-0000-0000-0000-000000000002','92000000-0000-0000-0000-00000000000c','93000000-0000-0000-0000-000000000004','94000000-0000-0000-0000-000000000004','EO NatMember','1990-01-01','EONIN00001','EONIN00001000000000');
     ok := true;
   exception when others then ok := false; end;
   perform set_config('role','none',true);
@@ -384,8 +408,8 @@ begin
   perform set_config('role','authenticated',true);
   perform set_config('request.jwt.claims','{"sub":"90000000-0000-0000-0000-000000000001"}',true);
   begin
-    insert into public.members (registered_by, state_id, lga_id, ward_id, polling_unit_id, full_name, date_of_birth, nin)
-      values ('90000000-0000-0000-0000-00000000000b','91000000-0000-0000-0000-000000000002','92000000-0000-0000-0000-00000000000c','93000000-0000-0000-0000-000000000004','94000000-0000-0000-0000-000000000004','EO AttrOk','1990-01-01','EONIN00002');
+    insert into public.members (registered_by, state_id, lga_id, ward_id, polling_unit_id, full_name, date_of_birth, nin, vin_id)
+      values ('90000000-0000-0000-0000-00000000000b','91000000-0000-0000-0000-000000000002','92000000-0000-0000-0000-00000000000c','93000000-0000-0000-0000-000000000004','94000000-0000-0000-0000-000000000004','EO AttrOk','1990-01-01','EONIN00002','EONIN00002000000000');
     ok := true;
   exception when others then ok := false; end;
   perform set_config('role','none',true);
@@ -395,35 +419,36 @@ begin
   perform set_config('role','authenticated',true);
   perform set_config('request.jwt.claims','{"sub":"90000000-0000-0000-0000-000000000001"}',true);
   begin
-    insert into public.members (registered_by, state_id, lga_id, ward_id, polling_unit_id, full_name, date_of_birth, nin)
-      values ('90000000-0000-0000-0000-000000000009','91000000-0000-0000-0000-000000000002','92000000-0000-0000-0000-00000000000c','93000000-0000-0000-0000-000000000004','94000000-0000-0000-0000-000000000004','EO AttrBad','1990-01-01','EONIN00003');
+    insert into public.members (registered_by, state_id, lga_id, ward_id, polling_unit_id, full_name, date_of_birth, nin, vin_id)
+      values ('90000000-0000-0000-0000-000000000009','91000000-0000-0000-0000-000000000002','92000000-0000-0000-0000-00000000000c','93000000-0000-0000-0000-000000000004','94000000-0000-0000-0000-000000000004','EO AttrBad','1990-01-01','EONIN00003','EONIN00003000000000');
     ok := true;
   exception when others then ok := false; end;
   perform set_config('role','none',true);
   if ok then raise exception 'RLS FAIL: attributed a member to a leader from another polling unit'; end if;
 
-  -- a state admin still cannot register a member
+  -- a state admin may register a member inside their own state (CR-0017
+  -- item 7, 0033). This used to assert the opposite.
   perform set_config('role','authenticated',true);
   perform set_config('request.jwt.claims','{"sub":"90000000-0000-0000-0000-000000000002"}',true);
   begin
-    insert into public.members (registered_by, state_id, lga_id, ward_id, polling_unit_id, full_name, date_of_birth, nin)
-      values ('90000000-0000-0000-0000-000000000002','91000000-0000-0000-0000-000000000001','92000000-0000-0000-0000-00000000000a','93000000-0000-0000-0000-000000000001','94000000-0000-0000-0000-000000000001','EO SA member','1990-01-01','EONIN00004');
+    insert into public.members (registered_by, state_id, lga_id, ward_id, polling_unit_id, full_name, date_of_birth, nin, vin_id)
+      values ('90000000-0000-0000-0000-000000000002','91000000-0000-0000-0000-000000000001','92000000-0000-0000-0000-00000000000a','93000000-0000-0000-0000-000000000001','94000000-0000-0000-0000-000000000001','EO SA member','1990-01-01','EONIN00004','EONIN00004000000000');
     ok := true;
   exception when others then ok := false; end;
   perform set_config('role','none',true);
-  if ok then raise exception 'RLS FAIL: a state admin registered a member'; end if;
+  if not ok then raise exception 'RLS FAIL: a state admin could not register in their own state'; end if;
 
   -- the national admin may hold any number of members
   for i in 1..12 loop
-    insert into public.members (registered_by, state_id, lga_id, ward_id, polling_unit_id, full_name, date_of_birth, nin)
-      values ('90000000-0000-0000-0000-000000000001','91000000-0000-0000-0000-000000000001','92000000-0000-0000-0000-00000000000a','93000000-0000-0000-0000-000000000001','94000000-0000-0000-0000-000000000001','EO Bulk '||i,'1990-01-01','EOBULK'||i);
+    insert into public.members (registered_by, state_id, lga_id, ward_id, polling_unit_id, full_name, date_of_birth, nin, vin_id)
+      values ('90000000-0000-0000-0000-000000000001','91000000-0000-0000-0000-000000000001','92000000-0000-0000-0000-00000000000a','93000000-0000-0000-0000-000000000001','94000000-0000-0000-0000-000000000001','EO Bulk '||i,'1990-01-01','EOBULK'||i,'EOBULK'||lpad(i::text,13,'0'));
   end loop;
 
   -- ...and since CR-0009 §3.4, so may a LEADER. Ten is a milestone, not a
   -- ceiling: this used to assert the eleventh insert was refused.
   for i in 1..11 loop
-    insert into public.members (registered_by, state_id, lga_id, ward_id, polling_unit_id, full_name, date_of_birth, nin)
-      values ('90000000-0000-0000-0000-000000000009','91000000-0000-0000-0000-000000000001','92000000-0000-0000-0000-00000000000a','93000000-0000-0000-0000-000000000001','94000000-0000-0000-0000-000000000001','EO LdCap '||i,'1990-01-01','EOLDCAP'||i);
+    insert into public.members (registered_by, state_id, lga_id, ward_id, polling_unit_id, full_name, date_of_birth, nin, vin_id)
+      values ('90000000-0000-0000-0000-000000000009','91000000-0000-0000-0000-000000000001','92000000-0000-0000-0000-00000000000a','93000000-0000-0000-0000-000000000001','94000000-0000-0000-0000-000000000001','EO LdCap '||i,'1990-01-01','EOLDCAP'||i,'EOLDCAP'||lpad(i::text,12,'0'));
   end loop;
   if (select count(*) from public.members
         where registered_by = '90000000-0000-0000-0000-000000000009' and status = 'active') <> 11 then
