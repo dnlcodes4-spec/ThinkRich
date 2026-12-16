@@ -180,6 +180,15 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Pausing, reactivating and deleting a membership each happen in one step.** These used to be
+  chains of up to a dozen separate service-role writes, so a failure part-way could leave a
+  frozen member with no open request, or a reactivated member whose request still read "frozen".
+  They are now database functions (`request_opt_out`, `cancel_opt_out`, `reactivate_member`,
+  `delete_member`) that check the caller's ownership or role and scope themselves and write
+  everything together. The 30-day retention window is defined once, in the database. Deleting
+  the member record of a staff member now only unlinks their staff login instead of trying to
+  delete it. Review F1/F2.
+  Migration 0063.
 - **Correction reviews are one database transaction, and nobody can review a request twice.**
   Approving a correction used to apply the value and then mark the request in two separate
   service-role writes, with no check that it was still pending: two reviewers could both act on

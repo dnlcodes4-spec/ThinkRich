@@ -1,6 +1,6 @@
 # Architecture review: write-path authorization (2026-12-15)
 
-- **Status:** Open. F3 partly fixed (#99), F6 fixed. F1/F2 fixed for corrections and notifications (0062); the opt-out lifecycle is next. F7 and F8 open.
+- **Status:** Open. F3 partly fixed (#99), F6 fixed. F1/F2 fixed for corrections and notifications (0062) and the opt-out lifecycle (0063); the "check" rows of the triage table remain. F7 and F8 open.
 - **Reviewed at:** branch `dev`, commit `b53b0a1`
 - **Scope:** `app/`, `lib/`, `supabase/migrations/` (57 migrations), `docs/architecture/`
 - **Method:** reading code plus grep counts (tests excluded). Counts are pattern matches, so treat
@@ -52,7 +52,7 @@ query time comes from one uncached home-page function made slow by per-row permi
 Corrections: `submit_change_request()` files against the caller's own active member row, and
 `review_change_request()` checks role and scope with the same `private.member_visible` predicate
 as the select policy. Both are SQL-tested in `supabase/tests/change_requests_rpc_test.sql`. The
-opt-out lifecycle and the "check" rows of the triage table are still open.
+opt-out lifecycle followed in 0063 (see F2). The "check" rows of the triage table are still open.
 
 ### F2. No transaction boundary for multi-step writes (structural)
 
@@ -68,7 +68,16 @@ opt-out lifecycle and the "check" rows of the triage table are still open.
 
 **Corrections fixed 2026-12-16 (0062).** A review locks the request, requires it to still be
 pending, and writes the value and the decision in one transaction; a second reviewer gets
-"not pending". The opt-out lifecycle still chains separate writes.
+"not pending".
+
+**Opt-out lifecycle fixed 2026-12-16 (0063).** `request_opt_out`, `cancel_opt_out`,
+`reactivate_member` and `delete_member` each check the caller (own row, or staff role plus
+`private.member_visible` scope) and make all their database writes in one transaction. The
+retention window moved into SQL. Only the Storage photo and the Auth user are removed by the app,
+after the commit. Found on the way: deleting the member record of a staffer tried to delete their staff login too
+(blocked part-way for a self-registered staffer); now a staff login is only unlinked. Still open:
+if removing the Storage photo or the Auth user fails after the commit, nothing retries it; it is
+logged with the path or user id for a manual finish. A "pending erasure" queue would close it. Tested in `supabase/tests/opt_out_lifecycle_test.sql`.
 
 ### F3. No caller layer: identity and role are re-derived everywhere (significant)
 
@@ -347,7 +356,7 @@ already cover it. Then cause 2, then cause 3.
 | Anonymous intake | think-winners/actions (partnership form) | Keep. Already documented. |
 | Cross-partition aggregates | admin/states page, partners pages | Keep, but prefer SECURITY DEFINER count functions like `movement_member_count()`. |
 | System writes | `lib/activity.ts`, `lib/notify.ts`, `lib/push.ts` | Keep. These are side effects, not user authority. |
-| Workflow state changes | change requests (submit, approve), opt-out freeze, reactivate and delete | **Move** to RPCs that check role and scope in one transaction. Change requests done (0062); opt-out open. |
+| Workflow state changes | change requests (submit, approve), opt-out freeze, reactivate and delete | **Move** to RPCs that check role and scope in one transaction. Done: change requests (0062), opt-out lifecycle (0063). |
 | Missing UPDATE policy | notifications mark-read | **Done (0062).** Own-row policy on `read_at` only; the user client does it. |
 | Row updates that already have a policy | member photo path, profile status | **Check** whether `members_update` / `profiles_update` already allow it. If so, drop the service role. |
 
@@ -355,7 +364,7 @@ already cover it. Then cause 2, then cause 3.
 
 | File (under `app/`) | Writes |
 |---|---|
-| `app/members/lifecycle-actions.ts` | 12 |
+| `app/members/lifecycle-actions.ts` | 0 (was 12, 0063; Storage and Auth cleanup remain) |
 | `app/members/provision-login.ts` | 8 |
 | `dev/national-admins/actions.ts` | 6 |
 | `app/admin/partners/[id]/actions.ts` | 4 |
