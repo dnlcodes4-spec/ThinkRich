@@ -180,6 +180,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **The voting reminder names the LG Chairman candidate again.** It still read the `candidates`
+  table that migration 0016 replaced with `candidacies`, so every reminder fell back to the
+  generic title. It now reads published LG Chairman candidacies. Found by typing the Supabase
+  clients with the generated `Database` types, which they had never used (review F7 item 17).
 - **Home page totals are counted in the database.** "Everyone in the movement" and the national
   map used to download every staff id and member row to count them in the app, and would have
   undercounted silently past PostgREST's 1,000-row limit. Two scoped SQL functions
