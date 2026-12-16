@@ -4,6 +4,7 @@ import { z } from "zod";
 import { zodFail } from "@/lib/action-state";
 import { emailField } from "@/lib/email";
 import { createClient } from "@/lib/supabase/server";
+import { getCaller } from "@/lib/auth/caller";
 import { createAdminClient, isAdminConfigured, ADMIN_NOT_CONFIGURED } from "@/lib/supabase/admin";
 import { generateTempPassword } from "@/lib/provisioning";
 import type { Database } from "@/lib/database.types";
@@ -16,11 +17,14 @@ import { logActivityAs } from "@/lib/activity";
 import { roleLabel } from "@/lib/terms";
 
 // Provisioning authorization, re-checked here because the service role bypasses
-// RLS. Two rules, the same ones profiles_insert enforces:
+// RLS. Three rules, the same ones profiles_insert (0046) enforces:
 //   1. the target role must rank strictly BELOW the caller's;
-//   2. the target's geographic path must sit inside the caller's own scope.
+//   2. the target's geographic path must sit inside the caller's own scope;
+//   3. the target joins the caller's own partition (partner_id), and a partner's
+//      accounts stay inside its state ceiling.
 // For a national admin rule 2 is vacuous: their scope is the country, so any
-// path passes. That is deliberate, not an oversight.
+// path passes. That is deliberate, not an oversight. Rule 3 is why a partner
+// admin, who has no geography, is still contained (review finding F6).
 
 const schema = z.object({
   full_name: z.string().trim().min(2, "Enter the person's full name."),
@@ -54,19 +58,41 @@ export async function createAccount(
   _prev: CreateAccountState,
   formData: FormData,
 ): Promise<CreateAccountState> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: "You must be signed in." };
+  // A failed lookup is an error, never a role (see lib/auth/caller.ts).
+  const caller = await getCaller();
+  if (caller.status === "signed_out") return { status: "error", message: "You must be signed in." };
+  if (caller.status === "error") {
+    return { status: "error", message: "We could not confirm your account just now. Please try again." };
+  }
+  if (caller.status === "no_profile") return { status: "error", message: "Your profile was not found." };
+  const { user, profile: me } = caller;
   if (!isAdminConfigured()) return { status: "error", message: ADMIN_NOT_CONFIGURED };
 
-  const { data: me } = await supabase
-    .from("profiles")
-    .select("role, state_id, lga_id, ward_id, polling_unit_id")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (!me) return { status: "error", message: "Your profile was not found." };
+  // Rule 3, part one: the caller's partition. Read the partner through the
+  // caller's own session (partners_select lets a partner admin see their own).
+  // A missing row is refused, never treated as "core": falling back to core is
+  // exactly the leak this guards against.
+  const partnerId = me.partner_id ?? null;
+  let partnerCeiling: string | null = null;
+  if (partnerId) {
+    const supabase = await createClient();
+    const { data: partner } = await supabase
+      .from("partners")
+      .select("kind, status, scope_state_id")
+      .eq("id", partnerId)
+      .maybeSingle();
+    if (!partner) {
+      return { status: "error", message: "We could not load your organisation. Please try again." };
+    }
+    if (partner.status !== "active") {
+      return { status: "error", message: "Your organisation is suspended, so it cannot add accounts." };
+    }
+    // No RLS or trigger enforces this one: the action is the only guard.
+    if (partner.kind === "community") {
+      return { status: "error", message: "Community partners do not have sub-accounts." };
+    }
+    partnerCeiling = partner.scope_state_id;
+  }
 
   const parsed = schema.safeParse({
     full_name: formData.get("full_name"),
@@ -166,6 +192,17 @@ export async function createAccount(
     return { status: "error", message: "That area is outside your own.", fieldErrors: { geo: "Out of scope." } };
   }
 
+  // Rule 3, part two: a partner with a state ceiling cannot place anyone outside
+  // it. enforce_partner_ceiling (0049) would reject the insert anyway, but only
+  // after a login had been created; checking here gives a clear error first.
+  if (partnerCeiling && scope.state_id !== partnerCeiling) {
+    return {
+      status: "error",
+      message: "That state is outside your organisation's area.",
+      fieldErrors: { geo: "Out of scope." },
+    };
+  }
+
   // Refuse early if this card already belongs to someone, so we do not create an
   // auth user we are about to throw away. The unique index is still the actual
   // guarantee; this is just a better error.
@@ -207,6 +244,9 @@ export async function createAccount(
     full_name: d.full_name,
     vin_id: vin,
     phone,
+    // Taken only from the caller's profile, never from the form. Core callers
+    // insert null exactly as before.
+    partner_id: partnerId,
     ...scope,
   });
   if (profileErr) {

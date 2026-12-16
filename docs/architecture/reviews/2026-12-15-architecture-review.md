@@ -1,6 +1,6 @@
 # Architecture review: write-path authorization (2026-12-15)
 
-- **Status:** Open. Findings recorded, nothing fixed yet.
+- **Status:** Open. F3 partly fixed (#99), F6 fixed. F7 and F8 open.
 - **Reviewed at:** branch `dev`, commit `b53b0a1`
 - **Scope:** `app/`, `lib/`, `supabase/migrations/` (57 migrations), `docs/architecture/`
 - **Method:** reading code plus grep counts (tests excluded). Counts are pattern matches, so treat
@@ -13,6 +13,10 @@ authorization boundary for everything. **That holds for reads. For writes it mos
 About 30 server files check the role in TypeScript and then write with the service-role client,
 which skips RLS entirely. Three workflow tables have no write policies at all. Most of the other
 problems below come from this one.
+
+Update 2026-12-16: F6 to F8 extend the review beyond write authorization: a partner-partition
+bug (F6), rules duplicated between TypeScript and SQL (F7), and database load (F8, about 80% of
+query time comes from one uncached home-page function made slow by per-row permission checks).
 
 | Metric | Value |
 |---|---|
@@ -84,7 +88,7 @@ problems below come from this one.
 >    proxy established, or accept the proxy as an optimistic check only (it already is).
 > 4. Add a lint rule that blocks `auth.getUser()` and direct `from("profiles")` caller reads
 >    outside `lib/auth/`, so the duplication can't come back.
-> 5. Generate or test `ROLE_RANK` against `private.role_rank` (below).
+> 5. Generate or test `ROLE_RANK` against `private.role_rank` (below). **Done 2026-12-16:** `lib/sql-parity.test.ts`.
 > 6. The layout's other reads (`partners`, `members`, `notifications`) still drop their
 >    `error`. A failed `partners` read makes the suspended-partner wall **fail open**
 >    (`partnerSuspended = false`); a failed `members` read shows staff a false "complete your
@@ -116,6 +120,210 @@ problems below come from this one.
   None exist: routes live under `app/app/*` (one tree, 77 route folders).
 - It states that Server Actions "call Supabase with the user's session (RLS applies)". F1 shows
   that is not the default.
+
+### F6. "Give app access" ignores the partner partition (security bug, fix first)
+
+Added 2026-12-16. Verified against the code and production. **Fixed 2026-12-16** (branch
+`fix/partner-id-give-app-access`): `partner_id` stamped, ceiling, community and suspended
+checks, 8 action tests. The lasting fix (one account-creation path) is still F7 item 1.
+
+- The rule in SQL: `profiles_insert` (`0046_partner_rls.sql:148`) requires
+  `partner_id is not distinct from private.current_partner_id()`.
+- The copy in TypeScript: `app/app/admin/new-account/actions.ts` reads the caller's
+  `role, state_id, lga_id, ward_id, polling_unit_id` (line 66), never `partner_id`. The
+  containment check (lines 160-164) compares geography only, and a partner admin has none. The
+  insert (line 204) runs on the service role, so the SQL rule never applies, and it never sets
+  `partner_id`.
+- Effect: an account a partner admin creates gets `partner_id = NULL` and joins the core
+  movement. It also skips the partner's state ceiling, because `enforce_partner_ceiling` returns
+  early when `partner_id` is null (`0049`). If the account is a state admin, `openStateFor`
+  then opens a core state.
+- Partner admins reach this page: `nav.ts` gives them `COORDINATOR_BASE`, which includes
+  "Give app access".
+- Exposure on 2026-12-16: production has one partner admin. No partner admin has created an
+  account yet, so nothing has leaked.
+- `docs/architecture/security-model.md:99-102` claims the opposite, that partner-created
+  accounts stay inside the partition.
+- Compare `app/app/register/actions.ts:247` and `lib/partner-provisioning.ts`, which do stamp
+  `partner_id`. Account creation is written out four times, and one copy forgot. This is F1 and
+  F7 causing real harm.
+
+**Fix:** stamp `partner_id: me.partner_id` on the insert, read it with the caller (`getCaller()`
+already selects it), and add an action test for a partner admin. Then fix the security-model doc.
+The lasting fix is F7 item 1.
+
+### F7. The same rule is written in more than one place (single source of truth)
+
+Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locations. Items marked
+**disagrees** are drifting already. The rest agree today and are kept in step only by hand.
+
+**Already disagree**
+
+1. **Account creation is copied four times.** The steps (save the VIN, create the login, insert
+   the profile, roll back on failure) appear in `new-account/actions.ts:183-204`,
+   `lib/partner-provisioning.ts:58-86`, `dev/national-admins/actions.ts:70-76` and
+   `members/provision-login.ts:50`. Only one copy sets `partner_id` (F6). **Disagrees.**
+   Fix: a single `create_staff_account` path. The profile insert and its checks go in one RPC.
+   The Auth admin call stays in TypeScript, but there is only one copy of it.
+2. **Two `roleLabel` functions.** `lib/terms.ts:9-23` says it is the single source of
+   terminology and gives "Ward Coordinator". `app/app/admin/new-account/tiers.ts:88` returns
+   `role.replace(/_/g, " ")`, which gives "ward admin". The team page, change-role button, KYM
+   and role actions use the second one. A third, stale vocabulary is in
+   `components/ui/badge.tsx:3-12` (`national | state | lg | unit`). **Disagrees on screen.**
+   Fix: delete the `tiers.ts` copy and the badge vocabulary, and use `lib/terms.ts` everywhere.
+3. **Membership number format.** SQL generates it: partner numbers have 5 parts
+   (`0047_partner_membership_numbers.sql:55-59`). `lib/membership-card.ts:98-105` hard-codes
+   4 parts. **Disagrees:** every partner card falls back to one shrunken line. Fix: parse by
+   splitting before the last two segments, with a test for both formats. Better still, have SQL
+   return the display split.
+4. **Opening and closing a state follow different rules.** The 0031 trigger closes a state when
+   its last active `state_admin` goes. App code opens it, in only two places
+   (`new-account/actions.ts:229`, `members/role-actions.ts:160`). Reactivating a state admin
+   (`admin/team/actions.ts:40`) does not reopen the state. The manual toggle
+   (`admin/states/actions.ts:28-31`) can close a state that still has an admin, which
+   contradicts `data-model.md:53`. **Disagrees.** Fix: one trigger that both opens and closes.
+   Open product question (raised by the F6 fix): a partner's state admin opens the shared
+   `states.is_active` flag for everyone, and the close trigger counts partner state admins too.
+   Decide whether a partner appointment should open a state for core registration.
+   Then decide whether a manual close is an override (store it as its own column) or not allowed.
+5. **Role groups are listed by hand.** (The register message is fixed 2026-12-16; deriving the groups from one table is still open.) `lib/terms.ts:27-36` (`isCoordinator`), `:47`
+   (`isNationalTier`), `tiers.ts:71-81` (`ROLE_ORDER` repeats `ROLE_RANK`), and
+   `components/app-shell/nav.ts:101-133`. `register/actions.ts:184` checks
+   `role === "national_admin"` instead of `isNationalTier`, so a super admin gets "Your state is
+   not active yet". **Disagrees.** Fix: derive every group from one rank table that is checked
+   against `private.role_rank` in a test (F3 item 5).
+6. **Correction fields.** **Fixed 2026-12-16** (0060 plus `change-request-fields.test.ts`). `app/app/members/change-request-fields.ts:1` says it must match the
+   DB check, but `0011_change_requests.sql:20` still allows `'vin'`, which the app deliberately
+   refuses. **Disagrees** (the database accepts what the app refuses). Fix: a migration that
+   removes `vin` from the check, plus a test comparing the two lists.
+
+**Agree today, will drift**
+
+7. **Area checks repeated in TypeScript.** `register/actions.ts:169-173`,
+   `geography/add-ward/actions.ts:66`, `geography/add-unit/actions.ts:75` and
+   `new-account/actions.ts:160-164` copy `private.*_in_scope` by hand, and none considers
+   `partner_id`. Fix: call the SQL function through an RPC (`private.can_act_in(...)`), or move
+   the write behind RLS (F1).
+8. **`profiles.status` vocabulary.** **Fixed 2026-12-16** (0060, `profiles_status_allowed`). `0004_identity.sql:24` stores it as free `text` with no
+   check. `'inactive'` is a literal in `team/actions.ts:40` and in the 0031 trigger. Fix: a check
+   constraint or an enum.
+9. **Activity action keys.** **Pinned 2026-12-16** by `lib/sql-parity.test.ts`. `lib/activity-meta.ts:9` says it is the single source, but the 0031
+   trigger writes `'state.deactivated'` as a literal into free `text` (`0015:24`). Fix: a check
+   constraint, or a test that every key used in SQL is listed in `activity-meta.ts`.
+10. **Validation copied between TypeScript and SQL.** **VIN, phone and partner code pinned 2026-12-16** by `lib/sql-parity.test.ts`; the phone constraints are still `NOT VALID`. VIN (`lib/vin.ts:18-24` and `0057:15`),
+    phone (`lib/phone.ts:16` and `0032:22,26`, both constraints still `NOT VALID`), partner code
+    (`lib/partners.ts:28` and `0045:36`) and partner name length (`lib/partners.ts:39,51` and
+    `0045:33`). Fix: one test file that runs the same valid and invalid cases against the Zod
+    schemas and the SQL constraints. Validate the phone constraints.
+11. **Full name rule repeated six times** (`min(2)`, no maximum, no SQL check):
+    `register-form.ts:14`, `membership-form.ts:16`, `new-account/actions.ts:26`,
+    `candidates/actions.ts:24`, `dev/national-admins/actions.ts:31`, `partners.ts:32`. Fix: one
+    `fullName` schema in `lib/`, plus a SQL length check.
+12. **Partnership-request phone breaks the phone rule.** `lib/partners.ts:61` accepts up to 50
+    characters of free text and doesn't normalise it. Fix: use `lib/phone.ts`.
+13. **Age cutoff.** **Fixed 2026-12-16:** date comparison as in SQL, boundary tests, and the private copy in `register/actions.ts` removed. `lib/age.ts:6-10` mixes UTC parsing with a local-time cutoff. It can
+    disagree by one day with the SQL trigger (`0006:102`, `interval '18 years'`). Fix: compare
+    dates as dates, with a boundary test.
+14. **Enums typed by hand instead of taken from `Database["public"]["Enums"]`.**
+    `lib/partners.ts:8-11,42,66-71`, `nav.ts:72`, `app/app/layout.tsx:35`,
+    `app/app/page.tsx:33,376`, `members/[id]/move-member.tsx:12` and
+    `partners/requests/actions.ts:13`. Constituency labels are defined twice with different
+    wording (`lib/offices.ts:29` "Senatorial district" and `admin/candidates/areas/page.tsx:26`
+    "Senate"). Fix: `Record<Enum, string>` label maps, so a new enum value fails the typecheck.
+15. **Map joined to the database by state name** (`components/map/nigeria-map.tsx:138`, plus an
+    alias in `scripts/build-nigeria-map.mjs:25`). Fix: join on state `code`.
+16. **Secrets protected by comments only.** **Partly fixed 2026-12-16:** `server-only` now guards the five modules; the server env schema is still open. No file imports `server-only`, so
+    `lib/supabase/admin.ts`, `lib/push.ts`, `lib/notify.ts`, `lib/activity.ts` and
+    `lib/states.ts` would build if a client component imported them. `lib/env.ts` validates only
+    the public variables, and `SUPABASE_SERVICE_ROLE_KEY` and `VAPID_PRIVATE_KEY` are read
+    ad hoc. Fix: `import "server-only"` in each of them, and a server env schema in `lib/env.ts`.
+
+17. **The generated types were not applied to the Supabase clients.** Added 2026-12-16 and
+    **fixed the same day.** `lib/supabase/{server,client,middleware,admin}.ts` created their
+    clients without `<Database>`, so every query and `rpc()` result was `any` and the generated
+    types checked nothing. Typing them surfaced 8 errors. One was a real bug: the voting reminder
+    (`notifications/actions.ts`) still read `candidates`, which 0016 dropped, so it had failed
+    silently since and never named the LG Chairman candidate. Two were inserts that rely on
+    `BEFORE INSERT` triggers to fill a NOT NULL column (`wards.ward_number`,
+    `constituency_wards.kind`), now cast with a comment. The rest were loose types in
+    `lib/activity.ts`.
+
+Not a problem: `lib/database.types.ts` is current. It was regenerated at 0056, and 0057 changed
+only a check constraint.
+
+### F8. Database load: per-row permission checks and uncached aggregates (performance)
+
+Added 2026-12-16. Measured in production (`pg_stat_statements` since 2026-07-12,
+`pg_stat_user_tables`, `EXPLAIN ANALYZE`).
+
+**Where the time goes.** Queries run as `authenticated` have used about 6,180 s of database
+time. The three most expensive queries are the three reads in `movementTotal`
+(`app/app/page.tsx:184-193`), and together they are about **80%** of that time:
+
+| Query (from `movementTotal`) | Calls | Mean | Total |
+|---|---|---|---|
+| `members` count, `status <> 'deleted'` | 2,225 | 895 ms | 1,990 s |
+| `profiles` ids, `role <> 'member'` | 4,092 | 428 ms | 1,752 s |
+| `members` user ids, not deleted, `user_id` set | 4,094 | 296 ms | 1,210 s |
+
+The next tier is the members list and the stats page (150 to 260 ms each). On these tables, a
+query should take about 1 ms.
+
+**Cause 1: the permission rules re-run the caller lookup for every row.** **Fixed 2026-12-16 by
+migration 0058** (`private.caller_ctx()`, read once per statement). `members_select` is
+`private.member_in_scope(...)` and `profiles_select` is `private.profile_in_scope(...)`. Both
+call `private.current_user_role()`, `current_partner_id()` and `current_*_id()`. Those are
+`SECURITY DEFINER`, so Postgres cannot inline them and runs each one **per row**, and each one
+reads `profiles`. Evidence:
+- `profiles` has 22.6 million index scans and 1,140 rows.
+- Counting 899 members as the super admin takes 228 ms and 3,152 buffer hits
+  (`EXPLAIN ANALYZE`, 2026-12-16).
+- The time grows with the number of members, so it gets worse as registration grows. Every
+  scoped list, count and dashboard pays it.
+
+Fix: work out the caller's context once per statement. Either wrap the helper calls in
+`(select ...)` so Postgres evaluates them once as an InitPlan (the pattern Supabase recommends
+for RLS performance), or pass one `private.caller_ctx()` row into the scope functions. Keep the
+predicate the same, and prove it with the existing SQL RLS tests before and after. Expect
+10 to 100 times faster on every scoped read.
+
+**Cause 2: aggregates are computed by pulling whole tables into the app.** **Home page fixed 2026-12-16
+by migration 0059**; the stats page (`stats/page.tsx:113`) still pulls rows. `movementTotal`
+fetches every staff id and every onboarded member's `user_id` to de-duplicate them in JavaScript,
+on every home page load. Its own comment says it "would move to an aggregate RPC". The home
+page runs 21 queries. `app/app/stats/page.tsx:113` also pulls member and staff rows to aggregate
+them. There are 19 `count: "exact"` calls in the app. Fix: one SQL function per figure, such as
+`movement_total()` and `stats_for_scope()`, that counts in the database.
+
+**Cause 3: nothing is cached.**
+- The only use of a cache in the app is React `cache` in `lib/auth/caller.ts`. There is no
+  `"use cache"`, `unstable_cache`, `cacheTag` or `revalidateTag`.
+- Every navigation re-runs the layout's 4 reads (caller, partner, own member row, unread count)
+  and the whole page.
+- Reference data that hardly changes (37 states, 774 LGAs, about 8,800 wards, office types) is
+  read again on each request. `states` has 16,549 sequential scans.
+- The 40 `revalidatePath` calls invalidate per path, so they don't express "this data changed".
+
+Fix, in order:
+1. Cache reference data (states, LGAs, wards, office types) with `"use cache"` plus a tag.
+   Invalidate the tag from the few actions that edit geography.
+2. Cache the per-scope aggregates for a short time (for example 60 s), keyed by caller scope.
+   Do this only after cause 2 is fixed.
+3. Leave per-user data (own member row, notifications) uncached but cheap (cause 1).
+
+Read the Next 16 caching guide in `node_modules/next/dist/docs/` before choosing the API.
+Caching must key on caller scope, so one role never sees another role's cached figure.
+
+**Cause 4: Auth calls.** The proxy and each page both validate the session through the Auth
+server (about 1,290 `/auth/v1/user` calls a day). This is covered by F3 items 2 and 3
+(`getClaims()`, validate once).
+
+**Not a problem: writes.** Inserts and updates are small, and the largest is the 686
+registrations (mean 41 ms). The one outlier, 26,379 updates on `wards`, comes from migration
+backfills (0027, 0036), not from the app. The load is from reads.
+
+**Order:** fix cause 1 first. It is the largest gain, it is one migration, and the SQL tests
+already cover it. Then cause 2, then cause 3.
 
 ## Triage of service-role use (first pass, confirm per call site)
 
@@ -172,6 +380,17 @@ Fix it in place, one workflow at a time. Don't rewrite.
 5. **Opt-out lifecycle:** freeze, reactivate and delete as RPCs. Removes about 12 non-atomic writes.
 6. **Caller layer:** one `lib/auth/caller.ts` wrapped in React `cache()`. Generate `ROLE_RANK`
    from the DB, or check it against the DB in a test (fixes F3).
+
+Added 2026-12-16, in priority order:
+
+7. **F6 now:** stamp `partner_id` in "Give app access", with a partner-admin test. Small and
+   urgent.
+8. **F8 cause 1:** hoist the caller context out of the per-row RLS functions. One migration,
+   covered by the SQL tests, and it removes most of the database load.
+9. **F8 causes 2 and 3:** aggregate RPCs for the home and stats figures, then tag-cached
+   reference data.
+10. **F7 items 1 to 6** (the copies that already disagree), then items 7 to 16 (the drift risks),
+    each with a test that pins the TypeScript copy to the SQL source.
 
 Rejected alternative: a central TypeScript policy layer (`can(user, action, row)`). It would make
 the TS/SQL split permanent, and the partner partition would have to be kept in sync in two

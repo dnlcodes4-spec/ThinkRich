@@ -180,6 +180,41 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **The 18+ check agrees with the database on the birthday itself.** It compared a UTC-midnight
+  date with the current local time; it now compares calendar dates like the members_min_age
+  trigger, including Postgres's 29 February rule. Registration had its own copy of the check,
+  now removed. `lib/sql-parity.test.ts` pins `ROLE_RANK`, SQL activity keys, and the VIN, phone
+  and partner-code patterns to their SQL definitions (review F3 item 5, F7 items 9, 10, 13).
+- **Rules that lived only in app code now also hold in the database or the build** (review F7):
+  - A super admin registering into a closed state gets the "Activate it" message, not the
+    coordinator one (`isNationalTier` instead of `=== "national_admin"`).
+  - `change_requests.field` no longer accepts `vin`, matching the app's list. A test now pins
+    the two lists together (migration 0060).
+  - `profiles.status` only accepts `active` or `inactive` (migration 0060).
+  - The service-role, push, notify, activity and states modules import `server-only`, so a
+    client import fails the build instead of relying on a comment.
+- **The voting reminder names the LG Chairman candidate again.** It still read the `candidates`
+  table that migration 0016 replaced with `candidacies`, so every reminder fell back to the
+  generic title. It now reads published LG Chairman candidacies. Found by typing the Supabase
+  clients with the generated `Database` types, which they had never used (review F7 item 17).
+- **Home page totals are counted in the database.** "Everyone in the movement" and the national
+  map used to download every staff id and member row to count them in the app, and would have
+  undercounted silently past PostgREST's 1,000-row limit. Two scoped SQL functions
+  (`movement_total_in_scope`, `movement_by_state`, migration 0059) now return the figures under
+  the caller's own permissions. Review finding F8, cause 2.
+- **Dashboards and lists load much faster.** The database permission rules for members and
+  profiles looked up the signed-in user again for every row they checked. They now read it once
+  per query (migration 0058, same rules). Counting all members as the super admin went from
+  228 ms to 16 ms. Review finding F8, cause 1.
+- **Two SQL test suites run again.** `rls_test.sql` and `elective_offices_rls_test.sql` had
+  stopped at their seed data since the VIN rule (0024); their fixtures now carry VINs, and two
+  stale expectations were updated to CR-0017 item 7 (coordinators register members).
+- **Accounts a partner admin creates now stay inside the partner.** "Give app access" saved the
+  new account with no partner, so it joined the core movement and skipped the partner's state
+  ceiling. It now stamps the caller's `partner_id`, refuses a state outside the ceiling before
+  creating a login, and refuses community or suspended partners (the page hid the form from
+  community partners, but the action did not check). No account had been created this way in
+  production. Review finding F6.
 - **Wrong dashboard or "your role cannot ..." right after sign-in.** A failed profile read was
   treated as "no profile", which then became a role: a super admin saw the member home
   (`role ?? "member"`), and new-account said "Your role cannot create accounts", until a hard

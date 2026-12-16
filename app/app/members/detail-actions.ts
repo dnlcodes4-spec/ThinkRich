@@ -1,5 +1,6 @@
 "use server";
 
+import type { Database } from "@/lib/database.types";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -97,7 +98,8 @@ export async function reviewChangeRequest(formData: FormData): Promise<void> {
     // if the apply fails, leave the request pending rather than marking it approved.
     const { error: applyErr } = await admin
       .from("members")
-      .update({ [req.field]: req.new_value })
+      // req.field is narrowed to CHANGE_FIELDS by isChangeField above.
+      .update({ [req.field]: req.new_value } as Database["public"]["Tables"]["members"]["Update"])
       .eq("id", req.member_id);
     if (applyErr) return;
   }
