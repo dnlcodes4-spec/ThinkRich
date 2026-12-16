@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { emailField } from "@/lib/email";
+import { normalizePhone, PHONE_INVALID } from "@/lib/phone";
 
 // Partner organisations (CR-0026). A partner brings its own people onto the
 // platform under its own membership-number prefix, with a ceiling state (or
@@ -59,7 +60,22 @@ export const partnershipRequestSchema = z.object({
   organization: z.string().trim().min(2, "Enter your campaign or organization.").max(200),
   role: z.string().trim().max(200).optional(),
   email: emailField(),
-  phone: z.string().trim().max(50).optional(),
+  // Optional, but when given it follows the same rule as every other form
+  // (lib/phone.ts, the +234 check in 0032) and is stored normalised. It used to
+  // be free text up to 50 characters (review F7 item 12).
+  phone: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v, ctx) => {
+      if (!v) return undefined;
+      const n = normalizePhone(v);
+      if (!n) {
+        ctx.addIssue({ code: "custom", message: PHONE_INVALID });
+        return z.NEVER;
+      }
+      return n;
+    }),
   message: z.string().trim().min(10, "Tell us a little about your campaign.").max(4000),
 });
 

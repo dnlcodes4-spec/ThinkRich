@@ -180,6 +180,9 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **The public partnership form checks the phone number.** It is still optional, but when given
+  it must be a Nigerian mobile number and is stored as `+234...`, like every other form. It used
+  to accept any text up to 50 characters. Review F7 item 12.
 - **Closing a state by hand now sticks, and reactivating a State Coordinator reopens their
   state.** The switch on the States page is a recorded override (`closed_by_admin`, migration
   0061): appointing or reactivating a state admin no longer silently reopens a state an admin
