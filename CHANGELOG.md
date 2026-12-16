@@ -180,6 +180,18 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Correction reviews are one database transaction, and nobody can review a request twice.**
+  Approving a correction used to apply the value and then mark the request in two separate
+  service-role writes, with no check that it was still pending: two reviewers could both act on
+  it, and a failure between the writes left a changed member with a pending request. Submit and
+  review are now database functions (`submit_change_request`, `review_change_request`) that check
+  the caller's role and scope themselves, lock the request, and write the value and the decision
+  together. Marking notifications read uses the member's own session, limited by RLS to their
+  rows and to `read_at`. A malformed date of birth is refused when the request is filed, not at
+  review. Review F1/F2. Migration 0062.
+- **Seven SQL test suites had stopped running.** Their staff fixtures used the profile status
+  `frozen`, which 0060's `profiles_status_allowed` check rejects. They now use `inactive` and all
+  15 suites pass.
 - **Partner membership cards show the whole number.** Partner numbers have five parts and the
   card only knew how to split four, so the number was cut off with an ellipsis
   (`TWM-ABC-OY-10-0000...`). It now breaks onto two lines like core cards (`TWM-ABC-OY-` /

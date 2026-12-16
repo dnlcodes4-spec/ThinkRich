@@ -330,3 +330,15 @@ history, or an existing doc.
   `supabase/tests/` with and without the migration in a rolled-back transaction, and compare
   per-user visible counts on real data inside ONE repeatable-read snapshot (live writes between
   two separate runs make the comparison meaningless). Running the suites in CI is still open.
+
+### 2026-12-16 - A new CHECK constraint broke seven SQL suites, again unnoticed
+- **Context:** 0060 added `profiles_status_allowed` (`active`, `inactive`). Production had no other
+  values, so it applied cleanly. Seven suites in `supabase/tests/` seeded staff as `frozen` (to
+  sidestep the VIN rule), so every one of them died in setup from then on.
+- **Lesson:** the same failure as the one above: a constraint that is right for production can
+  still be wrong for the fixtures, and nothing runs the fixtures. Dry-running the migration on
+  production data alone does not catch it.
+- **Action:** any migration that adds or tightens a constraint runs ALL suites with the migration
+  in a rolled-back transaction before it is applied, not only the suites that look related.
+  Running the suites in CI is still the real fix.
+

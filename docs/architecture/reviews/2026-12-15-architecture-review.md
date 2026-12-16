@@ -1,6 +1,6 @@
 # Architecture review: write-path authorization (2026-12-15)
 
-- **Status:** Open. F3 partly fixed (#99), F6 fixed. F7 and F8 open.
+- **Status:** Open. F3 partly fixed (#99), F6 fixed. F1/F2 fixed for corrections and notifications (0062); the opt-out lifecycle is next. F7 and F8 open.
 - **Reviewed at:** branch `dev`, commit `b53b0a1`
 - **Scope:** `app/`, `lib/`, `supabase/migrations/` (57 migrations), `docs/architecture/`
 - **Method:** reading code plus grep counts (tests excluded). Counts are pattern matches, so treat
@@ -47,6 +47,13 @@ query time comes from one uncached home-page function made slow by per-row permi
   the TS guards, and the per-role RLS matrix (T-099) does not exercise them. The security
   model already concedes this by wording invariant #6 as "no *RLS-mediated* query path".
 
+**Partly fixed 2026-12-16 (0062).** Notifications: a user may set `read_at` on their own rows
+(column grant plus an own-row update policy); mark-read no longer uses the service role.
+Corrections: `submit_change_request()` files against the caller's own active member row, and
+`review_change_request()` checks role and scope with the same `private.member_visible` predicate
+as the select policy. Both are SQL-tested in `supabase/tests/change_requests_rpc_test.sql`. The
+opt-out lifecycle and the "check" rows of the triage table are still open.
+
 ### F2. No transaction boundary for multi-step writes (structural)
 
 - Workflows run as sequences of separate PostgREST calls with no transaction.
@@ -58,6 +65,10 @@ query time comes from one uncached home-page function made slow by per-row permi
   insert opt-out request, reactivate, resolve, notify) with the same exposure.
 - `public.move_member_to_partition` already shows the right pattern (one RPC, authorization
   inside, atomic). It just isn't the default.
+
+**Corrections fixed 2026-12-16 (0062).** A review locks the request, requires it to still be
+pending, and writes the value and the decision in one transaction; a second reviewer gets
+"not pending". The opt-out lifecycle still chains separate writes.
 
 ### F3. No caller layer: identity and role are re-derived everywhere (significant)
 
@@ -336,8 +347,8 @@ already cover it. Then cause 2, then cause 3.
 | Anonymous intake | think-winners/actions (partnership form) | Keep. Already documented. |
 | Cross-partition aggregates | admin/states page, partners pages | Keep, but prefer SECURITY DEFINER count functions like `movement_member_count()`. |
 | System writes | `lib/activity.ts`, `lib/notify.ts`, `lib/push.ts` | Keep. These are side effects, not user authority. |
-| Workflow state changes | change requests (submit, approve), opt-out freeze, reactivate and delete | **Move** to RPCs that check role and scope in one transaction. |
-| Missing UPDATE policy | notifications mark-read | **Move.** Add an update policy where `user_id = auth.uid()`, then use the user client. |
+| Workflow state changes | change requests (submit, approve), opt-out freeze, reactivate and delete | **Move** to RPCs that check role and scope in one transaction. Change requests done (0062); opt-out open. |
+| Missing UPDATE policy | notifications mark-read | **Done (0062).** Own-row policy on `read_at` only; the user client does it. |
 | Row updates that already have a policy | member photo path, profile status | **Check** whether `members_update` / `profiles_update` already allow it. If so, drop the service role. |
 
 ## Service-role writes per file (pattern count)
@@ -349,16 +360,16 @@ already cover it. Then cause 2, then cause 3.
 | `dev/national-admins/actions.ts` | 6 |
 | `app/admin/partners/[id]/actions.ts` | 4 |
 | `app/admin/new-account/actions.ts` | 4 |
-| `app/members/detail-actions.ts` | 3 |
+| `app/members/detail-actions.ts` | 1 (was 3, 0062; the photo path remains) |
 | `app/admin/team/actions.ts` | 3 |
 | `app/admin/partners/new/actions.ts` | 3 |
 | `app/admin/candidates/actions.ts` | 3 |
 | `app/account/membership-actions.ts` | 3 |
 | `app/account/actions.ts` | 3 |
 | `app/notifications/push-actions.ts` | 2 |
-| `app/notifications/actions.ts` | 2 |
+| `app/notifications/actions.ts` | 0 (was 2, 0062) |
 | `app/admin/vin-check/actions.ts` | 2 |
-| `app/profile/change-request-actions.ts` | 1 |
+| `app/profile/change-request-actions.ts` | 0 (was 1, 0062; one service-role read finds reviewers to notify) |
 
 ## What is sound
 
