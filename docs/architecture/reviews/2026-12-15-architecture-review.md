@@ -80,16 +80,16 @@ query time comes from one uncached home-page function made slow by per-row permi
 >
 > **Terminal work to finish F3:**
 >
-> 1. Move the remaining ~58 `getUser()` + `profiles` preambles (pages and Server Actions) onto
+> 1. **Done 2026-12-16:** every page and action uses `requireCaller` / `callerForAction` / `getCaller`. Move the remaining ~58 `getUser()` + `profiles` preambles (pages and Server Actions) onto
 >    `getCaller()`. Actions need a variant that returns an error state instead of throwing.
-> 2. Swap `getUser()` for `getClaims()` inside `getCaller()` and `updateSession()`. The project
+> 2. **Done 2026-12-16 for the proxy** (`getClaims()`); `getCaller()` keeps one Auth-server check per request. Swap `getUser()` for `getClaims()` inside `getCaller()` and `updateSession()`. The project
 >    signs with ES256 keys, so claims verify locally with no Auth round trip.
-> 3. Stop the proxy and the page both validating the session: let `getCaller()` reuse what the
+> 3. **Done 2026-12-16:** one Auth-server call per request; the proxy verifies locally. Stop the proxy and the page both validating the session: let `getCaller()` reuse what the
 >    proxy established, or accept the proxy as an optimistic check only (it already is).
-> 4. Add a lint rule that blocks `auth.getUser()` and direct `from("profiles")` caller reads
+> 4. **Done 2026-12-16** for `auth.getUser()` (`eslint.config.mjs`). Add a lint rule that blocks `auth.getUser()` and direct `from("profiles")` caller reads
 >    outside `lib/auth/`, so the duplication can't come back.
 > 5. Generate or test `ROLE_RANK` against `private.role_rank` (below). **Done 2026-12-16:** `lib/sql-parity.test.ts`.
-> 6. The layout's other reads (`partners`, `members`, `notifications`) still drop their
+> 6. **Done 2026-12-16.** The layout's other reads (`partners`, `members`, `notifications`) still drop their
 >    `error`. A failed `partners` read makes the suspended-partner wall **fail open**
 >    (`partnerSuspended = false`); a failed `members` read shows staff a false "complete your
 >    membership" prompt. Same bug class: treat an error as unknown, not as a value.

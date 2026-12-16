@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getCaller, LOOKUP_FAILED_MESSAGE, SIGNED_OUT_MESSAGE } from "@/lib/auth/caller";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const BUCKET = "member-photos";
@@ -20,11 +21,12 @@ export type PhotoState = { status: "idle" | "success" | "error"; message?: strin
 // (members.user_id = auth.uid(), read back under RLS). Only passport_photo_url is
 // touched. The bucket is private; the path is stored, not a public URL.
 export async function uploadPhoto(_prev: PhotoState, formData: FormData): Promise<PhotoState> {
+  // Only the session is needed here; ownership is proven by the member read below.
+  const caller = await getCaller();
+  if (caller.status === "signed_out") return { status: "error", message: SIGNED_OUT_MESSAGE };
+  if (caller.status === "error") return { status: "error", message: LOOKUP_FAILED_MESSAGE };
+  const { user } = caller;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: "You must be signed in." };
 
   // Self-read under RLS proves ownership.
   const { data: member } = await supabase

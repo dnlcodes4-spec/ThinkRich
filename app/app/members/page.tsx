@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createClient } from "@/lib/supabase/server";
+import { requireCaller } from "@/lib/auth/caller";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { RecordCard } from "@/components/ui/record-card";
 import { StatusPill, type MemberStatus } from "@/components/ui/status-pill";
@@ -32,14 +33,8 @@ export default async function MembersPage({
   searchParams: Promise<{ q?: string; filter?: string }>;
 }) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data: profile } = user
-    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
-    : { data: null };
-  const isLeader = profile?.role === "leader";
+  const { profile } = await requireCaller();
+  const isLeader = profile.role === "leader";
 
   const sp = await searchParams;
   const rawQ = (sp.q ?? "").trim();

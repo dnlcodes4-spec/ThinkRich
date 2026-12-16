@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { callerForAction } from "@/lib/auth/caller";
 
 // Move a partnership request along its lifecycle. Runs under the CALLER's client,
 // so `partnership_requests_super_all` is the real gate; the role read only skips
@@ -14,13 +15,12 @@ const schema = z.object({
 });
 
 export async function setRequestStatus(formData: FormData): Promise<void> {
+  // A failed lookup stops here, the same as a denial: this form has no message.
+  const caller = await callerForAction();
+  if (!caller.ok) return;
+  const { user, profile: me } = caller;
+  if (me.role !== "super_admin") return;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return;
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (me?.role !== "super_admin") return;
 
   const parsed = schema.safeParse({
     id: formData.get("id"),

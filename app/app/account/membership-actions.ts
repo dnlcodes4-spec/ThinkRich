@@ -2,6 +2,7 @@
 
 import { zodFail } from "@/lib/action-state";
 import { createClient } from "@/lib/supabase/server";
+import { callerForAction } from "@/lib/auth/caller";
 import { tryCreateAdminClient, ADMIN_NOT_CONFIGURED } from "@/lib/supabase/admin";
 import { membershipSchema, readMembershipForm } from "@/lib/membership-form";
 import { normalizeVin, VIN_INVALID } from "@/lib/vin";
@@ -34,11 +35,11 @@ export async function completeMyMembership(
   _prev: MembershipState,
   formData: FormData,
 ): Promise<MembershipState> {
+  // A failed lookup is an error, never a role (see lib/auth/caller.ts).
+  const caller = await callerForAction();
+  if (!caller.ok) return { status: "error", message: caller.message };
+  const { user, profile } = caller;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: "You must be signed in." };
 
   const admin = tryCreateAdminClient();
   if (!admin) return { status: "error", message: ADMIN_NOT_CONFIGURED };
@@ -49,12 +50,6 @@ export async function completeMyMembership(
   }
 
   // The caller's profile. Base-tier members are registered by a leader, not here.
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("role, status, vin_id, partner_id")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (!profile) return { status: "error", message: "Your profile was not found." };
   if (profile.role === "member") {
     return {
       status: "error",

@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { zodFail } from "@/lib/action-state";
 import { createClient } from "@/lib/supabase/server";
+import { callerForAction, getCaller, LOOKUP_FAILED_MESSAGE, SIGNED_OUT_MESSAGE } from "@/lib/auth/caller";
 import { tryCreateAdminClient, ADMIN_NOT_CONFIGURED } from "@/lib/supabase/admin";
 import { FLAG_CHOSEN } from "@/lib/must-change-password";
 import { normalizeVin, VIN_INVALID } from "@/lib/vin";
@@ -31,11 +32,13 @@ export async function changePassword(
   _prev: ChangePasswordState,
   formData: FormData,
 ): Promise<ChangePasswordState> {
+  // Only a session is needed here, not a profile: a user whose profile row is
+  // missing can still change their password. A failed lookup is reported as such.
+  const caller = await getCaller();
+  if (caller.status === "signed_out") return { status: "error", message: SIGNED_OUT_MESSAGE };
+  if (caller.status === "error") return { status: "error", message: LOOKUP_FAILED_MESSAGE };
+  const { user } = caller;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: "You must be signed in." };
 
   const parsed = schema.safeParse({
     password: formData.get("password"),
@@ -77,11 +80,10 @@ export type AddVinState = {
 const vinSchema = z.object({ vin: z.string().trim().min(1, "Enter your voter's card number (VIN).") });
 
 export async function addMyVin(_prev: AddVinState, formData: FormData): Promise<AddVinState> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: "You must be signed in." };
+  // A failed lookup is an error, never a role (see lib/auth/caller.ts).
+  const caller = await callerForAction();
+  if (!caller.ok) return { status: "error", message: caller.message };
+  const { user, profile: me } = caller;
 
   const admin = tryCreateAdminClient();
   if (!admin) return { status: "error", message: ADMIN_NOT_CONFIGURED };
@@ -98,12 +100,6 @@ export async function addMyVin(_prev: AddVinState, formData: FormData): Promise<
   if (!vin) return { status: "error", message: VIN_INVALID, fieldErrors: { vin: VIN_INVALID } };
 
   // Members carry their VIN on the member row, not the profile.
-  const { data: me } = await admin
-    .from("profiles")
-    .select("role, status, vin_id")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (!me) return { status: "error", message: "Your profile was not found." };
   if (me.role === "member") {
     return { status: "error", message: "Registered voters manage their voter's card from their membership details." };
   }

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { zodFail } from "@/lib/action-state";
 import { createClient } from "@/lib/supabase/server";
+import { callerForAction } from "@/lib/auth/caller";
 import { createAdminClient, isAdminConfigured, ADMIN_NOT_CONFIGURED } from "@/lib/supabase/admin";
 import { logActivityAs } from "@/lib/activity";
 import { PARTNER_KIND_LABELS, partnerOnboardSchema } from "@/lib/partners";
@@ -36,19 +37,14 @@ const onboardInputSchema = partnerOnboardSchema.extend({
 });
 
 export async function onboardPartner(input: unknown): Promise<OnboardPartnerResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: "You must be signed in." };
+  // A failed lookup is an error, never a role (see lib/auth/caller.ts).
+  const caller = await callerForAction();
+  if (!caller.ok) return { status: "error", message: caller.message };
+  const { user, profile: me } = caller;
   if (!isAdminConfigured()) return { status: "error", message: ADMIN_NOT_CONFIGURED };
+  const supabase = await createClient();
 
-  const { data: me } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (me?.role !== "super_admin") return { status: "error", message: NOT_SUPER };
+  if (me.role !== "super_admin") return { status: "error", message: NOT_SUPER };
 
   const parsed = onboardInputSchema.safeParse(input);
   if (!parsed.success) {

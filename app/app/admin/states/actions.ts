@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { callerForAction } from "@/lib/auth/caller";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logActivityAs } from "@/lib/activity";
 import { isNationalTier } from "@/lib/terms";
@@ -12,13 +12,11 @@ import { isNationalTier } from "@/lib/terms";
 // code. A state is meant to be active once it has a state admin; this is the
 // explicit control for that.
 export async function setStateActive(formData: FormData): Promise<void> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return;
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (!isNationalTier(me?.role)) return;
+  // A failed lookup stops here, the same as a denial: this form has no message.
+  const caller = await callerForAction();
+  if (!caller.ok) return;
+  const { user, profile: me } = caller;
+  if (!isNationalTier(me.role)) return;
 
   const id = z.string().uuid().safeParse(formData.get("state_id"));
   if (!id.success) return;

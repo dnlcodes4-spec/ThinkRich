@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { createClient } from "@/lib/supabase/server";
+import { requireCaller } from "@/lib/auth/caller";
 import { VinCheckForm } from "./vin-check-form";
 
 export const metadata: Metadata = {
@@ -11,15 +11,9 @@ export const metadata: Metadata = {
 // the live database. Not linked from any nav. Delete this directory once
 // confirmed working.
 export default async function VinCheckPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: me } = user
-    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
-    : { data: null };
+  const { profile: me } = await requireCaller();
 
-  if (!me || me.role === "member") {
+  if (me.role === "member") {
     return (
       <div className="mx-auto max-w-lg p-6">
         <p className="text-sm text-muted">Sign in with an admin or leadership account to use this check.</p>

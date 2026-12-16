@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { zodFail } from "@/lib/action-state";
 import { createClient } from "@/lib/supabase/server";
+import { callerForAction } from "@/lib/auth/caller";
 import { createAdminClient, isAdminConfigured, ADMIN_NOT_CONFIGURED } from "@/lib/supabase/admin";
 import { generateTempPassword } from "@/lib/provisioning";
 import { FLAG_TEMPORARY } from "@/lib/must-change-password";
@@ -18,14 +19,12 @@ type SuperGate =
   | { supabase: Awaited<ReturnType<typeof createClient>>; userId: string };
 
 async function requireSuperAdmin(): Promise<SuperGate> {
+  // A failed lookup is an error, never a role (see lib/auth/caller.ts).
+  const caller = await callerForAction();
+  if (!caller.ok) return { error: caller.message };
+  if (caller.profile.role !== "super_admin") return { error: NOT_SUPER };
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: "You must be signed in." };
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (me?.role !== "super_admin") return { error: NOT_SUPER };
-  return { supabase, userId: user.id };
+  return { supabase, userId: caller.user.id };
 }
 
 // ─────────── deactivate / reactivate ───────────

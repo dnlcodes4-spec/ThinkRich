@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { requireCaller } from "@/lib/auth/caller";
 import { roleLabel } from "@/lib/terms";
 import { StatusPill } from "@/components/ui/status-pill";
 import { ChangePasswordForm } from "./change-password";
@@ -16,41 +17,29 @@ export const metadata: Metadata = {
 // coordinator tiers have no member record, which is why they need this page.
 export default async function AccountPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data: profile } = user
-    ? await supabase
-        .from("profiles")
-        .select("full_name, role, state_id, lga_id, ward_id, polling_unit_id, vin_id")
-        .eq("id", user.id)
-        .maybeSingle()
-    : { data: null };
+  const { user, profile } = await requireCaller();
 
   // Staff (non-member) accounts need a voter's card to be active (CR-0009).
-  const needsVin = Boolean(profile && profile.role !== "member" && !profile.vin_id);
+  const needsVin = profile.role !== "member" && !profile.vin_id;
 
   // Everyone is a member (CR-0014): the caller's own membership row, if any.
-  const { data: myMember } = user
-    ? await supabase
-        .from("members")
-        .select("id, membership_number, status")
-        .eq("user_id", user.id)
-        .maybeSingle()
-    : { data: null };
+  const { data: myMember } = await supabase
+    .from("members")
+    .select("id, membership_number, status")
+    .eq("user_id", user.id)
+    .maybeSingle();
 
   const [st, lg, wd, pu] = await Promise.all([
-    profile?.state_id
+    profile.state_id
       ? supabase.from("states").select("name").eq("id", profile.state_id).maybeSingle()
       : Promise.resolve({ data: null }),
-    profile?.lga_id
+    profile.lga_id
       ? supabase.from("lgas").select("name").eq("id", profile.lga_id).maybeSingle()
       : Promise.resolve({ data: null }),
-    profile?.ward_id
+    profile.ward_id
       ? supabase.from("wards").select("name").eq("id", profile.ward_id).maybeSingle()
       : Promise.resolve({ data: null }),
-    profile?.polling_unit_id
+    profile.polling_unit_id
       ? supabase.from("polling_units").select("name").eq("id", profile.polling_unit_id).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
@@ -70,12 +59,12 @@ export default async function AccountPage() {
           <div>
             <dt className="text-muted">Name</dt>
             <dd className="mt-0.5 font-medium text-foreground">
-              {profile?.full_name || "Not set"}
+              {profile.full_name || "Not set"}
             </dd>
           </div>
           <div>
             <dt className="text-muted">Role</dt>
-            <dd className="mt-0.5 font-medium text-foreground">{roleLabel(profile?.role)}</dd>
+            <dd className="mt-0.5 font-medium text-foreground">{roleLabel(profile.role)}</dd>
           </div>
           <div className="sm:col-span-2">
             <dt className="text-muted">Email</dt>
@@ -91,7 +80,7 @@ export default async function AccountPage() {
           </div>
         </dl>
 
-        {profile?.role === "member" ? (
+        {profile.role === "member" ? (
           <Link
             href="/app/profile"
             className="mt-4 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline"
@@ -101,7 +90,7 @@ export default async function AccountPage() {
         ) : null}
       </div>
 
-      {profile && profile.role !== "member" ? (
+      {profile.role !== "member" ? (
         <section className="mt-10 border-t border-border pt-8">
           <h2 className="font-display text-xl font-semibold tracking-tight text-foreground">
             Membership
@@ -141,7 +130,7 @@ export default async function AccountPage() {
         </section>
       ) : null}
 
-      {profile && profile.role !== "member" ? (
+      {profile.role !== "member" ? (
         <section className="mt-10 border-t border-border pt-8">
           <h2 className="font-display text-xl font-semibold tracking-tight text-foreground">
             Voter&apos;s card

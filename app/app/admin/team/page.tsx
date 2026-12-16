@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createClient } from "@/lib/supabase/server";
+import { requireCaller } from "@/lib/auth/caller";
 import { manageableRoles, roleLabel, type Role } from "@/app/app/admin/new-account/tiers";
 import { ChangeRoleButton } from "./change-role-button";
 import { setAdminStatus } from "./actions";
@@ -31,17 +32,12 @@ export default async function TeamPage({
 }) {
   const sp = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: me } = user
-    ? await supabase.from("profiles").select("role, partner_id").eq("id", user.id).maybeSingle()
-    : { data: null };
-  const roles = me ? manageableRoles(me.role as Role) : [];
+  const { profile: me } = await requireCaller();
+  const roles = manageableRoles(me.role as Role);
 
   // A community partner has one admin and a member list, with no sub-accounts to
   // manage. Political partners keep the full team view.
-  if (me?.role === "partner_admin" && me.partner_id) {
+  if (me.role === "partner_admin" && me.partner_id) {
     const { data: partner } = await supabase
       .from("partners")
       .select("kind")
@@ -62,7 +58,7 @@ export default async function TeamPage({
     }
   }
 
-  if (!me || roles.length === 0) {
+  if (roles.length === 0) {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-16">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Team</h1>

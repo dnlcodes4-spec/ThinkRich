@@ -142,3 +142,33 @@ describe("CallerLookupError", () => {
     expect(e).toBeInstanceOf(Error);
   });
 });
+
+describe("requireCaller and callerForAction", () => {
+  // getCaller uses the default retry delays, so a failure case waits ~1.5 s.
+  it("callerForAction reports a lookup failure as a failure, not a role", async () => {
+    const { callerForAction, LOOKUP_FAILED_MESSAGE } = await import("./caller");
+    getUser.mockResolvedValue({ data: { user: USER }, error: null });
+    profileRead.mockResolvedValue({ data: null, error: { code: "PGRST303" } });
+    expect(await callerForAction()).toEqual({ ok: false, message: LOOKUP_FAILED_MESSAGE });
+  });
+
+  it("callerForAction returns the caller when the lookup succeeds", async () => {
+    const { callerForAction } = await import("./caller");
+    getUser.mockResolvedValue({ data: { user: USER }, error: null });
+    profileRead.mockResolvedValue({ data: PROFILE, error: null });
+    expect(await callerForAction()).toMatchObject({ ok: true, profile: { role: "super_admin" } });
+  });
+
+  it("requireCaller throws CallerLookupError for a missing profile", async () => {
+    const { requireCaller } = await import("./caller");
+    getUser.mockResolvedValue({ data: { user: USER }, error: null });
+    profileRead.mockResolvedValue({ data: null, error: null });
+    await expect(requireCaller()).rejects.toBeInstanceOf(CallerLookupError);
+  });
+
+  it("requireCaller sends a signed-out caller to /login", async () => {
+    const { requireCaller } = await import("./caller");
+    getUser.mockResolvedValue({ data: { user: null }, error: { name: "AuthSessionMissingError" } });
+    await expect(requireCaller()).rejects.toThrow(/NEXT_REDIRECT/);
+  });
+});

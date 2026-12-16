@@ -34,17 +34,26 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // only for someone who carries a partner_id.
   let partnerKind: "political" | "community" | undefined;
   let partnerSuspended = false;
+  // A failed or empty read is not "active". It hides the nav (fail closed)
+  // without claiming the organisation is suspended. Writes are blocked in the
+  // database either way (block_inactive_partner_write); this is the shell.
+  let partnerUnknown = false;
   // Only partner STAFF need this: `partnerKind` drives nav for a partner_admin,
   // and the suspension wall is for staff (members keep their login and card when
   // their partner is deactivated, CR-0026). A partner member pays no query.
   if (profile?.partner_id && profile.role !== "member") {
-    const { data: partner } = await supabase
+    const { data: partner, error: partnerErr } = await supabase
       .from("partners")
       .select("kind, status")
       .eq("id", profile.partner_id)
       .maybeSingle();
-    partnerKind = partner?.kind ?? undefined;
-    partnerSuspended = partner?.status === "inactive";
+    if (partnerErr || !partner) {
+      if (partnerErr) console.error(`[layout] partner read failed: ${partnerErr.code}`);
+      partnerUnknown = true;
+    } else {
+      partnerKind = partner.kind;
+      partnerSuspended = partner.status === "inactive";
+    }
   }
 
   // A staff account (any non-member role) with no voter's card can't be `active`
@@ -56,17 +65,21 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // is nudged to complete their own membership (home registration + card). This
   // supersedes the VIN prompt for staff, since completing membership also sets the
   // profile VIN and activates the account.
-  const { data: memberRow } = user
+  // A failed read must not become "has no membership": that would nag a staff
+  // member to register themselves again. Only a successful empty read prompts.
+  const { data: memberRow, error: memberErr } = user
     ? await supabase.from("members").select("id").eq("user_id", user.id).maybeSingle()
-    : { data: null };
-  const needsMembership = Boolean(profile && profile.role !== "member" && !memberRow);
+    : { data: null, error: null };
+  if (memberErr) console.error(`[layout] own member read failed: ${memberErr.code}`);
+  const needsMembership = Boolean(profile && profile.role !== "member" && !memberErr && !memberRow);
 
-  const { count: unread } = user
+  const { count: unread, error: unreadErr } = user
     ? await supabase
         .from("notifications")
         .select("*", { count: "exact", head: true })
         .is("read_at", null)
-    : { count: 0 };
+    : { count: 0, error: null };
+  if (unreadErr) console.error(`[layout] unread count failed: ${unreadErr.code}`);
 
   const items = navForRole(profile?.role, partnerKind);
 
@@ -88,7 +101,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       >
         Skip to content
       </a>
-      {partnerSuspended ? null : (
+      {partnerSuspended || partnerUnknown ? null : (
         <Sidebar items={items} name={profile?.full_name ?? ""} roleLabel={roleLabel(profile?.role)} />
       )}
       <div className="flex min-w-0 flex-1 flex-col">

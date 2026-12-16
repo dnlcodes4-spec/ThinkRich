@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { requireCaller } from "@/lib/auth/caller";
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { StatusPill, type MemberStatus } from "@/components/ui/status-pill";
 import { isNationalTier, isPartnerScoped } from "@/lib/terms";
@@ -21,13 +22,8 @@ export const metadata: Metadata = {
 export default async function MemberDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: me } = user
-    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
-    : { data: null };
-  if (!me || me.role === "member") notFound();
+  const { profile: me } = await requireCaller();
+  if (me.role === "member") notFound();
 
   // RLS scopes this: only an in-scope member is returned.
   const { data: member } = await supabase

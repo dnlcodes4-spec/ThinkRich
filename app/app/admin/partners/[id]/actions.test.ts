@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // pin the gate and the two pieces of logic that no constraint enforces: the
 // ceiling may only widen, and a reset only targets an actual partner_admin.
 
-const getUser = vi.fn();
+const callerForAction = vi.fn();
 const profileRole = vi.fn();
 const partnersUpdate = vi.fn();
 const partnersSelect = vi.fn();
@@ -17,9 +17,17 @@ const getUserById = vi.fn();
 const provisionPartnerAdmin = vi.fn();
 void requestUpdate;
 
+// The gate reads the caller through the shared caller layer; `profileRole` only
+// answers reads of OTHER profiles (the reset target).
+vi.mock("@/lib/auth/caller", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/caller")>()),
+  callerForAction: () => callerForAction(),
+}));
+
+const asCaller = (role: string) => ({ ok: true, user: { id: "caller" }, profile: { id: "caller", role } });
+
 function callerClient() {
   return {
-    auth: { getUser: () => getUser() },
     from: (table: string) => {
       if (table === "profiles") {
         return {
@@ -79,6 +87,7 @@ import {
   addPartnerAdmin,
   resetPartnerAdminPassword,
 } from "./actions";
+import { LOOKUP_FAILED_MESSAGE } from "@/lib/auth/caller";
 
 const PID = "11111111-1111-4111-8111-111111111111";
 const STATE = "22222222-2222-4222-8222-222222222222";
@@ -91,8 +100,7 @@ const form = (fields: Record<string, string>) => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  getUser.mockReturnValue({ data: { user: { id: "caller" } } });
-  profileRole.mockReturnValue({ role: "super_admin" });
+  callerForAction.mockResolvedValue(asCaller("super_admin"));
   partnersSelect.mockReturnValue({ id: PID, name: "Ada for Senate" });
   outsideMembers.mockReturnValue(0);
   outsideProfiles.mockReturnValue(0);
@@ -100,9 +108,16 @@ beforeEach(() => {
 
 describe("updatePartner", () => {
   it("rejects a non-super caller and writes nothing", async () => {
-    profileRole.mockReturnValue({ role: "national_admin" });
+    callerForAction.mockResolvedValue(asCaller("national_admin"));
     const res = await updatePartner({ status: "idle" }, form({ partner_id: PID, name: "New name" }));
     expect(res.status).toBe("error");
+    expect(partnersUpdate).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed caller lookup as a lookup failure, not a denial", async () => {
+    callerForAction.mockResolvedValue({ ok: false, message: LOOKUP_FAILED_MESSAGE });
+    const res = await updatePartner({ status: "idle" }, form({ partner_id: PID, name: "New name" }));
+    expect(res).toEqual({ status: "error", message: LOOKUP_FAILED_MESSAGE });
     expect(partnersUpdate).not.toHaveBeenCalled();
   });
 
@@ -123,7 +138,7 @@ describe("updatePartner", () => {
 
 describe("addPartnerAdmin", () => {
   it("rejects a non-super caller", async () => {
-    profileRole.mockReturnValue({ role: "partner_admin" });
+    callerForAction.mockResolvedValue(asCaller("partner_admin"));
     const res = await addPartnerAdmin(
       { status: "idle" },
       form({ partner_id: PID, adminFullName: "Bo", adminEmail: "bo@x.dev", adminVin: "VIN0000000000000001", adminPhone: "08030000000" }),
@@ -149,24 +164,22 @@ describe("addPartnerAdmin", () => {
 
 describe("resetPartnerAdminPassword", () => {
   it("rejects a non-super caller", async () => {
-    profileRole.mockReturnValue({ role: "national_admin" });
+    callerForAction.mockResolvedValue(asCaller("national_admin"));
     const res = await resetPartnerAdminPassword({ status: "idle" }, form({ profile_id: PID }));
     expect(res.status).toBe("error");
     expect(updateUserById).not.toHaveBeenCalled();
   });
 
   it("refuses a target that is not a partner admin", async () => {
-    // first profiles read = the gate (super_admin); second = the target row
-    profileRole.mockReturnValueOnce({ role: "super_admin" }).mockReturnValueOnce({ role: "state_admin", partner_id: null });
+    // the gate passes (super_admin, from beforeEach); this is the target row
+    profileRole.mockReturnValueOnce({ role: "state_admin", partner_id: null });
     const res = await resetPartnerAdminPassword({ status: "idle" }, form({ profile_id: PID }));
     expect(res.status).toBe("error");
     expect(updateUserById).not.toHaveBeenCalled();
   });
 
   it("resets and returns a fresh temp password for a partner admin", async () => {
-    profileRole
-      .mockReturnValueOnce({ role: "super_admin" })
-      .mockReturnValueOnce({ id: PID, full_name: "Bo", role: "partner_admin", partner_id: PID });
+    profileRole.mockReturnValueOnce({ id: PID, full_name: "Bo", role: "partner_admin", partner_id: PID });
     updateUserById.mockResolvedValue({ error: null });
     getUserById.mockResolvedValue({ data: { user: { email: "bo@x.dev" } } });
     const res = await resetPartnerAdminPassword({ status: "idle" }, form({ profile_id: PID }));

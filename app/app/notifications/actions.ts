@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { zodFail } from "@/lib/action-state";
 import { createClient } from "@/lib/supabase/server";
+import { callerForAction, getCaller } from "@/lib/auth/caller";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notify } from "@/lib/notify";
 import { logActivityAs } from "@/lib/activity";
@@ -23,13 +24,12 @@ const schema = z.object({
 // through the sender's RLS-scoped view of members (so scope needs no app logic);
 // the fan-out insert uses the service role.
 export async function sendAnnouncement(_prev: AnnounceState, formData: FormData): Promise<AnnounceState> {
+  // A failed lookup is an error, never a role (see lib/auth/caller.ts).
+  const caller = await callerForAction();
+  if (!caller.ok) return { status: "error", message: caller.message };
+  const { user, profile: me } = caller;
+  if (me.role === "member") return { status: "error", message: "You cannot send announcements." };
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: "You must be signed in." };
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (!me || me.role === "member") return { status: "error", message: "You cannot send announcements." };
 
   const parsed = schema.safeParse({ title: formData.get("title"), body: formData.get("body") || undefined });
   if (!parsed.success) {
@@ -63,11 +63,10 @@ export async function sendAnnouncement(_prev: AnnounceState, formData: FormData)
 }
 
 export async function markRead(formData: FormData): Promise<void> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return;
+  // Only the session is needed (the update is keyed to the caller's own id).
+  const caller = await getCaller();
+  if (caller.status === "signed_out" || caller.status === "error") return;
+  const { user } = caller;
   const id = z.string().uuid().safeParse(formData.get("id"));
   if (!id.success) return;
   const admin = createAdminClient();
@@ -82,11 +81,10 @@ export async function markRead(formData: FormData): Promise<void> {
 }
 
 export async function markAllRead(): Promise<void> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return;
+  // Only the session is needed (the update is keyed to the caller's own id).
+  const caller = await getCaller();
+  if (caller.status === "signed_out" || caller.status === "error") return;
+  const { user } = caller;
   const admin = createAdminClient();
   await admin
     .from("notifications")
@@ -105,13 +103,12 @@ export type ReminderState = { status: "idle" | "success" | "error"; message?: st
 // edge function on a pg_cron schedule.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- useActionState signature; neither arg is needed
 export async function sendVotingReminder(_prev: ReminderState, _formData: FormData): Promise<ReminderState> {
+  // A failed lookup is an error, never a role (see lib/auth/caller.ts).
+  const caller = await callerForAction();
+  if (!caller.ok) return { status: "error", message: caller.message };
+  const { user, profile: me } = caller;
+  if (me.role === "member") return { status: "error", message: "You cannot send reminders." };
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "error", message: "You must be signed in." };
-  const { data: me } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (!me || me.role === "member") return { status: "error", message: "You cannot send reminders." };
 
   // In-scope members with a login, grouped by LGA (RLS scopes the read).
   const { data: members } = await supabase

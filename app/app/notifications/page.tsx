@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createClient } from "@/lib/supabase/server";
+import { requireCaller } from "@/lib/auth/caller";
 import { markRead, markAllRead } from "./actions";
 import { ComposeAnnouncement } from "./compose";
 import { VotingReminderButton } from "./voting-reminder";
@@ -16,13 +17,7 @@ export const metadata: Metadata = {
 // with unread markers and mark-read. Non-members can also send an announcement.
 export default async function NotificationsPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data: profile } = user
-    ? await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()
-    : { data: null };
+  const { profile } = await requireCaller();
 
   const { data: notifications } = await supabase
     .from("notifications")
@@ -60,7 +55,7 @@ export default async function NotificationsPage() {
         <PushToggle />
       </div>
 
-      {profile && profile.role !== "member" ? (
+      {profile.role !== "member" ? (
         <div className="mt-6 flex flex-wrap gap-3">
           <ComposeAnnouncement />
           <VotingReminderButton />
