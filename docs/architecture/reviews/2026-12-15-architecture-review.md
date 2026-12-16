@@ -221,7 +221,7 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
     `register-form.ts:14`, `membership-form.ts:16`, `new-account/actions.ts:26`,
     `candidates/actions.ts:24`, `dev/national-admins/actions.ts:31`, `partners.ts:32`. Fix: one
     `fullName` schema in `lib/`, plus a SQL length check.
-12. **Partnership-request phone breaks the phone rule.** `lib/partners.ts:61` accepts up to 50
+12. **Partnership-request phone breaks the phone rule.** **Fixed 2026-12-16** (optional, but validated and normalised by `lib/phone.ts`). `lib/partners.ts:61` accepts up to 50
     characters of free text and doesn't normalise it. Fix: use `lib/phone.ts`.
 13. **Age cutoff.** **Fixed 2026-12-16:** date comparison as in SQL, boundary tests, and the private copy in `register/actions.ts` removed. `lib/age.ts:6-10` mixes UTC parsing with a local-time cutoff. It can
     disagree by one day with the SQL trigger (`0006:102`, `interval '18 years'`). Fix: compare
