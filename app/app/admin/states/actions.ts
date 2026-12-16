@@ -9,8 +9,9 @@ import { isNationalTier } from "@/lib/terms";
 
 // National admin activates/deactivates a state. `states` is reference data with
 // no write RLS policy, so this uses the service role, gated to national admins in
-// code. A state is meant to be active once it has a state admin; this is the
-// explicit control for that.
+// code. A state opens automatically once it has a state admin; this is the
+// override. Closing by hand records closed_by_admin so the next appointment does
+// not silently reopen it; opening by hand clears it (0061, review F7 item 4).
 export async function setStateActive(formData: FormData): Promise<void> {
   // A failed lookup stops here, the same as a denial: this form has no message.
   const caller = await callerForAction();
@@ -25,7 +26,7 @@ export async function setStateActive(formData: FormData): Promise<void> {
   const admin = createAdminClient();
   const { data: updated } = await admin
     .from("states")
-    .update({ is_active: active })
+    .update({ is_active: active, closed_by_admin: !active })
     .eq("id", id.data)
     .select("id, name")
     .maybeSingle();
