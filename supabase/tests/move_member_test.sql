@@ -48,10 +48,10 @@ insert into public.voter_ids (vin) values
 -- one partner-P1 login for the P1 member, one member login for M_core, and one
 -- STAFF profile (state_admin) whose id also backs a members row (test 6).
 insert into public.profiles (id, role, full_name, state_id, lga_id, ward_id, polling_unit_id, partner_id, vin_id, status) values
-  ('c0000000-0000-4000-8000-00000000a001','super_admin','MV_SU',null,null,null,null,null,null,'frozen'),
-  ('c0000000-0000-4000-8000-00000000a002','national_admin','MV_NA',null,null,null,null,null,null,'frozen'),
-  ('c0000000-0000-4000-8000-00000000a003','leader','MV_LEAD','c1000000-0000-4000-8000-00000000a001','c2000000-0000-4000-8000-00000000a001','c3000000-0000-4000-8000-00000000a001','c4000000-0000-4000-8000-00000000a001',null,null,'frozen'),
-  ('c0000000-0000-4000-8000-00000000a013','state_admin','MV_STAFF','c1000000-0000-4000-8000-00000000a001',null,null,null,null,'MVVINSTAFF000000001','frozen');
+  ('c0000000-0000-4000-8000-00000000a001','super_admin','MV_SU',null,null,null,null,null,null,'inactive'),
+  ('c0000000-0000-4000-8000-00000000a002','national_admin','MV_NA',null,null,null,null,null,null,'inactive'),
+  ('c0000000-0000-4000-8000-00000000a003','leader','MV_LEAD','c1000000-0000-4000-8000-00000000a001','c2000000-0000-4000-8000-00000000a001','c3000000-0000-4000-8000-00000000a001','c4000000-0000-4000-8000-00000000a001',null,null,'inactive'),
+  ('c0000000-0000-4000-8000-00000000a013','state_admin','MV_STAFF','c1000000-0000-4000-8000-00000000a001',null,null,null,null,'MVVINSTAFF000000001','inactive');
 -- member-role login profiles (exempt from profiles_vin_required, and the
 -- partition-ceiling trigger skips role='member', 0049)
 insert into public.profiles (id, role, full_name, state_id, lga_id, ward_id, polling_unit_id, partner_id, status) values
@@ -153,7 +153,7 @@ begin
 
   -- 9. one audit row per successful move, in the destination partition.
   -- Read as the DB owner (no RLS): activity_log_select_scoped needs an *active*
-  -- profile and this test's super_admin is seeded 'frozen' (profiles_vin_required).
+  -- profile and this test's super_admin is seeded 'inactive' (profiles_vin_required).
   perform set_config('role','none',true);
   select count(*) into n from public.activity_log where action = 'member.moved';
   if n <> 3 then raise exception 'FAIL [9]: expected 3 member.moved rows, got %', n; end if;

@@ -35,12 +35,12 @@ insert into public.polling_units (id, ward_id, name) values
 
 -- ── profiles (frozen, to sidestep profiles_vin_required) ──
 insert into public.profiles (id, role, full_name, state_id, lga_id, ward_id, polling_unit_id, status) values
-  ('a0000000-0000-0000-0000-0000000009f1','super_admin','WSU', null, null, null, null, 'frozen'),
-  ('a0000000-0000-0000-0000-0000000009f2','national_admin','WNA', null, null, null, null, 'frozen'),
-  ('a0000000-0000-0000-0000-0000000009f3','state_admin','WSA','b0000000-0000-0000-0000-0000000009f1', null, null, null, 'frozen'),
-  ('a0000000-0000-0000-0000-0000000009f4','lg_admin','WLG','b0000000-0000-0000-0000-0000000009f1','c0000000-0000-0000-0000-0000000009f1', null, null, 'frozen'),
-  ('a0000000-0000-0000-0000-0000000009f5','ward_admin','WWA','b0000000-0000-0000-0000-0000000009f1','c0000000-0000-0000-0000-0000000009f1','d0000000-0000-0000-0000-0000000009f1', null, 'frozen'),
-  ('a0000000-0000-0000-0000-0000000009f6','unit_coordinator','WUC','b0000000-0000-0000-0000-0000000009f1','c0000000-0000-0000-0000-0000000009f1','d0000000-0000-0000-0000-0000000009f1','e0000000-0000-0000-0000-0000000009f1', 'frozen');
+  ('a0000000-0000-0000-0000-0000000009f1','super_admin','WSU', null, null, null, null, 'inactive'),
+  ('a0000000-0000-0000-0000-0000000009f2','national_admin','WNA', null, null, null, null, 'inactive'),
+  ('a0000000-0000-0000-0000-0000000009f3','state_admin','WSA','b0000000-0000-0000-0000-0000000009f1', null, null, null, 'inactive'),
+  ('a0000000-0000-0000-0000-0000000009f4','lg_admin','WLG','b0000000-0000-0000-0000-0000000009f1','c0000000-0000-0000-0000-0000000009f1', null, null, 'inactive'),
+  ('a0000000-0000-0000-0000-0000000009f5','ward_admin','WWA','b0000000-0000-0000-0000-0000000009f1','c0000000-0000-0000-0000-0000000009f1','d0000000-0000-0000-0000-0000000009f1', null, 'inactive'),
+  ('a0000000-0000-0000-0000-0000000009f6','unit_coordinator','WUC','b0000000-0000-0000-0000-0000000009f1','c0000000-0000-0000-0000-0000000009f1','d0000000-0000-0000-0000-0000000009f1','e0000000-0000-0000-0000-0000000009f1', 'inactive');
 
 -- helper: attempt an insert as a user; return true if it succeeded.
 create or replace function pg_temp.try_add_ward(sub text, p_lga uuid, p_name text)
