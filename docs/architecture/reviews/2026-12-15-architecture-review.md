@@ -186,13 +186,13 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
    `states.is_active` flag for everyone, and the close trigger counts partner state admins too.
    Decide whether a partner appointment should open a state for core registration.
    Then decide whether a manual close is an override (store it as its own column) or not allowed.
-5. **Role groups are listed by hand.** `lib/terms.ts:27-36` (`isCoordinator`), `:47`
+5. **Role groups are listed by hand.** (The register message is fixed 2026-12-16; deriving the groups from one table is still open.) `lib/terms.ts:27-36` (`isCoordinator`), `:47`
    (`isNationalTier`), `tiers.ts:71-81` (`ROLE_ORDER` repeats `ROLE_RANK`), and
    `components/app-shell/nav.ts:101-133`. `register/actions.ts:184` checks
    `role === "national_admin"` instead of `isNationalTier`, so a super admin gets "Your state is
    not active yet". **Disagrees.** Fix: derive every group from one rank table that is checked
    against `private.role_rank` in a test (F3 item 5).
-6. **Correction fields.** `app/app/members/change-request-fields.ts:1` says it must match the
+6. **Correction fields.** **Fixed 2026-12-16** (0060 plus `change-request-fields.test.ts`). `app/app/members/change-request-fields.ts:1` says it must match the
    DB check, but `0011_change_requests.sql:20` still allows `'vin'`, which the app deliberately
    refuses. **Disagrees** (the database accepts what the app refuses). Fix: a migration that
    removes `vin` from the check, plus a test comparing the two lists.
@@ -204,7 +204,7 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
    `new-account/actions.ts:160-164` copy `private.*_in_scope` by hand, and none considers
    `partner_id`. Fix: call the SQL function through an RPC (`private.can_act_in(...)`), or move
    the write behind RLS (F1).
-8. **`profiles.status` vocabulary.** `0004_identity.sql:24` stores it as free `text` with no
+8. **`profiles.status` vocabulary.** **Fixed 2026-12-16** (0060, `profiles_status_allowed`). `0004_identity.sql:24` stores it as free `text` with no
    check. `'inactive'` is a literal in `team/actions.ts:40` and in the 0031 trigger. Fix: a check
    constraint or an enum.
 9. **Activity action keys.** `lib/activity-meta.ts:9` says it is the single source, but the 0031
@@ -232,7 +232,7 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
     "Senate"). Fix: `Record<Enum, string>` label maps, so a new enum value fails the typecheck.
 15. **Map joined to the database by state name** (`components/map/nigeria-map.tsx:138`, plus an
     alias in `scripts/build-nigeria-map.mjs:25`). Fix: join on state `code`.
-16. **Secrets protected by comments only.** No file imports `server-only`, so
+16. **Secrets protected by comments only.** **Partly fixed 2026-12-16:** `server-only` now guards the five modules; the server env schema is still open. No file imports `server-only`, so
     `lib/supabase/admin.ts`, `lib/push.ts`, `lib/notify.ts`, `lib/activity.ts` and
     `lib/states.ts` would build if a client component imported them. `lib/env.ts` validates only
     the public variables, and `SUPABASE_SERVICE_ROLE_KEY` and `VAPID_PRIVATE_KEY` are read

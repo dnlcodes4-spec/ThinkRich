@@ -1,3 +1,4 @@
+import "server-only";
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { logActivityAs } from "@/lib/activity";
 
