@@ -1273,6 +1273,18 @@ export type Database = {
         }[]
       }
       movement_total_in_scope: { Args: never; Returns: number }
+      review_change_request: {
+        Args: { p_decision: string; p_request: string }
+        Returns: {
+          field: string
+          member_id: string
+          member_user_id: string | null
+        }[]
+      }
+      submit_change_request: {
+        Args: { p_field: string; p_new_value: string; p_reason?: string }
+        Returns: string
+      }
       verify_kym_code: {
         Args: { p_code: string }
         Returns: {

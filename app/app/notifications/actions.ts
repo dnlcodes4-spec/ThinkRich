@@ -5,7 +5,6 @@ import { z } from "zod";
 import { zodFail } from "@/lib/action-state";
 import { createClient } from "@/lib/supabase/server";
 import { callerForAction, getCaller } from "@/lib/auth/caller";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { notify } from "@/lib/notify";
 import { logActivityAs } from "@/lib/activity";
 
@@ -69,8 +68,9 @@ export async function markRead(formData: FormData): Promise<void> {
   const { user } = caller;
   const id = z.string().uuid().safeParse(formData.get("id"));
   if (!id.success) return;
-  const admin = createAdminClient();
-  await admin
+  // RLS limits the update to the caller's own rows and to read_at (0062).
+  const supabase = await createClient();
+  await supabase
     .from("notifications")
     .update({ read_at: new Date().toISOString() })
     .eq("id", id.data)
@@ -85,8 +85,9 @@ export async function markAllRead(): Promise<void> {
   const caller = await getCaller();
   if (caller.status === "signed_out" || caller.status === "error") return;
   const { user } = caller;
-  const admin = createAdminClient();
-  await admin
+  // RLS limits the update to the caller's own rows and to read_at (0062).
+  const supabase = await createClient();
+  await supabase
     .from("notifications")
     .update({ read_at: new Date().toISOString() })
     .eq("user_id", user.id)

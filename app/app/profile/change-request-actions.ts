@@ -9,9 +9,9 @@ import { isChangeField, fieldLabel } from "@/app/app/members/change-request-fiel
 import { emailField } from "@/lib/email";
 
 // A member requests a correction to one of their details. It is stored pending;
-// a state-level admin reviews it (see detail-actions.ts). Members can't update
-// their own row under RLS, so the insert uses the service role, authorized by the
-// row being the caller's own.
+// a state-level admin reviews it (see detail-actions.ts). The insert is the
+// database function submit_change_request (migration 0062), which files it
+// against the caller's own active member row: nobody can file for someone else.
 export type ChangeReqState = {
   status: "idle" | "success" | "error";
   message?: string;
@@ -55,20 +55,29 @@ export async function submitChangeRequest(_prev: ChangeReqState, formData: FormD
     return { status: "error", message: "Enter a valid date.", fieldErrors: { new_value: "Invalid date." } };
   }
 
-  const admin = createAdminClient();
-  const { error } = await admin.from("change_requests").insert({
-    member_id: member.id,
-    field,
-    new_value: newValue,
-    reason,
+  // The checks above only shape the error messages. The authority is the
+  // database function, which re-validates (it is callable directly).
+  const { error } = await supabase.rpc("submit_change_request", {
+    p_field: field,
+    p_new_value: newValue,
+    p_reason: reason ?? undefined,
   });
   if (error) {
     if (error.code === "23505") {
       return { status: "error", message: "You already have a pending request for that field." };
     }
+    if (error.code === "22001") {
+      return { status: "error", message: "That is too long. Keep it under 200 characters, and the reason under 500." };
+    }
+    if (error.code === "22007" || error.code === "22008") {
+      return { status: "error", message: "Enter a valid date.", fieldErrors: { new_value: "Invalid date." } };
+    }
     return { status: "error", message: "Could not submit your request. Please try again." };
   }
 
+  // Reviewers are other people's profiles, which a member cannot read under
+  // RLS; finding them is the one read that still needs the service role.
+  const admin = createAdminClient();
   // Notify the state admin(s) for this member's state so they can review.
   const { data: reviewers } = await admin
     .from("profiles")

@@ -19,7 +19,27 @@ function latestFieldCheck(): string[] {
   return found;
 }
 
+// review_change_request (0062) applies each field in its own IF branch, a
+// third copy of the list. A field the check allows but the function cannot
+// apply would be filed and then fail at every review.
+function latestReviewBranches(): string[] {
+  const dir = join(process.cwd(), "supabase/migrations");
+  const files = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
+  let found: string[] | null = null;
+  for (const f of files) {
+    const sql = readFileSync(join(dir, f), "utf8");
+    const body = sql.match(/function public\.review_change_request[\s\S]*?\$\$;/);
+    if (body) found = [...body[0].matchAll(/r\.field = '([a-z_]+)'/g)].map((x) => x[1]);
+  }
+  if (!found) throw new Error("no review_change_request definition found");
+  return found;
+}
+
 describe("change request fields", () => {
+  it("each have an apply branch in review_change_request", () => {
+    expect(latestReviewBranches().sort()).toEqual(Object.keys(CHANGE_FIELDS).sort());
+  });
+
   it("match the database check exactly", () => {
     expect(Object.keys(CHANGE_FIELDS).sort()).toEqual(latestFieldCheck().sort());
   });

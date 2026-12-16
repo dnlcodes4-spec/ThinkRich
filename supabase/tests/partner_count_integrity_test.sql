@@ -47,11 +47,11 @@ begin
 
   -- ── profiles: core SU, core NA, core leader (registrant), partner_admin ──
   insert into public.profiles (id, role, full_name, state_id, lga_id, ward_id, polling_unit_id, partner_id, status) values
-    ('a0000000-0000-0000-0000-0000000000f1','super_admin',   'ci_SU', null, null, null, null, null, 'frozen'),
-    ('a0000000-0000-0000-0000-0000000000f2','national_admin', 'ci_NA', null, null, null, null, null, 'frozen'),
+    ('a0000000-0000-0000-0000-0000000000f1','super_admin',   'ci_SU', null, null, null, null, null, 'inactive'),
+    ('a0000000-0000-0000-0000-0000000000f2','national_admin', 'ci_NA', null, null, null, null, null, 'inactive'),
     ('a0000000-0000-0000-0000-0000000000f3','leader',         'ci_L',
-        'b0000000-0000-0000-0000-0000000000f1','c0000000-0000-0000-0000-0000000000f1','d0000000-0000-0000-0000-0000000000f1','e0000000-0000-0000-0000-0000000000f1', null, 'frozen'),
-    ('a0000000-0000-0000-0000-0000000000f4','partner_admin',  'ci_PA', null, null, null, null, 'a1000000-0000-0000-0000-0000000000f1', 'frozen');
+        'b0000000-0000-0000-0000-0000000000f1','c0000000-0000-0000-0000-0000000000f1','d0000000-0000-0000-0000-0000000000f1','e0000000-0000-0000-0000-0000000000f1', null, 'inactive'),
+    ('a0000000-0000-0000-0000-0000000000f4','partner_admin',  'ci_PA', null, null, null, null, 'a1000000-0000-0000-0000-0000000000f1', 'inactive');
 
   -- ── voter_ids ──
   insert into public.voter_ids (vin) values

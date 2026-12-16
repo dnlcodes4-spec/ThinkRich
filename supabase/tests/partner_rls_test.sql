@@ -9,7 +9,7 @@
 -- makes members/profiles.partner_id INSERT-only.
 --
 -- Mirrors supabase/tests/super_admin_rls_test.sql: one transaction, seeded via
--- auth.users + geography + public.profiles (staff 'frozen' to sidestep
+-- auth.users + geography + public.profiles (staff 'inactive' to sidestep
 -- profiles_vin_required), impersonation via request.jwt.claims, assertions that
 -- raise on failure. Everything ROLLS BACK, so nothing persists.
 --
@@ -58,20 +58,20 @@ insert into public.partners (id, name, kind, scope_state_id, code, created_by) v
 -- Core staff (partner_id null); P1 staff (partner_id = P1); P2 staff (partner_id = P2).
 -- partner_admin carries NO geography and a partner_id (mirrors national_admin);
 -- state_admin carries state only; leader carries the full path
--- (profiles_scope_matches_role). Staff are 'frozen' to sidestep
+-- (profiles_scope_matches_role). Staff are 'inactive' to sidestep
 -- profiles_vin_required.
 insert into public.profiles (id, role, full_name, state_id, lga_id, ward_id, polling_unit_id, partner_id, status) values
   -- core
-  ('a0000000-0000-0000-0000-0000000000d1','super_admin',   'SU',    null, null, null, null, null, 'frozen'),
-  ('a0000000-0000-0000-0000-0000000000d2','national_admin', 'NA',    null, null, null, null, null, 'frozen'),
-  ('a0000000-0000-0000-0000-0000000000d3','state_admin',    'SA_S1', 'b0000000-0000-0000-0000-00000000d001', null, null, null, null, 'frozen'),
-  ('a0000000-0000-0000-0000-0000000000d4','leader',         'L_core','b0000000-0000-0000-0000-00000000d001','c0000000-0000-0000-0000-00000000d001','d0000000-0000-0000-0000-00000000d001','e0000000-0000-0000-0000-00000000d001', null, 'frozen'),
+  ('a0000000-0000-0000-0000-0000000000d1','super_admin',   'SU',    null, null, null, null, null, 'inactive'),
+  ('a0000000-0000-0000-0000-0000000000d2','national_admin', 'NA',    null, null, null, null, null, 'inactive'),
+  ('a0000000-0000-0000-0000-0000000000d3','state_admin',    'SA_S1', 'b0000000-0000-0000-0000-00000000d001', null, null, null, null, 'inactive'),
+  ('a0000000-0000-0000-0000-0000000000d4','leader',         'L_core','b0000000-0000-0000-0000-00000000d001','c0000000-0000-0000-0000-00000000d001','d0000000-0000-0000-0000-00000000d001','e0000000-0000-0000-0000-00000000d001', null, 'inactive'),
   -- P1
-  ('a0000000-0000-0000-0000-0000000000d5','partner_admin',  'PA1',   null, null, null, null, 'a1000000-0000-0000-0000-000000000001', 'frozen'),
-  ('a0000000-0000-0000-0000-0000000000d6','state_admin',    'SA_P1', 'b0000000-0000-0000-0000-00000000d001', null, null, null, 'a1000000-0000-0000-0000-000000000001', 'frozen'),
-  ('a0000000-0000-0000-0000-0000000000d7','leader',         'L_p1',  'b0000000-0000-0000-0000-00000000d001','c0000000-0000-0000-0000-00000000d001','d0000000-0000-0000-0000-00000000d001','e0000000-0000-0000-0000-00000000d001', 'a1000000-0000-0000-0000-000000000001', 'frozen'),
+  ('a0000000-0000-0000-0000-0000000000d5','partner_admin',  'PA1',   null, null, null, null, 'a1000000-0000-0000-0000-000000000001', 'inactive'),
+  ('a0000000-0000-0000-0000-0000000000d6','state_admin',    'SA_P1', 'b0000000-0000-0000-0000-00000000d001', null, null, null, 'a1000000-0000-0000-0000-000000000001', 'inactive'),
+  ('a0000000-0000-0000-0000-0000000000d7','leader',         'L_p1',  'b0000000-0000-0000-0000-00000000d001','c0000000-0000-0000-0000-00000000d001','d0000000-0000-0000-0000-00000000d001','e0000000-0000-0000-0000-00000000d001', 'a1000000-0000-0000-0000-000000000001', 'inactive'),
   -- P2
-  ('a0000000-0000-0000-0000-0000000000d9','partner_admin',  'PA2',   null, null, null, null, 'a1000000-0000-0000-0000-000000000002', 'frozen');
+  ('a0000000-0000-0000-0000-0000000000d9','partner_admin',  'PA2',   null, null, null, null, 'a1000000-0000-0000-0000-000000000002', 'inactive');
 
 -- member M_p1's own login profile (role member): carries the full path AND
 -- partner_id = P1, so private.current_partner_id() resolves to P1 when M_p1
@@ -186,7 +186,7 @@ begin
   perform set_config('role','authenticated',true);
   perform set_config('request.jwt.claims', json_build_object('sub','a0000000-0000-0000-0000-0000000000d5')::text, true);
   insert into public.profiles (id, role, full_name, state_id, partner_id, status)
-    values ('a0000000-0000-0000-0000-0000000000e1','state_admin','NewSAByPA1','b0000000-0000-0000-0000-00000000d001','a1000000-0000-0000-0000-000000000001','frozen');
+    values ('a0000000-0000-0000-0000-0000000000e1','state_admin','NewSAByPA1','b0000000-0000-0000-0000-00000000d001','a1000000-0000-0000-0000-000000000001','inactive');
   perform set_config('role','none',true);
   select count(*) into n from public.profiles where id = 'a0000000-0000-0000-0000-0000000000e1';
   if n <> 1 then raise exception 'RLS FAIL [5]: PA1 could not create a partner state_admin'; end if;
@@ -196,7 +196,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub','a0000000-0000-0000-0000-0000000000d5')::text, true);
   begin
     insert into public.profiles (id, role, full_name, partner_id, status)
-      values ('a0000000-0000-0000-0000-0000000000e2','national_admin','NewNAByPA1','a1000000-0000-0000-0000-000000000001','frozen');
+      values ('a0000000-0000-0000-0000-0000000000e2','national_admin','NewNAByPA1','a1000000-0000-0000-0000-000000000001','inactive');
     ok := true;
   exception when others then ok := false; end;
   perform set_config('role','none',true);
@@ -207,7 +207,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub','a0000000-0000-0000-0000-0000000000d5')::text, true);
   begin
     insert into public.profiles (id, role, full_name, status)
-      values ('a0000000-0000-0000-0000-0000000000e3','super_admin','NewSUByPA1','frozen');
+      values ('a0000000-0000-0000-0000-0000000000e3','super_admin','NewSUByPA1','inactive');
     ok := true;
   exception when others then ok := false; end;
   perform set_config('role','none',true);
@@ -218,7 +218,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub','a0000000-0000-0000-0000-0000000000d5')::text, true);
   begin
     insert into public.profiles (id, role, full_name, partner_id, status)
-      values ('a0000000-0000-0000-0000-0000000000e4','partner_admin','NewPAByPA1','a1000000-0000-0000-0000-000000000001','frozen');
+      values ('a0000000-0000-0000-0000-0000000000e4','partner_admin','NewPAByPA1','a1000000-0000-0000-0000-000000000001','inactive');
     ok := true;
   exception when others then ok := false; end;
   perform set_config('role','none',true);
@@ -229,7 +229,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub','a0000000-0000-0000-0000-0000000000d5')::text, true);
   begin
     insert into public.profiles (id, role, full_name, state_id, partner_id, status)
-      values ('a0000000-0000-0000-0000-0000000000e5','state_admin','NewP2ByPA1','b0000000-0000-0000-0000-00000000d001','a1000000-0000-0000-0000-000000000002','frozen');
+      values ('a0000000-0000-0000-0000-0000000000e5','state_admin','NewP2ByPA1','b0000000-0000-0000-0000-00000000d001','a1000000-0000-0000-0000-000000000002','inactive');
     ok := true;
   exception when others then ok := false; end;
   perform set_config('role','none',true);
@@ -241,7 +241,7 @@ begin
   perform set_config('role','authenticated',true);
   perform set_config('request.jwt.claims', json_build_object('sub','a0000000-0000-0000-0000-0000000000d1')::text, true);
   insert into public.profiles (id, role, full_name, partner_id, status)
-    values ('a0000000-0000-0000-0000-0000000000e6','partner_admin','NewPA2BySU','a1000000-0000-0000-0000-000000000002','frozen');
+    values ('a0000000-0000-0000-0000-0000000000e6','partner_admin','NewPA2BySU','a1000000-0000-0000-0000-000000000002','inactive');
   perform set_config('role','none',true);
   select count(*) into n from public.profiles where id = 'a0000000-0000-0000-0000-0000000000e6';
   if n <> 1 then raise exception 'RLS FAIL [16]: super_admin could not create a partner_admin'; end if;
@@ -252,7 +252,7 @@ begin
   perform set_config('role','authenticated',true);
   perform set_config('request.jwt.claims', json_build_object('sub','a0000000-0000-0000-0000-0000000000d9')::text, true);
   insert into public.profiles (id, role, full_name, state_id, partner_id, status)
-    values ('a0000000-0000-0000-0000-0000000000e7','state_admin','NewSAByPA2','b0000000-0000-0000-0000-00000000d001','a1000000-0000-0000-0000-000000000002','frozen');
+    values ('a0000000-0000-0000-0000-0000000000e7','state_admin','NewSAByPA2','b0000000-0000-0000-0000-00000000d001','a1000000-0000-0000-0000-000000000002','inactive');
   perform set_config('role','none',true);
   select count(*) into n from public.profiles where id = 'a0000000-0000-0000-0000-0000000000e7';
   if n <> 1 then raise exception 'RLS FAIL [17]: community-kind partner_admin blocked by RLS (should be a UI limit only)'; end if;
