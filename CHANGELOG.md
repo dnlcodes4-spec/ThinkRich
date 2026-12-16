@@ -180,6 +180,12 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Accounts a partner admin creates now stay inside the partner.** "Give app access" saved the
+  new account with no partner, so it joined the core movement and skipped the partner's state
+  ceiling. It now stamps the caller's `partner_id`, refuses a state outside the ceiling before
+  creating a login, and refuses community or suspended partners (the page hid the form from
+  community partners, but the action did not check). No account had been created this way in
+  production. Review finding F6.
 - **Wrong dashboard or "your role cannot ..." right after sign-in.** A failed profile read was
   treated as "no profile", which then became a role: a super admin saw the member home
   (`role ?? "member"`), and new-account said "Your role cannot create accounts", until a hard
