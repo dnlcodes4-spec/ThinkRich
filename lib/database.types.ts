@@ -1183,6 +1183,10 @@ export type Database = {
       }
     }
     Functions: {
+      cancel_opt_out: {
+        Args: never
+        Returns: { full_name: string; member_id: string; registered_by: string }[]
+      }
       can_manage_candidacy: {
         Args: {
           p_constituency_id?: string
@@ -1259,6 +1263,14 @@ export type Database = {
         Args: { p_nin?: string; p_vin?: string }
         Returns: string
       }
+      delete_member: {
+        Args: { p_member: string }
+        Returns: {
+          delete_auth_user: string | null
+          full_name: string
+          passport_photo_url: string | null
+        }[]
+      }
       move_member_to_partition: {
         Args: { p_member: string; p_target_partner?: string }
         Returns: string
@@ -1273,6 +1285,14 @@ export type Database = {
         }[]
       }
       movement_total_in_scope: { Args: never; Returns: number }
+      reactivate_member: {
+        Args: { p_member: string }
+        Returns: { full_name: string; user_id: string | null }[]
+      }
+      request_opt_out: {
+        Args: { p_reason?: string }
+        Returns: { full_name: string; member_id: string; registered_by: string }[]
+      }
       review_change_request: {
         Args: { p_decision: string; p_request: string }
         Returns: {
