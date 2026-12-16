@@ -133,7 +133,12 @@ describe("splitMembershipNumber", () => {
     expect(splitMembershipNumber("TWM-OG-01-000001")).toEqual(["TWM-OG-", "01-000001"]);
   });
 
-  it("refuses to split anything that is not the four-part format", () => {
+  it("breaks a partner number at the same place, before the LGA segment", () => {
+    expect(splitMembershipNumber("TWM-ABC-OY-10-000003")).toEqual(["TWM-ABC-OY-", "10-000003"]);
+    expect(splitMembershipNumber("TWM-ABC-OY-10-000003")!.join("")).toBe("TWM-ABC-OY-10-000003");
+  });
+
+  it("refuses to split anything that is not a membership number", () => {
     expect(splitMembershipNumber("TWM-OG-000001")).toBeNull();
     expect(splitMembershipNumber("SOMETHINGELSE")).toBeNull();
     expect(splitMembershipNumber("TWM-OG-01-000001-X")).toBeNull();

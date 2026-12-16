@@ -96,13 +96,19 @@ const CODE_MAX_W = CODE_DIVIDER_X - CODE_X - 20;
  * Split a membership number across the two lines the artwork expects.
  *
  * The format is TWM-<STATE>-<LGA>-<seq> (0007), and the client's sample breaks it
- * after the LGA segment. Anything that does not have those four parts falls back
- * to a single fitted line rather than being split at an arbitrary point.
+ * after the state segment. Partner numbers (0047) carry one more segment,
+ * TWM-<PARTNER>-<STATE>-<LGA>-<seq>, and break at the same place: before the
+ * last two segments (review F7 item 3; they used to fall back to one shrunken
+ * line). Anything else falls back to a single fitted line rather than being
+ * split at an arbitrary point.
  */
 export function splitMembershipNumber(value: string): [string, string] | null {
   const parts = value.split("-");
-  if (parts.length !== 4) return null;
-  return [`${parts[0]}-${parts[1]}-`, `${parts[2]}-${parts[3]}`];
+  if (parts.length !== 4 && parts.length !== 5) return null;
+  if (parts[0] !== "TWM" || !/^\d+$/.test(parts[parts.length - 1])) return null;
+  const head = parts.slice(0, -2).join("-");
+  const tail = parts.slice(-2).join("-");
+  return [`${head}-`, tail];
 }
 
 // Width per character as a fraction of font size. MEASURED off a real render

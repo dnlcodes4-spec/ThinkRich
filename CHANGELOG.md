@@ -180,6 +180,22 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Partner membership cards show the whole number.** Partner numbers have five parts and the
+  card only knew how to split four, so the number was cut off with an ellipsis
+  (`TWM-ABC-OY-10-0000...`). It now breaks onto two lines like core cards (`TWM-ABC-OY-` /
+  `10-000003`). Core cards are unchanged. Review F7 item 3.
+- **One name for each role.** The Team page, Give app access, KYM and role-change messages said
+  "ward admin" / "lg admin"; everywhere now uses the glossary ("Ward Coordinator", "LGA
+  Coordinator"). A role that could not be loaded shows blank instead of "Member". Review F7
+  item 2.
+- **The public partnership form checks the phone number.** It is still optional, but when given
+  it must be a Nigerian mobile number and is stored as `+234...`, like every other form. It used
+  to accept any text up to 50 characters. Review F7 item 12.
+- **Closing a state by hand now sticks, and reactivating a State Coordinator reopens their
+  state.** The switch on the States page is a recorded override (`closed_by_admin`, migration
+  0061): appointing or reactivating a state admin no longer silently reopens a state an admin
+  closed. Deactivating the last state admin already closed the state; reactivating them now
+  opens it again unless an admin closed it by hand. Review F7 item 4.
 - **A failed account lookup no longer turns into "you can't do that" anywhere.** Every page and
   action now gets the signed-in user from one place (`lib/auth/caller.ts`). A failed lookup shows
   the error page with a retry, or "We could not confirm your account just now", instead of a

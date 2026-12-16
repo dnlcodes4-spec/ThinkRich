@@ -50,7 +50,7 @@ erDiagram
 
 | Table | Key columns | Notes |
 |-------|-------------|-------|
-| `states` | `id`, `name`, `code`, `is_active` | **37**: 36 states + FCT (confirmed). `code` is a 2-letter id used in membership numbers. `is_active` true once a State Admin is assigned. Seeded in `supabase/migrations/0002_seed_states.sql`. |
+| `states` | `id`, `name`, `code`, `is_active` | **37**: 36 states + FCT (confirmed). `code` is a 2-letter id used in membership numbers. `is_active` opens when a State Admin (core or partner) is assigned or reactivated and closes when the last one goes (0031). An admin can close or open it by hand on /app/admin/states; a manual close sets `closed_by_admin` (0061) and appointments then leave it closed until it is opened by hand. Seeded in `supabase/migrations/0002_seed_states.sql`. |
 | `lgas` | `id`, `state_id`, `name` | Local Government Areas. |
 | `wards` | `id`, `lga_id`, `name` | Electoral ward. |
 | `polling_units` | `id`, `ward_id`, `name`, `code?` | **Smallest electoral unit** — a ward has many. "Unit" in the role hierarchy = **polling unit** (CR-0002). Members are assigned here for agent allocation. |

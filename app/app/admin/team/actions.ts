@@ -1,5 +1,6 @@
 "use server";
 
+import { openStateFor } from "@/lib/states";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -31,7 +32,7 @@ export async function setAdminStatus(formData: FormData): Promise<void> {
   // RLS-scoped read = the scope check; the role must be one the caller manages.
   const { data: target } = await supabase
     .from("profiles")
-    .select("id, role, full_name")
+    .select("id, role, full_name, state_id")
     .eq("id", id.data)
     .maybeSingle();
   if (!target || !manages.includes(target.role)) return;
@@ -46,6 +47,12 @@ export async function setAdminStatus(formData: FormData): Promise<void> {
     subjectType: "profile",
     subjectId: target.id,
   });
+
+  // Deactivating the last state admin closed their state in the database (0031).
+  // Reactivating them reopens it, unless an admin closed it by hand (0061).
+  if (active && target.role === "state_admin" && target.state_id) {
+    await openStateFor(user.id, target.state_id);
+  }
 
   revalidatePath("/app/admin/team");
 }

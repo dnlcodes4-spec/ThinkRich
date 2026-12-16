@@ -165,13 +165,13 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
    `members/provision-login.ts:50`. Only one copy sets `partner_id` (F6). **Disagrees.**
    Fix: a single `create_staff_account` path. The profile insert and its checks go in one RPC.
    The Auth admin call stays in TypeScript, but there is only one copy of it.
-2. **Two `roleLabel` functions.** `lib/terms.ts:9-23` says it is the single source of
+2. **Two `roleLabel` functions.** **Fixed 2026-12-16** (one vocabulary in `lib/terms.ts`; `badge.tsx`'s gallery-only vocabulary remains). `lib/terms.ts:9-23` says it is the single source of
    terminology and gives "Ward Coordinator". `app/app/admin/new-account/tiers.ts:88` returns
    `role.replace(/_/g, " ")`, which gives "ward admin". The team page, change-role button, KYM
    and role actions use the second one. A third, stale vocabulary is in
    `components/ui/badge.tsx:3-12` (`national | state | lg | unit`). **Disagrees on screen.**
    Fix: delete the `tiers.ts` copy and the badge vocabulary, and use `lib/terms.ts` everywhere.
-3. **Membership number format.** SQL generates it: partner numbers have 5 parts
+3. **Membership number format.** **Fixed 2026-12-16:** partner numbers split before the LGA segment like core ones; they had been cut off with an ellipsis. SQL generates it: partner numbers have 5 parts
    (`0047_partner_membership_numbers.sql:55-59`). `lib/membership-card.ts:98-105` hard-codes
    4 parts. **Disagrees:** every partner card falls back to one shrunken line. Fix: parse by
    splitting before the last two segments, with a test for both formats. Better still, have SQL
@@ -182,7 +182,9 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
    (`admin/team/actions.ts:40`) does not reopen the state. The manual toggle
    (`admin/states/actions.ts:28-31`) can close a state that still has an admin, which
    contradicts `data-model.md:53`. **Disagrees.** Fix: one trigger that both opens and closes.
-   Open product question (raised by the F6 fix): a partner's state admin opens the shared
+   **Decided and fixed 2026-12-16** (0061): any state admin, core or partner, opens the switch;
+   a manual close is a recorded override (`closed_by_admin`) appointments respect;
+   reactivating a state admin reopens the state. Original question (raised by the F6 fix): a partner's state admin opens the shared
    `states.is_active` flag for everyone, and the close trigger counts partner state admins too.
    Decide whether a partner appointment should open a state for core registration.
    Then decide whether a manual close is an override (store it as its own column) or not allowed.
@@ -219,7 +221,7 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
     `register-form.ts:14`, `membership-form.ts:16`, `new-account/actions.ts:26`,
     `candidates/actions.ts:24`, `dev/national-admins/actions.ts:31`, `partners.ts:32`. Fix: one
     `fullName` schema in `lib/`, plus a SQL length check.
-12. **Partnership-request phone breaks the phone rule.** `lib/partners.ts:61` accepts up to 50
+12. **Partnership-request phone breaks the phone rule.** **Fixed 2026-12-16** (optional, but validated and normalised by `lib/phone.ts`). `lib/partners.ts:61` accepts up to 50
     characters of free text and doesn't normalise it. Fix: use `lib/phone.ts`.
 13. **Age cutoff.** **Fixed 2026-12-16:** date comparison as in SQL, boundary tests, and the private copy in `register/actions.ts` removed. `lib/age.ts:6-10` mixes UTC parsing with a local-time cutoff. It can
     disagree by one day with the SQL trigger (`0006:102`, `interval '18 years'`). Fix: compare
