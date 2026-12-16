@@ -180,6 +180,14 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Partner membership cards show the whole number.** Partner numbers have five parts and the
+  card only knew how to split four, so the number was cut off with an ellipsis
+  (`TWM-ABC-OY-10-0000...`). It now breaks onto two lines like core cards (`TWM-ABC-OY-` /
+  `10-000003`). Core cards are unchanged. Review F7 item 3.
+- **One name for each role.** The Team page, Give app access, KYM and role-change messages said
+  "ward admin" / "lg admin"; everywhere now uses the glossary ("Ward Coordinator", "LGA
+  Coordinator"). A role that could not be loaded shows blank instead of "Member". Review F7
+  item 2.
 - **The public partnership form checks the phone number.** It is still optional, but when given
   it must be a Nigerian mobile number and is stored as `+234...`, like every other form. It used
   to accept any text up to 50 characters. Review F7 item 12.

@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { changeRole, type RoleChangeState } from "@/app/app/members/role-actions";
-import { roleLabel, type Role } from "@/app/app/admin/new-account/tiers";
+import { roleLabel, type Role } from "@/lib/terms";
 
 const initial: RoleChangeState = { status: "idle" };
 

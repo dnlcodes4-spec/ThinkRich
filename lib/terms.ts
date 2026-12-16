@@ -18,8 +18,10 @@ const ROLE_LABELS: Record<Role, string> = {
   partner_admin: "Partner Admin",
 };
 
+// The one role vocabulary (review F7 item 2). An unknown or missing role gets an
+// empty label, never "Member": a failed lookup must not read as a role.
 export function roleLabel(role: Role | string | null | undefined): string {
-  return (role && ROLE_LABELS[role as Role]) || "Member";
+  return (role && ROLE_LABELS[role as Role]) || "";
 }
 
 // The coordinator tiers (everyone above a leader). Members and leaders are not

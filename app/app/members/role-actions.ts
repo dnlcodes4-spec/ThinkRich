@@ -6,7 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { callerForAction } from "@/lib/auth/caller";
 import { logActivityAs } from "@/lib/activity";
 import { openStateFor } from "@/lib/states";
-import { ROLE_RANK, ROLE_LEVEL, scopeColumnsToClear, roleLabel, type Role } from "@/app/app/admin/new-account/tiers";
+import { ROLE_RANK, ROLE_LEVEL, scopeColumnsToClear, type Role } from "@/app/app/admin/new-account/tiers";
+import { roleLabel } from "@/lib/terms";
 
 // Promotion and demotion (T-046 / T-049, CR-0009 §3.3, ADR-0015).
 //

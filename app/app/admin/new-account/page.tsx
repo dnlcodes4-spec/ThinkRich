@@ -7,7 +7,8 @@ import { GeoPicker } from "@/components/geo-picker";
 import { Button } from "@/components/ui/button";
 import { isNationalTier } from "@/lib/terms";
 import { NewAccountForm } from "./new-account-form";
-import { allowedTargets, ROLE_LEVEL, LEVEL_LABEL, roleLabel, type Role, type GeoLevel } from "./tiers";
+import { allowedTargets, ROLE_LEVEL, LEVEL_LABEL, type Role, type GeoLevel } from "./tiers";
+import { roleLabel } from "@/lib/terms";
 
 export const metadata: Metadata = {
   title: "Create an account",
