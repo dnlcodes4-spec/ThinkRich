@@ -180,6 +180,11 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **The 18+ check agrees with the database on the birthday itself.** It compared a UTC-midnight
+  date with the current local time; it now compares calendar dates like the members_min_age
+  trigger, including Postgres's 29 February rule. Registration had its own copy of the check,
+  now removed. `lib/sql-parity.test.ts` pins `ROLE_RANK`, SQL activity keys, and the VIN, phone
+  and partner-code patterns to their SQL definitions (review F3 item 5, F7 items 9, 10, 13).
 - **Rules that lived only in app code now also hold in the database or the build** (review F7):
   - A super admin registering into a closed state gets the "Activate it" message, not the
     coordinator one (`isNationalTier` instead of `=== "national_admin"`).
