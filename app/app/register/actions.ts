@@ -1,6 +1,7 @@
 "use server";
 
 import { isNationalTier } from "@/lib/terms";
+import { isAdult } from "@/lib/age";
 import { zodFail } from "@/lib/action-state";
 import {
   registerSchema,
@@ -58,14 +59,6 @@ export type RegisterState = {
   // see readRegisterValues. Absent on success (the form unmounts to the receipt).
   values?: RegisterValues;
 };
-
-function isAdult(dob: string): boolean {
-  const d = new Date(dob);
-  if (Number.isNaN(d.getTime())) return false;
-  const cutoff = new Date();
-  cutoff.setFullYear(cutoff.getFullYear() - 18);
-  return d <= cutoff;
-}
 
 // Public entry point. Runs the registration, then — on any error — echoes the
 // submitted field values back so the form survives React 19's post-action reset

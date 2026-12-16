@@ -88,7 +88,7 @@ query time comes from one uncached home-page function made slow by per-row permi
 >    proxy established, or accept the proxy as an optimistic check only (it already is).
 > 4. Add a lint rule that blocks `auth.getUser()` and direct `from("profiles")` caller reads
 >    outside `lib/auth/`, so the duplication can't come back.
-> 5. Generate or test `ROLE_RANK` against `private.role_rank` (below).
+> 5. Generate or test `ROLE_RANK` against `private.role_rank` (below). **Done 2026-12-16:** `lib/sql-parity.test.ts`.
 > 6. The layout's other reads (`partners`, `members`, `notifications`) still drop their
 >    `error`. A failed `partners` read makes the suspended-partner wall **fail open**
 >    (`partnerSuspended = false`); a failed `members` read shows staff a false "complete your
@@ -207,10 +207,10 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
 8. **`profiles.status` vocabulary.** **Fixed 2026-12-16** (0060, `profiles_status_allowed`). `0004_identity.sql:24` stores it as free `text` with no
    check. `'inactive'` is a literal in `team/actions.ts:40` and in the 0031 trigger. Fix: a check
    constraint or an enum.
-9. **Activity action keys.** `lib/activity-meta.ts:9` says it is the single source, but the 0031
+9. **Activity action keys.** **Pinned 2026-12-16** by `lib/sql-parity.test.ts`. `lib/activity-meta.ts:9` says it is the single source, but the 0031
    trigger writes `'state.deactivated'` as a literal into free `text` (`0015:24`). Fix: a check
    constraint, or a test that every key used in SQL is listed in `activity-meta.ts`.
-10. **Validation copied between TypeScript and SQL.** VIN (`lib/vin.ts:18-24` and `0057:15`),
+10. **Validation copied between TypeScript and SQL.** **VIN, phone and partner code pinned 2026-12-16** by `lib/sql-parity.test.ts`; the phone constraints are still `NOT VALID`. VIN (`lib/vin.ts:18-24` and `0057:15`),
     phone (`lib/phone.ts:16` and `0032:22,26`, both constraints still `NOT VALID`), partner code
     (`lib/partners.ts:28` and `0045:36`) and partner name length (`lib/partners.ts:39,51` and
     `0045:33`). Fix: one test file that runs the same valid and invalid cases against the Zod
@@ -221,7 +221,7 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
     `fullName` schema in `lib/`, plus a SQL length check.
 12. **Partnership-request phone breaks the phone rule.** `lib/partners.ts:61` accepts up to 50
     characters of free text and doesn't normalise it. Fix: use `lib/phone.ts`.
-13. **Age cutoff.** `lib/age.ts:6-10` mixes UTC parsing with a local-time cutoff. It can
+13. **Age cutoff.** **Fixed 2026-12-16:** date comparison as in SQL, boundary tests, and the private copy in `register/actions.ts` removed. `lib/age.ts:6-10` mixes UTC parsing with a local-time cutoff. It can
     disagree by one day with the SQL trigger (`0006:102`, `interval '18 years'`). Fix: compare
     dates as dates, with a boundary test.
 14. **Enums typed by hand instead of taken from `Database["public"]["Enums"]`.**
