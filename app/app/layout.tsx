@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { getCaller } from "@/lib/auth/caller";
 import { roleLabel } from "@/lib/terms";
 import { AppHeader } from "@/components/app-shell/app-header";
 import { BottomNav } from "@/components/app-shell/bottom-nav";
@@ -19,17 +20,13 @@ import { CommunityLinks } from "@/components/community-links";
 // control; RLS is (ADR-0005). The proxy guarantees an authenticated user here.
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data: profile } = user
-    ? await supabase
-        .from("profiles")
-        .select("role, full_name, vin_id, partner_id")
-        .eq("id", user.id)
-        .maybeSingle()
-    : { data: null };
+  // Shared with the page through React cache, so the shell and the page can no
+  // longer disagree about who is signed in. On a lookup error the shell renders
+  // without role-specific nav; the page gets the same result and throws into
+  // app/app/error.tsx (an error here in the layout would skip that boundary).
+  const caller = await getCaller();
+  const user = caller.status === "ok" || caller.status === "no_profile" ? caller.user : null;
+  const profile = caller.status === "ok" ? caller.profile : null;
 
   // A partner admin's nav depends on the partner's kind: a community partner is
   // trimmed (no Team, no "Give app access"). And any partner staff account is

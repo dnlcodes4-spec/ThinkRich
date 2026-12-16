@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getCaller, CallerLookupError } from "@/lib/auth/caller";
 import { GeoPicker } from "@/components/geo-picker";
 import { Button } from "@/components/ui/button";
 import { isNationalTier } from "@/lib/terms";
@@ -23,17 +25,12 @@ export default async function NewAccountPage({
 }) {
   const sp = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data: me } = user
-    ? await supabase
-        .from("profiles")
-        .select("role, state_id, lga_id, ward_id, polling_unit_id, partner_id")
-        .eq("id", user.id)
-        .maybeSingle()
-    : { data: null };
+  // A failed lookup must not read as "your role cannot create accounts"
+  // (seen in production right after sign-in, 2026-12-16).
+  const caller = await getCaller();
+  if (caller.status === "error") throw new CallerLookupError(caller.stage, caller.code);
+  if (caller.status === "signed_out") redirect("/login");
+  const me = caller.status === "ok" ? caller.profile : null;
 
   // A partner admin carries no geography, so the state picker would offer all 37
   // states, but enforce_partner_ceiling (0046) rejects any sub-admin outside the

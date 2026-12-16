@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/empty-state";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getCaller, CallerLookupError } from "@/lib/auth/caller";
 import { StatusPill } from "@/components/ui/status-pill";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { Icon, type IconName } from "@/components/app-shell/icons";
@@ -8,30 +10,28 @@ import { isCoordinator, roleLabel } from "@/lib/terms";
 import { NigeriaMap, type StateDatum } from "@/components/map/nigeria-map";
 
 // Protected landing, now a role-aware home. The proxy redirects unauthenticated
-// users to /login before this renders; the page still reads the user + profile
-// itself, because the proxy is an optimistic check, not the authorization
+// users to /login before this renders; the page still resolves the caller
+// itself (getCaller), because the proxy is an optimistic check, not the authorization
 // boundary (RLS is, ADR-0005). Every query below is RLS-scoped to the caller.
 export default async function AppHome() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // A failed lookup must not pick a dashboard: it used to fall through to
+  // `?? "member"`, showing a super admin the member home (2026-12-16).
+  const caller = await getCaller();
+  if (caller.status === "error") throw new CallerLookupError(caller.stage, caller.code);
+  if (caller.status === "signed_out") redirect("/login");
+  // A signed-in user always has a readable profile row (RLS lets everyone read
+  // their own), so a missing one is a fault, not a reason to pick "member".
+  if (caller.status === "no_profile") throw new CallerLookupError("profile", "no_profile");
+  const { user, profile } = caller;
 
-  const { data: profile } = user
-    ? await supabase
-        .from("profiles")
-        .select("role, full_name, partner_id")
-        .eq("id", user.id)
-        .maybeSingle()
-    : { data: null };
-
-  const role = profile?.role ?? "member";
-  const firstName = (profile?.full_name ?? "").trim().split(/\s+/)[0];
+  const role = profile.role;
+  const firstName = (profile.full_name ?? "").trim().split(/\s+/)[0];
 
   // A community partner's home is framed around "People brought", not an area
   // count, and drops tiles a community partner has no use for.
   let partnerKind: "political" | "community" | undefined;
-  if (profile?.role === "partner_admin" && profile.partner_id) {
+  if (profile.role === "partner_admin" && profile.partner_id) {
     const { data: partner } = await supabase
       .from("partners")
       .select("kind")
