@@ -287,3 +287,24 @@ history, or an existing doc.
   scalar `SECURITY DEFINER` function with `set search_path = ''` and schema-qualified refs, granted
   to the roles that need it. Test both halves: the aggregate crosses the partition (assert under an
   impersonated in-partition-excluded session) and the row drill-down does not.
+
+### 2026-12-16 - An error is not a role: a failed profile read showed a super admin the member home
+- **Context:** Right after signing in, a super admin intermittently saw the member dashboard, or
+  "Your role cannot create accounts" on new-account; a hard refresh fixed it. The sidebar (layout)
+  identified them correctly in the same render.
+- **Lesson:** The profiles SELECT policy always lets a user read their own row, so an empty result
+  for a signed-in user is impossible: the query errored. Every page ran its own `getUser()` +
+  profiles read and destructured only `data`, so the error was dropped and `profile?.role ??
+  "member"` picked a role. With the read repeated in the layout and the page, one could fail while
+  the other succeeded. The underlying error code was never logged, so it could not be diagnosed
+  from production. Also: Next 16's error-boundary `reset` does not re-fetch; `unstable_retry`
+  does.
+- **Action:** `lib/auth/caller.ts` (`getCaller()`): one cached lookup per request, up to 3 attempts, log
+  the code, return `status: "error"` instead of a role. Pages throw `CallerLookupError` into the
+  boundary. Rule: never default a role from a failed read; check `error`, not just `data`.
+- **Root cause (confirmed from Supabase edge logs):** PostgREST answers `401` with
+  `proxy_status: PostgREST; error=PGRST303` (JWT time-claim validation) for tokens 1-2 s old, i.e.
+  right after sign-in or refresh. 9 in the 24 h to 2026-12-16 09:00Z, all on the first
+  `profiles` read. The same token is accepted moments later, so `getCaller()` retries 3 times
+  with 0.5 s / 1 s waits. Worth raising with Supabase support (clock skew between Auth and
+  PostgREST); if they fix it upstream the retry becomes a harmless no-op.
