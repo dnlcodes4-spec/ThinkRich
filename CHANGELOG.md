@@ -180,6 +180,13 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Dashboards and lists load much faster.** The database permission rules for members and
+  profiles looked up the signed-in user again for every row they checked. They now read it once
+  per query (migration 0058, same rules). Counting all members as the super admin went from
+  228 ms to 16 ms. Review finding F8, cause 1.
+- **Two SQL test suites run again.** `rls_test.sql` and `elective_offices_rls_test.sql` had
+  stopped at their seed data since the VIN rule (0024); their fixtures now carry VINs, and two
+  stale expectations were updated to CR-0017 item 7 (coordinators register members).
 - **Accounts a partner admin creates now stay inside the partner.** "Give app access" saved the
   new account with no partner, so it joined the core movement and skipped the partner's state
   ceiling. It now stamps the caller's `partner_id`, refuses a state outside the ceiling before

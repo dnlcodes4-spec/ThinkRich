@@ -71,7 +71,13 @@ fields all NULL and its `partner_id` not null, confined to its own partition and
 state-scoped partner, to that state.
 
 Every scope predicate (`member_in_scope`, `profile_in_scope`) now also compares
-`partner_id is not distinct from private.current_partner_id()`. Consequences:
+`partner_id is not distinct from private.current_partner_id()`.
+
+Since 0058 the rule itself lives in `private.member_visible` / `profile_visible`, which take the
+caller as one `private.caller_ctx` value and only compare columns. The policies pass it in as
+`(select private.caller_ctx())`, so the caller's profile is read once per query rather than once
+per row; `member_in_scope` / `profile_in_scope` remain as one-line wrappers over the same rule.
+When adding a scope policy, follow that pattern. Consequences of the partner comparison:
 
 - A **core geographic admin** (national, state, LG, ward, unit) has `partner_id IS NULL`, so
   `is not distinct from` matches only `NULL` rows: they never see a partner's members or staff.
