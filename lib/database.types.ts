@@ -1261,6 +1261,15 @@ export type Database = {
         Returns: string
       }
       movement_member_count: { Args: never; Returns: number }
+      movement_by_state: {
+        Args: never
+        Returns: {
+          leaders: number
+          people: number
+          state_id: string
+        }[]
+      }
+      movement_total_in_scope: { Args: never; Returns: number }
       verify_kym_code: {
         Args: { p_code: string }
         Returns: {

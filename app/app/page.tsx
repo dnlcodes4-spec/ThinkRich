@@ -2,6 +2,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import type { Database } from "@/lib/database.types";
 import { getCaller, CallerLookupError } from "@/lib/auth/caller";
 import { StatusPill } from "@/components/ui/status-pill";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
@@ -177,19 +178,17 @@ function MembershipSummary({ member }: { member: OwnMember }) {
 // "Everyone in the movement" (CR-0014): count every base member plus every staff
 // person, once. Staff gain a member row when they complete onboarding; until then
 // they are counted from their profile, so the total reflects the whole movement
-// immediately instead of waiting on each person to self-onboard. All three reads
-// are RLS-scoped to the caller, so the figure is correct per role (an area
-// coordinator counts only their area). At national scale this would move to an
-// aggregate RPC; the row counts are small today.
+// immediately instead of waiting on each person to self-onboard.
+//
+// Counted in the database (movement_total_in_scope, 0059), which runs under the
+// caller's RLS, so the figure is still correct per role (an area coordinator
+// counts only their area). This used to fetch every staff id and onboarded
+// user_id to de-duplicate here: about 80% of all database time (review F8), and
+// silently capped at PostgREST's 1,000-row limit.
 async function movementTotal(supabase: Awaited<ReturnType<typeof createClient>>): Promise<number> {
-  const [{ count: memberCount }, staffRes, onboardedRes] = await Promise.all([
-    supabase.from("members").select("*", { count: "exact", head: true }).neq("status", "deleted"),
-    supabase.from("profiles").select("id").neq("role", "member"),
-    supabase.from("members").select("user_id").neq("status", "deleted").not("user_id", "is", null),
-  ]);
-  const onboarded = new Set((onboardedRes.data ?? []).map((r) => r.user_id));
-  const staffWithoutMembership = (staffRes.data ?? []).filter((p) => !onboarded.has(p.id)).length;
-  return (memberCount ?? 0) + staffWithoutMembership;
+  const { data, error } = await supabase.rpc("movement_total_in_scope");
+  if (error) console.error(`[home] movement_total_in_scope failed: ${error.code}`);
+  return Number(data ?? 0);
 }
 
 // ---------- Member ----------
@@ -398,42 +397,30 @@ async function CoordinatorHome({
     ? Number((await supabase.rpc("movement_member_count")).data ?? (await movementTotal(supabase)))
     : await movementTotal(supabase);
 
-  // National sees the whole country on a map. Counts are grouped in memory from
-  // the RLS-visible rows, so no scope logic lives here; at national scale this
-  // would move to an aggregate RPC.
+  // National sees the whole country on a map.
   // The per-state tally below stays RLS-scoped: partner members are excluded
   // from the per-state map by design (the partition wall). Only the nationwide
   // headline (movementTotalAll, via movement_member_count()) crosses it.
   let mapData: StateDatum[] = [];
   if (isNational) {
-    const [statesRes, memberRows, staffRows, leaderRows] = await Promise.all([
-      supabase.from("states").select("id, name, is_active"),
-      supabase.from("members").select("state_id, user_id").neq("status", "deleted"),
-      supabase.from("profiles").select("id, state_id").neq("role", "member"),
-      supabase.from("profiles").select("state_id").eq("role", "leader"),
-    ]);
-    const tally = (rows: { state_id: string | null }[] | null) => {
-      const m = new Map<string, number>();
-      for (const r of rows ?? []) if (r.state_id) m.set(r.state_id, (m.get(r.state_id) ?? 0) + 1);
-      return m;
-    };
     // Everyone in the movement, by state: member records plus staff who have not
-    // recorded a membership yet, placed by their assigned state. Mirrors
-    // movementTotal()'s "members + staff-without-record" so the map matches the
-    // headline. National/super admins have no state, so they count in the total
-    // (the panel) but sit on no state.
-    const onboarded = new Set(
-      (memberRows.data ?? []).map((r) => r.user_id).filter((v): v is string => !!v),
-    );
-    const peopleBy = tally(memberRows.data);
-    for (const p of staffRows.data ?? []) {
-      if (p.state_id && !onboarded.has(p.id)) peopleBy.set(p.state_id, (peopleBy.get(p.state_id) ?? 0) + 1);
-    }
-    const leaderBy = tally(leaderRows.data);
+    // recorded a membership yet, placed by their assigned state, and leaders.
+    // Tallied in the database (movement_by_state, 0059) under the caller's RLS,
+    // with the same formula as movementTotal() so the map matches the headline.
+    // National/super admins have no state, so they count in the total (the
+    // panel) but sit on no state.
+    const [statesRes, byStateRes] = await Promise.all([
+      supabase.from("states").select("id, name, is_active"),
+      supabase.rpc("movement_by_state"),
+    ]);
+    if (byStateRes.error) console.error(`[home] movement_by_state failed: ${byStateRes.error.code}`);
+    type ByState = Database["public"]["Functions"]["movement_by_state"]["Returns"][number];
+    const rows: ByState[] = byStateRes.data ?? [];
+    const byState = new Map(rows.map((r) => [r.state_id, r] as const));
     mapData = (statesRes.data ?? []).map((s) => ({
       name: s.name,
-      members: peopleBy.get(s.id) ?? 0,
-      leaders: leaderBy.get(s.id) ?? 0,
+      members: Number(byState.get(s.id)?.people ?? 0),
+      leaders: Number(byState.get(s.id)?.leaders ?? 0),
       active: !!s.is_active,
     }));
   }
