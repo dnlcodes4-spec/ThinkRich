@@ -85,9 +85,6 @@ export const LEVEL_LABEL: Record<Exclude<GeoLevel, null>, string> = {
   polling_unit: "Polling unit",
 };
 
-export function roleLabel(role: Role): string {
-  return role.replace(/_/g, " ");
-}
 
 const GEO_ORDER: GeoLevel[] = ["state", "lga", "ward", "polling_unit"];
 const SCOPE_COLUMNS = ["state_id", "lga_id", "ward_id", "polling_unit_id"] as const;

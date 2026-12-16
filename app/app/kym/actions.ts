@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { getCaller, LOOKUP_FAILED_MESSAGE } from "@/lib/auth/caller";
-import { roleLabel, type Role } from "@/app/app/admin/new-account/tiers";
+import { roleLabel, type Role } from "@/lib/terms";
 
 // KYM verification (T-010, repaired in T-038 / CR-0009 §3.6).
 //

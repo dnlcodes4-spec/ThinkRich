@@ -165,13 +165,13 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
    `members/provision-login.ts:50`. Only one copy sets `partner_id` (F6). **Disagrees.**
    Fix: a single `create_staff_account` path. The profile insert and its checks go in one RPC.
    The Auth admin call stays in TypeScript, but there is only one copy of it.
-2. **Two `roleLabel` functions.** `lib/terms.ts:9-23` says it is the single source of
+2. **Two `roleLabel` functions.** **Fixed 2026-12-16** (one vocabulary in `lib/terms.ts`; `badge.tsx`'s gallery-only vocabulary remains). `lib/terms.ts:9-23` says it is the single source of
    terminology and gives "Ward Coordinator". `app/app/admin/new-account/tiers.ts:88` returns
    `role.replace(/_/g, " ")`, which gives "ward admin". The team page, change-role button, KYM
    and role actions use the second one. A third, stale vocabulary is in
    `components/ui/badge.tsx:3-12` (`national | state | lg | unit`). **Disagrees on screen.**
    Fix: delete the `tiers.ts` copy and the badge vocabulary, and use `lib/terms.ts` everywhere.
-3. **Membership number format.** SQL generates it: partner numbers have 5 parts
+3. **Membership number format.** **Fixed 2026-12-16:** partner numbers split before the LGA segment like core ones; they had been cut off with an ellipsis. SQL generates it: partner numbers have 5 parts
    (`0047_partner_membership_numbers.sql:55-59`). `lib/membership-card.ts:98-105` hard-codes
    4 parts. **Disagrees:** every partner card falls back to one shrunken line. Fix: parse by
    splitting before the last two segments, with a test for both formats. Better still, have SQL
