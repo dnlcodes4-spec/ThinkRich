@@ -1,5 +1,6 @@
 "use server";
 
+import type { Database } from "@/lib/database.types";
 import { z } from "zod";
 import { zodFail } from "@/lib/action-state";
 import { createClient } from "@/lib/supabase/server";
@@ -81,7 +82,9 @@ export async function addWard(_prev: AddWardState, formData: FormData): Promise<
 
   const { data: created, error } = await supabase
     .from("wards")
-    .insert({ lga_id: lga.id, name })
+    // ward_number is NOT NULL but assigned by the wards_assign_number BEFORE
+    // INSERT trigger (0027); the generated Insert type cannot know that.
+    .insert({ lga_id: lga.id, name } as Database["public"]["Tables"]["wards"]["Insert"])
     .select("id, name")
     .single();
   if (error || !created) {

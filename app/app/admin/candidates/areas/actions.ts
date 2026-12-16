@@ -1,5 +1,6 @@
 "use server";
 
+import type { Database } from "@/lib/database.types";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -84,7 +85,12 @@ export async function saveMembership(
   if (toAdd.length > 0) {
     const { error } = await supabase
       .from("constituency_wards")
-      .insert(toAdd.map((ward_id) => ({ constituency_id, ward_id })));
+      // kind is NOT NULL but copied from the constituency by the
+      // constituency_wards_enforce BEFORE INSERT trigger; the generated Insert
+      // type cannot know that.
+      .insert(
+        toAdd.map((ward_id) => ({ constituency_id, ward_id })) as Database["public"]["Tables"]["constituency_wards"]["Insert"][],
+      );
     if (error) return fail("Could not update the area. Please try again.");
   }
 

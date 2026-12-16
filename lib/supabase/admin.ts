@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/database.types";
 import { env } from "@/lib/env";
 
 // Service-role Supabase client. BYPASSES RLS. Server-only: only import this from
@@ -21,7 +22,7 @@ export function isAdminConfigured(): boolean {
 }
 
 function build(serviceKey: string) {
-  return createClient(env.NEXT_PUBLIC_SUPABASE_URL, serviceKey, {
+  return createClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }

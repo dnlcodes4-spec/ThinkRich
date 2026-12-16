@@ -1,3 +1,4 @@
+import type { Database, Json } from "@/lib/database.types";
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import type { ActivityAction } from "@/lib/activity-meta";
 
@@ -15,7 +16,7 @@ export type { ActivityAction } from "@/lib/activity-meta";
 export type ActivityEntry = {
   actorId: string | null;
   actorName: string;
-  actorRole?: string | null;
+  actorRole?: Database["public"]["Enums"]["user_role"] | null;
   action: ActivityAction;
   summary: string;
   subjectType?: string | null;
@@ -23,7 +24,7 @@ export type ActivityEntry = {
   stateId?: string | null;
   /** Partitions the log for partner organisations (migration 0046). */
   partnerId?: string | null;
-  metadata?: Record<string, unknown> | null;
+  metadata?: Json | null;
 };
 
 /**
@@ -38,7 +39,7 @@ export async function logActivityAs(
     const admin = tryCreateAdminClient();
     if (!admin) return;
     let actorName = "Unknown";
-    let actorRole: string | null = null;
+    let actorRole: Database["public"]["Enums"]["user_role"] | null = null;
     let actorPartnerId: string | null = null;
     if (actorId) {
       const { data } = await admin

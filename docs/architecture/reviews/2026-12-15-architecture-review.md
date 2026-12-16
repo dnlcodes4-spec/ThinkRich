@@ -238,6 +238,16 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
     the public variables, and `SUPABASE_SERVICE_ROLE_KEY` and `VAPID_PRIVATE_KEY` are read
     ad hoc. Fix: `import "server-only"` in each of them, and a server env schema in `lib/env.ts`.
 
+17. **The generated types were not applied to the Supabase clients.** Added 2026-12-16 and
+    **fixed the same day.** `lib/supabase/{server,client,middleware,admin}.ts` created their
+    clients without `<Database>`, so every query and `rpc()` result was `any` and the generated
+    types checked nothing. Typing them surfaced 8 errors. One was a real bug: the voting reminder
+    (`notifications/actions.ts`) still read `candidates`, which 0016 dropped, so it had failed
+    silently since and never named the LG Chairman candidate. Two were inserts that rely on
+    `BEFORE INSERT` triggers to fill a NOT NULL column (`wards.ward_number`,
+    `constituency_wards.kind`), now cast with a comment. The rest were loose types in
+    `lib/activity.ts`.
+
 Not a problem: `lib/database.types.ts` is current. It was regenerated at 0056, and 0057 changed
 only a check constraint.
 

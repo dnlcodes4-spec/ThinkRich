@@ -128,13 +128,21 @@ export async function sendVotingReminder(_prev: ReminderState, _formData: FormDa
   }
   if (byLga.size === 0) return { status: "error", message: "No members with a login in your scope yet." };
 
-  // LGA chairman candidates for the members' LGAs (candidates are readable to all signed-in users).
+  // Published LG Chairman candidacies for the members' LGAs. This used to read
+  // `candidates`, which 0016 dropped in favour of `candidacies`, so the query
+  // had failed silently since and every reminder fell back to the generic
+  // title. Typing the Supabase client (review F7) is what surfaced it.
+  // Published only: a reminder must never name a candidate before they are
+  // public, even when the sender can see the draft.
   const { data: cands } = await supabase
-    .from("candidates")
-    .select("lga_id, full_name")
-    .eq("level", "lg")
+    .from("candidacies")
+    .select("lga_id, full_name, office_types!inner(key)")
+    .eq("office_types.key", "lg_chairman")
+    .eq("is_published", true)
     .in("lga_id", [...byLga.keys()]);
-  const candByLga = new Map((cands ?? []).map((c) => [c.lga_id, c.full_name]));
+  const candByLga = new Map(
+    (cands ?? []).filter((c) => c.lga_id).map((c) => [c.lga_id as string, c.full_name]),
+  );
 
   let total = 0;
   for (const [lgaId, ids] of byLga) {
