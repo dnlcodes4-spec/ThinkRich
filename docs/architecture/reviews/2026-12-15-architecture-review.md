@@ -1,6 +1,6 @@
 # Architecture review: write-path authorization (2026-12-15)
 
-- **Status:** Open. F3 partly fixed (#99). F6 to F8 added 2026-12-16; F6 is a live security bug, fix first.
+- **Status:** Open. F3 partly fixed (#99), F6 fixed. F7 and F8 open.
 - **Reviewed at:** branch `dev`, commit `b53b0a1`
 - **Scope:** `app/`, `lib/`, `supabase/migrations/` (57 migrations), `docs/architecture/`
 - **Method:** reading code plus grep counts (tests excluded). Counts are pattern matches, so treat
@@ -123,7 +123,9 @@ query time comes from one uncached home-page function made slow by per-row permi
 
 ### F6. "Give app access" ignores the partner partition (security bug, fix first)
 
-Added 2026-12-16. Verified against the code and production.
+Added 2026-12-16. Verified against the code and production. **Fixed 2026-12-16** (branch
+`fix/partner-id-give-app-access`): `partner_id` stamped, ceiling, community and suspended
+checks, 8 action tests. The lasting fix (one account-creation path) is still F7 item 1.
 
 - The rule in SQL: `profiles_insert` (`0046_partner_rls.sql:148`) requires
   `partner_id is not distinct from private.current_partner_id()`.
@@ -180,6 +182,9 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
    (`admin/team/actions.ts:40`) does not reopen the state. The manual toggle
    (`admin/states/actions.ts:28-31`) can close a state that still has an admin, which
    contradicts `data-model.md:53`. **Disagrees.** Fix: one trigger that both opens and closes.
+   Open product question (raised by the F6 fix): a partner's state admin opens the shared
+   `states.is_active` flag for everyone, and the close trigger counts partner state admins too.
+   Decide whether a partner appointment should open a state for core registration.
    Then decide whether a manual close is an override (store it as its own column) or not allowed.
 5. **Role groups are listed by hand.** `lib/terms.ts:27-36` (`isCoordinator`), `:47`
    (`isNationalTier`), `tiers.ts:71-81` (`ROLE_ORDER` repeats `ROLE_RANK`), and
