@@ -1,5 +1,6 @@
+import type { PartnerKind } from "@/lib/partners";
 import type { IconName } from "./icons";
-import type { Role } from "@/lib/terms";
+import { ROLE_RANK, type Role } from "@/lib/roles";
 
 export type NavItem = {
   href: string;
@@ -69,7 +70,7 @@ const ADD_WARD: NavItem = { href: "/app/geography/add-ward", label: "Add ward", 
 // (partners_super_all) is the actual boundary; this only hides the destination.
 const PARTNERS: NavItem = { href: "/app/admin/partners", label: "Partners", icon: "team", short: "Partners" };
 
-export type PartnerKind = "political" | "community";
+export type { PartnerKind };
 
 // A community partner has one admin, a member list and a count: no sub-accounts,
 // no leaders, no "Give app access". Bringing members is its whole purpose, so it
@@ -85,7 +86,10 @@ export function navForRole(
   role: Role | string | null | undefined,
   partnerKind?: PartnerKind,
 ): NavItem[] {
-  switch (role) {
+  // An unknown or missing role gets the least: the member's menu.
+  if (typeof role !== "string" || !(role in ROLE_RANK)) return MEMBER;
+  const r = role as Role;
+  switch (r) {
     case "member":
       return MEMBER;
     case "leader":
@@ -113,8 +117,11 @@ export function navForRole(
         : [...COORDINATOR_BASE, REGISTER, LOGS];
     case "unit_coordinator":
       return [...COORDINATOR_BASE, REGISTER];
-    default:
-      return MEMBER;
+    default: {
+      // Every role has a case above, so a new role is a type error here.
+      const unhandled: never = r;
+      return unhandled;
+    }
   }
 }
 

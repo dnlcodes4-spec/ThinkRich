@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Constants, type Database } from "@/lib/database.types";
 import { fullNameField } from "@/lib/full-name";
 import { emailField } from "@/lib/email";
 import { normalizePhone, PHONE_INVALID } from "@/lib/phone";
@@ -7,14 +8,16 @@ import { normalizePhone, PHONE_INVALID } from "@/lib/phone";
 // platform under its own membership-number prefix, with a ceiling state (or
 // nationwide). Labels and schemas only: the writes live in the Server Actions.
 
-export const PARTNER_KIND_LABELS = {
+// Typed from the database enum (review F7 item 14): a new partner_kind value is
+// a type error here until it has a label.
+export type PartnerKind = Database["public"]["Enums"]["partner_kind"];
+
+export const PARTNER_KIND_LABELS: Record<PartnerKind, string> = {
   political: "Political",
   community: "Community",
-} as const;
+};
 
-export type PartnerKind = keyof typeof PARTNER_KIND_LABELS;
-
-export const PARTNER_KINDS = Object.keys(PARTNER_KIND_LABELS) as PartnerKind[];
+export const PARTNER_KINDS = Constants.public.Enums.partner_kind;
 
 /** Ceiling label for a partner whose `scope_state_id` is null. */
 export const NATIONWIDE_LABEL = "Nationwide";
@@ -39,7 +42,7 @@ export const partnerAdminSchema = z.object({
 
 export const partnerOnboardSchema = partnerAdminSchema.extend({
   name: z.string().trim().min(2, "Enter the organisation's name.").max(120, "Use 120 characters or fewer."),
-  kind: z.enum(["political", "community"]),
+  kind: z.enum(PARTNER_KINDS),
   /** null means a nationwide ceiling. */
   scopeStateId: z.string().uuid("Choose a valid state.").nullable(),
   code: partnerCodeSchema,

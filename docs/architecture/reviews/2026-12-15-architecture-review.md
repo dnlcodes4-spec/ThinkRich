@@ -214,7 +214,7 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
    `states.is_active` flag for everyone, and the close trigger counts partner state admins too.
    Decide whether a partner appointment should open a state for core registration.
    Then decide whether a manual close is an override (store it as its own column) or not allowed.
-5. **Role groups are listed by hand.** (The register message is fixed 2026-12-16; deriving the groups from one table is still open.) `lib/terms.ts:27-36` (`isCoordinator`), `:47`
+5. **Role groups are listed by hand.** **Fixed 2026-12-17:** `lib/roles.ts` holds the one rank table (pinned to `private.role_rank`); `isCoordinator`, `isNationalTier` and `ROLE_ORDER` are derived from it, `lib/roles.test.ts` pins each role's groups, and the nav `switch` is exhaustive so a new role is a type error. (The register message was fixed 2026-12-16.) `lib/terms.ts:27-36` (`isCoordinator`), `:47`
    (`isNationalTier`), `tiers.ts:71-81` (`ROLE_ORDER` repeats `ROLE_RANK`), and
    `components/app-shell/nav.ts:101-133`. `register/actions.ts:184` checks
    `role === "national_admin"` instead of `isNationalTier`, so a super admin gets "Your state is
@@ -238,8 +238,8 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
 9. **Activity action keys.** **Pinned 2026-12-16** by `lib/sql-parity.test.ts`. `lib/activity-meta.ts:9` says it is the single source, but the 0031
    trigger writes `'state.deactivated'` as a literal into free `text` (`0015:24`). Fix: a check
    constraint, or a test that every key used in SQL is listed in `activity-meta.ts`.
-10. **Validation copied between TypeScript and SQL.** **VIN, phone and partner code pinned 2026-12-16** by `lib/sql-parity.test.ts`; the phone constraints are still `NOT VALID`. VIN (`lib/vin.ts:18-24` and `0057:15`),
-    phone (`lib/phone.ts:16` and `0032:22,26`, both constraints still `NOT VALID`), partner code
+10. **Validation copied between TypeScript and SQL.** **VIN, phone and partner code pinned 2026-12-16** by `lib/sql-parity.test.ts`. **Phone constraints validated 2026-12-17** (0067), and `partnership_requests.phone` got the same check. VIN (`lib/vin.ts:18-24` and `0057:15`),
+    phone (`lib/phone.ts:16` and `0032:22,26`), partner code
     (`lib/partners.ts:28` and `0045:36`) and partner name length (`lib/partners.ts:39,51` and
     `0045:33`). Fix: one test file that runs the same valid and invalid cases against the Zod
     schemas and the SQL constraints. Validate the phone constraints.
@@ -252,7 +252,7 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
 13. **Age cutoff.** **Fixed 2026-12-16:** date comparison as in SQL, boundary tests, and the private copy in `register/actions.ts` removed. `lib/age.ts:6-10` mixes UTC parsing with a local-time cutoff. It can
     disagree by one day with the SQL trigger (`0006:102`, `interval '18 years'`). Fix: compare
     dates as dates, with a boundary test.
-14. **Enums typed by hand instead of taken from `Database["public"]["Enums"]`.**
+14. **Enums typed by hand instead of taken from `Database["public"]["Enums"]`.** **Fixed 2026-12-17:** partner kinds, partnership-request statuses and the seat kinds are typed from the database enums (`Record<Enum, string>`, `satisfies`), and the seat labels live once in `lib/offices.ts`. "Senatorial district" and "Senate" were not a conflict: one names the area, the other the chamber.
     `lib/partners.ts:8-11,42,66-71`, `nav.ts:72`, `app/app/layout.tsx:35`,
     `app/app/page.tsx:33,376`, `members/[id]/move-member.tsx:12` and
     `partners/requests/actions.ts:13`. Constituency labels are defined twice with different
