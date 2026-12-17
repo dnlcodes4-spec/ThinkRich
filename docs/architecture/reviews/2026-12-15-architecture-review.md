@@ -214,7 +214,7 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
    `states.is_active` flag for everyone, and the close trigger counts partner state admins too.
    Decide whether a partner appointment should open a state for core registration.
    Then decide whether a manual close is an override (store it as its own column) or not allowed.
-5. **Role groups are listed by hand.** (The register message is fixed 2026-12-16; deriving the groups from one table is still open.) `lib/terms.ts:27-36` (`isCoordinator`), `:47`
+5. **Role groups are listed by hand.** **Fixed 2026-12-17:** `lib/roles.ts` holds the one rank table (pinned to `private.role_rank`); `isCoordinator`, `isNationalTier` and `ROLE_ORDER` are derived from it, `lib/roles.test.ts` pins each role's groups, and the nav `switch` is exhaustive so a new role is a type error. (The register message was fixed 2026-12-16.) `lib/terms.ts:27-36` (`isCoordinator`), `:47`
    (`isNationalTier`), `tiers.ts:71-81` (`ROLE_ORDER` repeats `ROLE_RANK`), and
    `components/app-shell/nav.ts:101-133`. `register/actions.ts:184` checks
    `role === "national_admin"` instead of `isNationalTier`, so a super admin gets "Your state is
