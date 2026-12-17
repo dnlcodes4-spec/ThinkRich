@@ -1295,6 +1295,20 @@ export type Database = {
           passport_photo_url: string | null
         }[]
       }
+      erasure_result: {
+        Args: { p_error?: string; p_id: number }
+        Returns: number
+      }
+      erasures_due: {
+        Args: { p_limit?: number }
+        Returns: {
+          attempts: number
+          id: number
+          kind: string
+          member_id: string
+          ref: string
+        }[]
+      }
       move_member_to_partition: {
         Args: { p_member: string; p_target_partner?: string }
         Returns: string
