@@ -20,7 +20,8 @@ We will run every SQL suite against the production database, each inside one tra
 is rolled back, through `scripts/sql-suites.sh` (`npm run test:sql`). Migrations in the checkout
 that production has not recorded yet are run first in the same transaction, so a pull request is
 tested against the schema it would ship. CI runs the same script in a `sql` job, one run at a
-time, using the `SUPABASE_DB_PASSWORD` repository secret.
+time, only for branches of this repository, under a `production-sql` GitHub Environment that
+holds the `SUPABASE_DB_PASSWORD` secret and should have a required reviewer.
 
 ## Options considered
 
@@ -38,9 +39,14 @@ time, using the `SUPABASE_DB_PASSWORD` repository secret.
 ## Consequences
 
 - Every pull request is checked against the RLS matrix; a migration that breaks a suite fails CI.
-- The production database password is a GitHub secret. Pull requests from forks do not receive
-  secrets, so the job cannot leak it to an outside contributor; it does rely on the repository
-  staying private and its collaborators trusted.
+- The production database password is a GitHub secret, and a pull request's code runs with it as
+  the database owner. That is the real cost of this choice. Mitigations: the job never runs for
+  forks; the secret sits in the `production-sql` environment, whose required reviewer approves
+  each run; the runner refuses any suite or pending migration that contains transaction control
+  outside a function body or a psql meta-command; errors are printed terse (message only, no
+  DETAIL or CONTEXT that could quote production rows into logs). The guard is a review aid, not
+  a sandbox: a determined collaborator could still write a function that does damage, so the
+  approval step and code review are the controls.
 - Suites must keep counting only their own fixtures (the `rls_test.sql` lesson) and must never
   `commit`. The runner strips each suite's own `begin`/`rollback` and owns the transaction.
 - Any side effect that escapes a transaction (none today: no `pg_net`, `dblink` or

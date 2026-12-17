@@ -87,7 +87,8 @@ Scheduled/broadcast notifications (N1/N2) are tested by invoking the job directl
   (`scripts/sql-suites.sh`). Each suite runs against **production inside one transaction that is
   rolled back**, after any migration production has not applied yet
   ([ADR-0019](../architecture/decisions/0019-sql-suites-against-production.md)). CI runs it in the
-  `sql` job with the `SUPABASE_DB_PASSWORD` secret. A new suite must seed its own fixtures, count
+  `sql` job under the `production-sql` environment (secret `SUPABASE_DB_PASSWORD`, required
+  reviewer). A new suite must seed its own fixtures, count
   only those, and never `commit`.
 
 Significant tooling changes get an ADR. Test files: `*.test.ts(x)` (Vitest) and `e2e/*.spec.ts`
