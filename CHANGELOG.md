@@ -163,6 +163,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   cannot be moved out of the role until those members are reassigned. Enforced by a trigger.
 
 ### Changed
+- **One role hierarchy table.** Which roles count as coordinators or national tier, and the
+  order the role picker lists them in, are now derived from the rank table the database test
+  already checks, instead of being listed by hand in three places. No visible change. Review
+  F7 item 5.
 - **Label maps follow the database enums.** Partner kinds, partnership-request statuses and the
   three seat kinds are typed from the generated enums, so a new enum value is a type error until
   it has a label, and the seat labels are defined once. No visible change. Review F7 item 14.

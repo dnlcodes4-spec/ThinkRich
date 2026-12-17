@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ROLE_RANK } from "@/app/app/admin/new-account/tiers";
+import { ROLE_RANK } from "@/lib/roles";
 import { ACTION_KEYS } from "@/lib/activity-meta";
 import { isValidVin, sanitizeVin } from "@/lib/vin";
 import { normalizePhone } from "@/lib/phone";

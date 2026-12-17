@@ -1,6 +1,6 @@
 import type { PartnerKind } from "@/lib/partners";
 import type { IconName } from "./icons";
-import type { Role } from "@/lib/terms";
+import { ROLE_RANK, type Role } from "@/lib/roles";
 
 export type NavItem = {
   href: string;
@@ -86,7 +86,10 @@ export function navForRole(
   role: Role | string | null | undefined,
   partnerKind?: PartnerKind,
 ): NavItem[] {
-  switch (role) {
+  // An unknown or missing role gets the least: the member's menu.
+  if (typeof role !== "string" || !(role in ROLE_RANK)) return MEMBER;
+  const r = role as Role;
+  switch (r) {
     case "member":
       return MEMBER;
     case "leader":
@@ -114,8 +117,11 @@ export function navForRole(
         : [...COORDINATOR_BASE, REGISTER, LOGS];
     case "unit_coordinator":
       return [...COORDINATOR_BASE, REGISTER];
-    default:
-      return MEMBER;
+    default: {
+      // Every role has a case above, so a new role is a type error here.
+      const unhandled: never = r;
+      return unhandled;
+    }
   }
 }
 
