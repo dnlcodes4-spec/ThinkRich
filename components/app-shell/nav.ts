@@ -1,3 +1,4 @@
+import type { PartnerKind } from "@/lib/partners";
 import type { IconName } from "./icons";
 import type { Role } from "@/lib/terms";
 
@@ -69,7 +70,7 @@ const ADD_WARD: NavItem = { href: "/app/geography/add-ward", label: "Add ward", 
 // (partners_super_all) is the actual boundary; this only hides the destination.
 const PARTNERS: NavItem = { href: "/app/admin/partners", label: "Partners", icon: "team", short: "Partners" };
 
-export type PartnerKind = "political" | "community";
+export type { PartnerKind };
 
 // A community partner has one admin, a member list and a count: no sub-accounts,
 // no leaders, no "Give app access". Bringing members is its whole purpose, so it

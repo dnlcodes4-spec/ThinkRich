@@ -1,5 +1,6 @@
 "use server";
 
+import type { Database } from "@/lib/database.types";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -11,7 +12,12 @@ import { callerForAction } from "@/lib/auth/caller";
 // not here, so it is not an option.
 const schema = z.object({
   id: z.string().uuid(),
-  status: z.enum(["new", "contacted", "declined"]),
+  // Every status but "onboarded", which only onboarding sets. `satisfies` makes a
+  // renamed enum value a type error here (review F7 item 14).
+  status: z.enum(["new", "contacted", "declined"] as const satisfies readonly Exclude<
+    Database["public"]["Enums"]["partnership_request_status"],
+    "onboarded"
+  >[]),
 });
 
 export async function setRequestStatus(formData: FormData): Promise<void> {

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import type { PartnerKind } from "@/lib/partners";
 import { createClient } from "@/lib/supabase/server";
 import { getCaller } from "@/lib/auth/caller";
 import { roleLabel } from "@/lib/terms";
@@ -32,7 +33,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // trimmed (no Team, no "Give app access"). And any partner staff account is
   // walled off entirely while the partner is inactive (T-106). One extra query,
   // only for someone who carries a partner_id.
-  let partnerKind: "political" | "community" | undefined;
+  let partnerKind: PartnerKind | undefined;
   let partnerSuspended = false;
   // A failed or empty read is not "active". It hides the nav (fail closed)
   // without claiming the organisation is suspended. Writes are blocked in the

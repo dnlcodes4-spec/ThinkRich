@@ -4,14 +4,11 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Select } from "@/components/ui/select";
 import { startNavProgress } from "@/components/app-shell/nav-progress";
+import { SEAT_KINDS } from "@/lib/offices";
 
-// Plain-language kinds. The database calls these senatorial_district etc.; here
-// they are the names people actually use.
-const KINDS = [
-  { value: "senatorial_district", label: "Senate", hint: "Senator" },
-  { value: "federal_constituency", label: "House of Representatives", hint: "Federal member" },
-  { value: "state_constituency", label: "State Assembly", hint: "State member" },
-];
+// Plain-language kinds (lib/offices.ts). The database calls these
+// senatorial_district etc.; here they are the names people actually use.
+const KINDS = SEAT_KINDS;
 
 type Seat = { id: string; name: string; kind: string; state_id: string };
 

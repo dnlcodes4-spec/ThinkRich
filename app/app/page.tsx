@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { PartnerKind } from "@/lib/partners";
 import { EmptyState } from "@/components/ui/empty-state";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -31,7 +32,7 @@ export default async function AppHome() {
 
   // A community partner's home is framed around "People brought", not an area
   // count, and drops tiles a community partner has no use for.
-  let partnerKind: "political" | "community" | undefined;
+  let partnerKind: PartnerKind | undefined;
   if (profile.role === "partner_admin" && profile.partner_id) {
     const { data: partner } = await supabase
       .from("partners")
@@ -372,7 +373,7 @@ async function CoordinatorHome({
   role: string;
   firstName: string;
   userId?: string;
-  partnerKind?: "political" | "community";
+  partnerKind?: PartnerKind;
 }) {
   const isCommunityPartner = partnerKind === "community";
   const supabase = await createClient();

@@ -4,12 +4,12 @@ import { useActionState } from "react";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
-import { PARTNER_KIND_LABELS } from "@/lib/partners";
+import { PARTNER_KIND_LABELS, type PartnerKind } from "@/lib/partners";
 import { moveMember, type MoveState } from "./move-actions";
 
 const initial: MoveState = { status: "idle" };
 
-type PartnerOption = { id: string; name: string; kind: "political" | "community" };
+type PartnerOption = { id: string; name: string; kind: PartnerKind };
 
 // Super-admin only. Moves this voter into another organisation (or the core
 // movement), reissuing their membership number there. The work and the audit

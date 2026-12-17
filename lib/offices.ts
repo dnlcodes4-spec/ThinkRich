@@ -36,14 +36,23 @@ export const KIND_LABEL: Record<ConstituencyKind, string> = {
   state_constituency: "State constituency",
 };
 
+// The three seat kinds by the names people use for them (the chamber, not the
+// area): one list for the seat picker and the ward-areas page, which used to
+// keep their own copies (review F7 item 14).
+export type SeatKind = Extract<ConstituencyKind, "senatorial_district" | "federal_constituency" | "state_constituency">;
+export const SEAT_KINDS: readonly { value: SeatKind; label: string; hint: string }[] = [
+  { value: "senatorial_district", label: "Senate", hint: "Senator" },
+  { value: "federal_constituency", label: "House of Representatives", hint: "Federal member" },
+  { value: "state_constituency", label: "State Assembly", hint: "State member" },
+];
+export const SEAT_LABEL: Record<SeatKind, string> = Object.fromEntries(
+  SEAT_KINDS.map((k) => [k.value, k.label]),
+) as Record<SeatKind, string>;
+
 // The three kinds that need INEC delimitation data we do not hold yet (T-030).
 // Surfaces that offer these offices must say so rather than show an empty list.
-export function needsConstituencyData(kind: ConstituencyKind): boolean {
-  return (
-    kind === "senatorial_district" ||
-    kind === "federal_constituency" ||
-    kind === "state_constituency"
-  );
+export function needsConstituencyData(kind: ConstituencyKind): kind is SeatKind {
+  return SEAT_KINDS.some((k) => k.value === kind);
 }
 
 export function scopeValuesFor(

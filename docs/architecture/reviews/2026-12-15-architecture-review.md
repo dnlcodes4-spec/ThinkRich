@@ -252,7 +252,7 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
 13. **Age cutoff.** **Fixed 2026-12-16:** date comparison as in SQL, boundary tests, and the private copy in `register/actions.ts` removed. `lib/age.ts:6-10` mixes UTC parsing with a local-time cutoff. It can
     disagree by one day with the SQL trigger (`0006:102`, `interval '18 years'`). Fix: compare
     dates as dates, with a boundary test.
-14. **Enums typed by hand instead of taken from `Database["public"]["Enums"]`.**
+14. **Enums typed by hand instead of taken from `Database["public"]["Enums"]`.** **Fixed 2026-12-17:** partner kinds, partnership-request statuses and the seat kinds are typed from the database enums (`Record<Enum, string>`, `satisfies`), and the seat labels live once in `lib/offices.ts`. "Senatorial district" and "Senate" were not a conflict: one names the area, the other the chamber.
     `lib/partners.ts:8-11,42,66-71`, `nav.ts:72`, `app/app/layout.tsx:35`,
     `app/app/page.tsx:33,376`, `members/[id]/move-member.tsx:12` and
     `partners/requests/actions.ts:13`. Constituency labels are defined twice with different

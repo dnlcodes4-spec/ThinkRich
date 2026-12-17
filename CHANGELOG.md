@@ -163,6 +163,9 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   cannot be moved out of the role until those members are reassigned. Enforced by a trigger.
 
 ### Changed
+- **Label maps follow the database enums.** Partner kinds, partnership-request statuses and the
+  three seat kinds are typed from the generated enums, so a new enum value is a type error until
+  it has a label, and the seat labels are defined once. No visible change. Review F7 item 14.
 - **National dashboard map counts everyone, by state** (CR-0015 follow-up). The Nigeria map's
   per-state figures now count the whole movement (member records plus staff placed by their assigned
   state), not only registered-voter records, so the map agrees with the "Members" headline and the
