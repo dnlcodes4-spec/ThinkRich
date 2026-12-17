@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireCaller } from "@/lib/auth/caller";
 import type { Database } from "@/lib/database.types";
 import { isNationalTier } from "@/lib/terms";
+import { growthSeries, statsOverviewSchema, type StatsLevel } from "@/lib/stats";
 import { GrowthChart, TierLadder, DistributionBars, SegmentedBar, Sparkline, MiniMeter } from "@/components/stats/charts";
 
 export const metadata: Metadata = {
@@ -12,18 +13,17 @@ export const metadata: Metadata = {
 };
 
 type Role = Database["public"]["Enums"]["user_role"];
-type GeoCol = "state_id" | "lga_id" | "ward_id" | "polling_unit_id";
 
 const pct = (value: number, total: number) => (total > 0 ? Math.round((value / total) * 100) : 0);
 
 // The geographic breakdown is the level directly below the caller. Leaders and
 // unit coordinators have no sub-level, so they get totals + growth only.
-const BREAKDOWN: Partial<Record<Role, { col: GeoCol; table: "states" | "lgas" | "wards" | "polling_units"; label: string }>> = {
-  national_admin: { col: "state_id", table: "states", label: "By state" },
-  super_admin: { col: "state_id", table: "states", label: "By state" },
-  state_admin: { col: "lga_id", table: "lgas", label: "By LGA" },
-  lg_admin: { col: "ward_id", table: "wards", label: "By ward" },
-  ward_admin: { col: "polling_unit_id", table: "polling_units", label: "By polling unit" },
+const BREAKDOWN: Partial<Record<Role, { level: StatsLevel; label: string }>> = {
+  national_admin: { level: "state", label: "By state" },
+  super_admin: { level: "state", label: "By state" },
+  state_admin: { level: "lga", label: "By LGA" },
+  lg_admin: { level: "ward", label: "By ward" },
+  ward_admin: { level: "polling_unit", label: "By polling unit" },
 };
 
 // Movement makeup, senior tier first. Gold = the owner, navy shades = the admin
@@ -40,48 +40,10 @@ const TIER_STYLE: { role: Role; short: string; color: string }[] = [
   { role: "leader", short: "Leaders", color: "var(--color-green-600)" },
 ];
 
-const WEEKS = 12;
-const MS_WEEK = 7 * 24 * 60 * 60 * 1000;
-const MS_30D = 30 * 24 * 60 * 60 * 1000;
 const LEADER_CAP = 10;
 
-// Bucket people into the last 12 weekly windows, seed the cumulative series with
-// everyone who joined earlier, and count the last 30 days. Kept out of the
-// component body so the (impure) clock read does not run during render.
-function computeGrowth(items: { created_at: string }[]): {
-  weeks: { label: string; count: number }[];
-  priorTotal: number;
-  new30: number;
-  cumSeries: number[];
-  weeklyCounts: number[];
-} {
-  const now = Date.now();
-  const buckets = Array.from({ length: WEEKS }, () => 0);
-  let priorTotal = 0;
-  let new30 = 0;
-  for (const p of items) {
-    const t = new Date(p.created_at).getTime();
-    if (now - t <= MS_30D) new30 += 1;
-    const w = Math.floor((now - t) / MS_WEEK);
-    if (w < 0) continue;
-    if (w < WEEKS) buckets[WEEKS - 1 - w] += 1;
-    else priorTotal += 1;
-  }
-  const weeks = buckets.map((count, i) => ({
-    label: new Date(now - (WEEKS - 1 - i) * MS_WEEK).toLocaleDateString("en-GB", { day: "numeric", month: "short" }),
-    count,
-  }));
-  const cumSeries: number[] = [];
-  let running = priorTotal;
-  for (const c of buckets) {
-    running += c;
-    cumSeries.push(running);
-  }
-  return { weeks, priorTotal, new30, cumSeries, weeklyCounts: buckets };
-}
-
-// Counts come from the RLS-visible rows, so scope needs no app logic. At
-// national scale this would move to an aggregate RPC; fine at this size.
+// Every figure is counted in the database by stats_overview() (0068) under the
+// caller's RLS, so scope needs no app logic and no row limit applies.
 export default async function StatsPage() {
   const supabase = await createClient();
   const { profile } = await requireCaller();
@@ -106,85 +68,51 @@ export default async function StatsPage() {
   // wall); a national admin's analytics are of the core movement, the
   // super_admin sees the whole picture. Partner members show only in the /app
   // movement headline (movement_member_count()) and to the super_admin.
-  const [{ data: memberRows }, { data: staffRows }] = await Promise.all([
-    supabase.from("members").select("state_id, lga_id, ward_id, polling_unit_id, status, created_at, gender, user_id"),
-    supabase.from("profiles").select("id, state_id, lga_id, ward_id, polling_unit_id, role, status, created_at").neq("role", "member"),
-  ]);
-  const members = memberRows ?? [];
-  const staff = staffRows ?? [];
+  //
+  // The population ("the movement") is member records that are not removed,
+  // plus staff who have not recorded a membership of their own yet: the same
+  // formula as the dashboard's headline and map.
+  const bd = BREAKDOWN[role];
+  const { data: raw, error } = await supabase.rpc("stats_overview", bd ? { p_level: bd.level } : {});
+  if (error) {
+    console.error(`[stats] stats_overview failed: ${error.code}`);
+    throw new Error("Could not load statistics.");
+  }
+  const stats = statsOverviewSchema.parse(raw);
 
-  // --- The movement (everyone), mirroring the dashboard's movementTotal + map:
-  // member records that are not removed, plus staff who have not recorded a
-  // membership of their own yet. This is the population behind the totals, the
-  // growth series, and the geographic breakdown.
-  const liveMembers = members.filter((m) => m.status !== "deleted");
-  const onboarded = new Set(liveMembers.map((m) => m.user_id).filter((v): v is string => !!v));
-  const staffPending = staff.filter((s) => !onboarded.has(s.id));
-
-  const everyone: { created_at: string; active: boolean; geo: Record<GeoCol, string | null> }[] = [
-    ...liveMembers.map((m) => ({
-      created_at: m.created_at,
-      active: m.status === "active",
-      geo: { state_id: m.state_id, lga_id: m.lga_id, ward_id: m.ward_id, polling_unit_id: m.polling_unit_id },
-    })),
-    ...staffPending.map((s) => ({
-      created_at: s.created_at,
-      active: s.status === "active",
-      geo: { state_id: s.state_id, lga_id: s.lga_id, ward_id: s.ward_id, polling_unit_id: s.polling_unit_id },
-    })),
-  ];
-
-  const total = everyone.length;
-  const activeCount = everyone.filter((p) => p.active).length;
-  const leaderCount = staff.filter((s) => s.role === "leader").length;
-
-  const { weeks, priorTotal, new30, cumSeries, weeklyCounts } = computeGrowth(everyone);
+  const total = stats.total;
+  const activeCount = stats.active;
+  const leaderCount = stats.by_role.leader ?? 0;
+  const new30 = stats.new30;
+  const priorTotal = stats.prior;
+  const weeklyCounts = stats.weekly;
+  const { weeks, cumSeries } = growthSeries(stats.weekly, stats.prior, Date.parse(stats.as_of));
 
   // --- Movement makeup by tier: every staff profile by role, plus base
   // registered voters (member records not tied to a staff account).
-  const staffIds = new Set(staff.map((s) => s.id));
-  const baseVoters = liveMembers.filter((m) => !m.user_id || !staffIds.has(m.user_id)).length;
-  const byRole = new Map<Role, number>();
-  for (const s of staff) byRole.set(s.role as Role, (byRole.get(s.role as Role) ?? 0) + 1);
   const composition = [
-    ...TIER_STYLE.map((t) => ({ label: t.short, value: byRole.get(t.role) ?? 0, color: t.color })),
-    { label: "Voters", value: baseVoters, color: "var(--color-green-300)" },
+    ...TIER_STYLE.map((t) => ({ label: t.short, value: stats.by_role[t.role] ?? 0, color: t.color })),
+    { label: "Voters", value: stats.base_voters, color: "var(--color-green-300)" },
   ];
 
   // --- Geographic breakdown (everyone by the level below the caller).
-  const bd = BREAKDOWN[role];
-  let breakdown: { name: string; count: number }[] = [];
-  if (bd) {
-    const counts = new Map<string, number>();
-    for (const p of everyone) {
-      const id = p.geo[bd.col];
-      if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
-    }
-    if (counts.size) {
-      const { data: names } = await supabase.from(bd.table).select("id, name").in("id", [...counts.keys()]);
-      const nameById = new Map((names ?? []).map((n) => [n.id, n.name]));
-      breakdown = [...counts.entries()]
-        .map(([id, count]) => ({ name: nameById.get(id) ?? "Unknown", count }))
-        .sort((a, b) => b.count - a.count);
-    }
-  }
+  const breakdown = stats.breakdown;
 
   // --- Member health + demographics (registered-voter records only; these
   // fields do not exist for staff).
   const health = [
-    { label: "Active", value: members.filter((m) => m.status === "active").length, color: "var(--color-success)" },
-    { label: "Paused", value: members.filter((m) => m.status === "frozen").length, color: "var(--color-gold-500)" },
-    { label: "Removed", value: members.filter((m) => m.status === "deleted").length, color: "var(--color-ink-300)" },
+    { label: "Active", value: stats.health.active, color: "var(--color-success)" },
+    { label: "Paused", value: stats.health.frozen, color: "var(--color-gold-500)" },
+    { label: "Removed", value: stats.health.deleted, color: "var(--color-ink-300)" },
   ];
   // Gender is a registered-voter demographic: it only exists on membership records,
   // so it counts those, not staff. Men and Women always appear (even at 0), so the
   // breakdown visibly counts both; "Not recorded" shows only when a record lacks one.
-  const genderUnknown = liveMembers.filter((m) => !m.gender).length;
   const gender = [
-    { label: "Men", value: liveMembers.filter((m) => m.gender === "male").length, color: "var(--color-navy-500)" },
-    { label: "Women", value: liveMembers.filter((m) => m.gender === "female").length, color: "var(--color-gold-600)" },
-    ...(genderUnknown > 0
-      ? [{ label: "Not recorded", value: genderUnknown, color: "var(--color-ink-200)" }]
+    { label: "Men", value: stats.gender.male, color: "var(--color-navy-500)" },
+    { label: "Women", value: stats.gender.female, color: "var(--color-gold-600)" },
+    ...(stats.gender.unknown > 0
+      ? [{ label: "Not recorded", value: stats.gender.unknown, color: "var(--color-ink-200)" }]
       : []),
   ];
 

@@ -196,6 +196,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Statistics are counted in the database.** The statistics page fetched every member and
+  staff row it could see and counted them in the app server; it now asks the database for
+  the figures in one call (migration 0068). Same figures, same scope per role, and no longer
+  capped: past 1000 records the old page would have quietly under-counted. Review F8.
 - **Every stored phone number is proven to be in +234 form.** The format checks on profiles
   and members only covered rows written after they were added; they now hold for every row.
   Partnership requests had no check: one old request with a local number was rewritten to
