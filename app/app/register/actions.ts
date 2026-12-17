@@ -151,16 +151,23 @@ async function registerMemberInner(
   const lgaId = lga.id;
   const stateId = state.id;
 
-  // Containment: the chosen polling unit must sit inside the registrar's own
-  // scope. Defence in depth, RLS (0033) enforces the same; this returns a clear
-  // message instead of a policy rejection. A national admin has no scope set, so
-  // nothing constrains them; each set level on the profile must match.
-  const outOfScope =
-    (profile.state_id && stateId !== profile.state_id) ||
-    (profile.lga_id && lgaId !== profile.lga_id) ||
-    (profile.ward_id && unit.ward_id !== profile.ward_id) ||
-    (profile.polling_unit_id && unit.id !== profile.polling_unit_id);
-  if (outOfScope) {
+  // Containment: may this registrar put a member in this polling unit? Asked of
+  // the database, which answers with the members_insert policy itself (0069),
+  // partner partition included. Asked before the card is saved, so an
+  // out-of-area attempt leaves nothing behind and gets a clear message.
+  const { data: inArea, error: areaErr } = await supabase.rpc("can_register_member", {
+    p_registered_by: user.id,
+    p_state: stateId,
+    p_lga: lgaId,
+    p_ward: unit.ward_id,
+    p_pu: unit.id,
+    ...(profile.partner_id ? { p_partner: profile.partner_id } : {}),
+  });
+  if (areaErr) {
+    console.error(`[register] can_register_member failed: ${areaErr.code}`);
+    return { status: "error", message: "Could not check your area. Please try again." };
+  }
+  if (!inArea) {
     return { status: "error", message: "That polling unit is outside your own area." };
   }
 

@@ -217,7 +217,7 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
    `states.is_active` flag for everyone, and the close trigger counts partner state admins too.
    Decide whether a partner appointment should open a state for core registration.
    Then decide whether a manual close is an override (store it as its own column) or not allowed.
-5. **Role groups are listed by hand.** (The register message is fixed 2026-12-16; deriving the groups from one table is still open.) `lib/terms.ts:27-36` (`isCoordinator`), `:47`
+5. **Role groups are listed by hand.** **Fixed 2026-12-17:** `lib/roles.ts` holds the one rank table (pinned to `private.role_rank`); `isCoordinator`, `isNationalTier` and `ROLE_ORDER` are derived from it, `lib/roles.test.ts` pins each role's groups, and the nav `switch` is exhaustive so a new role is a type error. (The register message was fixed 2026-12-16.) `lib/terms.ts:27-36` (`isCoordinator`), `:47`
    (`isNationalTier`), `tiers.ts:71-81` (`ROLE_ORDER` repeats `ROLE_RANK`), and
    `components/app-shell/nav.ts:101-133`. `register/actions.ts:184` checks
    `role === "national_admin"` instead of `isNationalTier`, so a super admin gets "Your state is
@@ -230,7 +230,7 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
 
 **Agree today, will drift**
 
-7. **Area checks repeated in TypeScript.** `register/actions.ts:169-173`,
+7. **Area checks repeated in TypeScript.** **Fixed 2026-12-18** (0069): the four insert policies call one `private.*_insert_allowed` predicate each, and the app asks the same predicate through `can_create_profile`, `can_register_member`, `can_add_ward` and `can_add_polling_unit` before it writes. New account matters most: its profile is a service-role insert, so this check is its only guard. `area_checks_test.sql` proves the app's answer equals the insert's, partner cases included. `register/actions.ts:169-173`,
    `geography/add-ward/actions.ts:66`, `geography/add-unit/actions.ts:75` and
    `new-account/actions.ts:160-164` copy `private.*_in_scope` by hand, and none considers
    `partner_id`. Fix: call the SQL function through an RPC (`private.can_act_in(...)`), or move
@@ -323,7 +323,9 @@ predicate the same, and prove it with the existing SQL RLS tests before and afte
 10 to 100 times faster on every scoped read.
 
 **Cause 2: aggregates are computed by pulling whole tables into the app.** **Home page fixed 2026-12-16
-by migration 0059**; the stats page (`stats/page.tsx:113`) still pulls rows. `movementTotal`
+by migration 0059; stats page fixed 2026-12-17 by 0068** (`stats_overview()`, one call, under
+the caller's RLS). The stats page was also a latent miscount: PostgREST returns at most 1000
+rows, so past 1000 visible member records it would have under-counted silently. `movementTotal`
 fetches every staff id and every onboarded member's `user_id` to de-duplicate them in JavaScript,
 on every home page load. Its own comment says it "would move to an aggregate RPC". The home
 page runs 21 queries. `app/app/stats/page.tsx:113` also pulls member and staff rows to aggregate

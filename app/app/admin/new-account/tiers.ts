@@ -1,19 +1,10 @@
-import type { Database } from "@/lib/database.types";
+import { ROLE_ORDER, ROLE_RANK, type Role } from "@/lib/roles";
 
-export type Role = Database["public"]["Enums"]["user_role"];
+export type { Role };
 export type GeoLevel = "state" | "lga" | "ward" | "polling_unit" | null;
 
-export const ROLE_RANK: Record<Role, number> = {
-  super_admin: 0,
-  partner_admin: 1,
-  national_admin: 1,
-  state_admin: 2,
-  lg_admin: 3,
-  ward_admin: 4,
-  unit_coordinator: 5,
-  leader: 6,
-  member: 7,
-};
+// The rank table and the role order come from lib/roles.ts (review F7 item 5).
+export { ROLE_RANK, ROLE_ORDER } from "@/lib/roles";
 
 // How deep a geographic path a role needs. A leader sits at a polling unit, the
 // same as their coordinator.
@@ -63,20 +54,6 @@ export function allowedTargets(role: Role): { role: Role; level: GeoLevel }[] {
 export function manageableRoles(role: Role): Role[] {
   return allowedTargets(role).map((t) => t.role);
 }
-
-// Hierarchy order, most senior first. Drives the role picker's ordering so it
-// always reads top-down.
-export const ROLE_ORDER: Role[] = [
-  "super_admin",
-  "partner_admin",
-  "national_admin",
-  "state_admin",
-  "lg_admin",
-  "ward_admin",
-  "unit_coordinator",
-  "leader",
-  "member",
-];
 
 export const LEVEL_LABEL: Record<Exclude<GeoLevel, null>, string> = {
   state: "State",
