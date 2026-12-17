@@ -192,6 +192,11 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Area checks are answered by the database.** Registering a member, adding a ward or polling
+  unit, and giving app access each checked "is this inside your area" with their own copy of the
+  rule, and none knew the partner rules. They now ask the database, which answers with the same
+  rule its insert policy enforces. For giving app access this is the only check, because the new
+  profile is written with the service role. Migration 0069, review F7 item 7.
 - **Every stored phone number is proven to be in +234 form.** The format checks on profiles
   and members only covered rows written after they were added; they now hold for every row.
   Partnership requests had no check: one old request with a local number was rewritten to

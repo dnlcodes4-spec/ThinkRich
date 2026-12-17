@@ -142,6 +142,12 @@ returns boolean language sql stable set search_path = '' as $$
   select private.polling_unit_insert_allowed(private.caller_ctx(), p_ward);
 $$;
 
+-- The policies call the private predicates as the querying role (0058 style).
+grant execute on function private.profile_insert_allowed(private.caller_ctx, uuid, public.user_role, uuid, uuid, uuid, uuid, uuid) to authenticated;
+grant execute on function private.member_insert_allowed(private.caller_ctx, uuid, uuid, uuid, uuid, uuid, uuid) to authenticated;
+grant execute on function private.ward_insert_allowed(private.caller_ctx, uuid) to authenticated;
+grant execute on function private.polling_unit_insert_allowed(private.caller_ctx, uuid) to authenticated;
+
 revoke execute on function public.can_create_profile(public.user_role, uuid, uuid, uuid, uuid, uuid) from public, anon;
 revoke execute on function public.can_register_member(uuid, uuid, uuid, uuid, uuid, uuid) from public, anon;
 revoke execute on function public.can_add_ward(uuid) from public, anon;

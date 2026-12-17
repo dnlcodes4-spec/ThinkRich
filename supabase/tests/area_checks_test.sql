@@ -18,7 +18,11 @@ insert into auth.users (id, instance_id, aud, role, email) values
   -- logins for the profiles the cases try to create
   ('d0000000-0000-4000-8000-0000000a7e11','00000000-0000-0000-0000-000000000000','authenticated','authenticated','ac-new1@test.dev'),
   ('d0000000-0000-4000-8000-0000000a7e12','00000000-0000-0000-0000-000000000000','authenticated','authenticated','ac-new2@test.dev'),
-  ('d0000000-0000-4000-8000-0000000a7e13','00000000-0000-0000-0000-000000000000','authenticated','authenticated','ac-new3@test.dev');
+  ('d0000000-0000-4000-8000-0000000a7e13','00000000-0000-0000-0000-000000000000','authenticated','authenticated','ac-new3@test.dev'),
+  ('d0000000-0000-4000-8000-0000000a7e14','00000000-0000-0000-0000-000000000000','authenticated','authenticated','ac-new4@test.dev'),
+  ('d0000000-0000-4000-8000-0000000a7e15','00000000-0000-0000-0000-000000000000','authenticated','authenticated','ac-new5@test.dev'),
+  ('d0000000-0000-4000-8000-0000000a7e16','00000000-0000-0000-0000-000000000000','authenticated','authenticated','ac-new6@test.dev'),
+  ('d0000000-0000-4000-8000-0000000a7e06','00000000-0000-0000-0000-000000000000','authenticated','authenticated','ac-plead@test.dev');
 
 -- S1 > L1 > W1 > PU1 and S2 > L2 > W2 > PU2
 insert into public.states (id, name, code, is_active) values
@@ -36,7 +40,8 @@ insert into public.polling_units (id, ward_id, name) values
 
 insert into public.voter_ids (vin) values
   ('ACVINSTATEADMIN0001'),('ACVINLGADMIN0000001'),('ACVINLEADER00000001'),
-  ('ACVINMEMBER00000001'),('ACVINMEMBER00000002');
+  ('ACVINMEMBER00000001'),('ACVINMEMBER00000002'),('ACVINMEMBER00000003'),('ACVINMEMBER00000004'),
+  ('ACVINPLEADER0000001');
 
 insert into public.profiles (id, role, full_name, state_id, lga_id, ward_id, polling_unit_id, partner_id, vin_id, status) values
   ('d0000000-0000-4000-8000-0000000a7e01','state_admin','Ac StateAdmin','d1000000-0000-4000-8000-0000000a7e01',null,null,null,null,'ACVINSTATEADMIN0001','active'),
@@ -49,6 +54,9 @@ insert into public.partners (id, name, kind, scope_state_id, code, created_by) v
   ('da000000-0000-4000-8000-0000000a7e01','Ac Partner','community','d1000000-0000-4000-8000-0000000a7e01','ACP1','d0000000-0000-4000-8000-0000000a7e05');
 insert into public.profiles (id, role, full_name, state_id, lga_id, ward_id, polling_unit_id, partner_id, status) values
   ('d0000000-0000-4000-8000-0000000a7e04','partner_admin','Ac PartnerAdmin',null,null,null,null,'da000000-0000-4000-8000-0000000a7e01','inactive');
+-- A leader of the partner, in PU1 (to test attribution across the partition wall).
+insert into public.profiles (id, role, full_name, state_id, lga_id, ward_id, polling_unit_id, partner_id, vin_id, status) values
+  ('d0000000-0000-4000-8000-0000000a7e06','leader','Ac PartnerLeader','d1000000-0000-4000-8000-0000000a7e01','d2000000-0000-4000-8000-0000000a7e01','d3000000-0000-4000-8000-0000000a7e01','d4000000-0000-4000-8000-0000000a7e01','da000000-0000-4000-8000-0000000a7e01','ACVINPLEADER0000001','active');
 
 create or replace function pg_temp.as_user(sub text) returns void language plpgsql as $$
 begin
@@ -103,7 +111,25 @@ begin
        $q$insert into public.members (registered_by, state_id, lga_id, ward_id, polling_unit_id, full_name, date_of_birth, nin, vin_id, email) values ('d0000000-0000-4000-8000-0000000a7e03', 'd1000000-0000-4000-8000-0000000a7e01', 'd2000000-0000-4000-8000-0000000a7e01', 'd3000000-0000-4000-8000-0000000a7e01', 'd4000000-0000-4000-8000-0000000a7e01', 'Ac Member One', '1990-01-01', 'ACNINONE001', 'ACVINMEMBER00000001', 'ac-m1@test.dev')$q$, true),
       ('m2', 'd0000000-0000-4000-8000-0000000a7e03',
        $q$select public.can_register_member('d0000000-0000-4000-8000-0000000a7e03', 'd1000000-0000-4000-8000-0000000a7e02', 'd2000000-0000-4000-8000-0000000a7e02', 'd3000000-0000-4000-8000-0000000a7e02', 'd4000000-0000-4000-8000-0000000a7e02', null)$q$,
-       $q$insert into public.members (registered_by, state_id, lga_id, ward_id, polling_unit_id, full_name, date_of_birth, nin, vin_id, email) values ('d0000000-0000-4000-8000-0000000a7e03', 'd1000000-0000-4000-8000-0000000a7e02', 'd2000000-0000-4000-8000-0000000a7e02', 'd3000000-0000-4000-8000-0000000a7e02', 'd4000000-0000-4000-8000-0000000a7e02', 'Ac Member Two', '1990-01-01', 'ACNINTWO001', 'ACVINMEMBER00000002', 'ac-m2@test.dev')$q$, false)
+       $q$insert into public.members (registered_by, state_id, lga_id, ward_id, polling_unit_id, full_name, date_of_birth, nin, vin_id, email) values ('d0000000-0000-4000-8000-0000000a7e03', 'd1000000-0000-4000-8000-0000000a7e02', 'd2000000-0000-4000-8000-0000000a7e02', 'd3000000-0000-4000-8000-0000000a7e02', 'd4000000-0000-4000-8000-0000000a7e02', 'Ac Member Two', '1990-01-01', 'ACNINTWO001', 'ACVINMEMBER00000002', 'ac-m2@test.dev')$q$, false),
+      -- profiles: a partner admin creates inside its own partition, never into the core
+      ('a4', 'd0000000-0000-4000-8000-0000000a7e04',
+       $q$select public.can_create_profile('state_admin', 'd1000000-0000-4000-8000-0000000a7e01', null, null, null, 'da000000-0000-4000-8000-0000000a7e01')$q$,
+       $q$insert into public.profiles (id, role, full_name, state_id, partner_id, status) values ('d0000000-0000-4000-8000-0000000a7e14', 'state_admin', 'Ac NewFour', 'd1000000-0000-4000-8000-0000000a7e01', 'da000000-0000-4000-8000-0000000a7e01', 'inactive')$q$, true),
+      ('a5', 'd0000000-0000-4000-8000-0000000a7e04',
+       $q$select public.can_create_profile('state_admin', 'd1000000-0000-4000-8000-0000000a7e01', null, null, null, null)$q$,
+       $q$insert into public.profiles (id, role, full_name, state_id, status) values ('d0000000-0000-4000-8000-0000000a7e15', 'state_admin', 'Ac NewFive', 'd1000000-0000-4000-8000-0000000a7e01', 'inactive')$q$, false),
+      -- the super admin may create a core national admin
+      ('a6', 'd0000000-0000-4000-8000-0000000a7e05',
+       $q$select public.can_create_profile('national_admin')$q$,
+       $q$insert into public.profiles (id, role, full_name, status) values ('d0000000-0000-4000-8000-0000000a7e16', 'national_admin', 'Ac NewSix', 'inactive')$q$, true),
+      -- members: a state admin attributes to a core leader in the unit, but not to a partner's leader
+      ('m3', 'd0000000-0000-4000-8000-0000000a7e01',
+       $q$select public.can_register_member('d0000000-0000-4000-8000-0000000a7e03', 'd1000000-0000-4000-8000-0000000a7e01', 'd2000000-0000-4000-8000-0000000a7e01', 'd3000000-0000-4000-8000-0000000a7e01', 'd4000000-0000-4000-8000-0000000a7e01', null)$q$,
+       $q$insert into public.members (registered_by, state_id, lga_id, ward_id, polling_unit_id, full_name, date_of_birth, nin, vin_id, email) values ('d0000000-0000-4000-8000-0000000a7e03', 'd1000000-0000-4000-8000-0000000a7e01', 'd2000000-0000-4000-8000-0000000a7e01', 'd3000000-0000-4000-8000-0000000a7e01', 'd4000000-0000-4000-8000-0000000a7e01', 'Ac Member Three', '1990-01-01', 'ACNINTHR001', 'ACVINMEMBER00000003', 'ac-m3@test.dev')$q$, true),
+      ('m4', 'd0000000-0000-4000-8000-0000000a7e01',
+       $q$select public.can_register_member('d0000000-0000-4000-8000-0000000a7e06', 'd1000000-0000-4000-8000-0000000a7e01', 'd2000000-0000-4000-8000-0000000a7e01', 'd3000000-0000-4000-8000-0000000a7e01', 'd4000000-0000-4000-8000-0000000a7e01', null)$q$,
+       $q$insert into public.members (registered_by, state_id, lga_id, ward_id, polling_unit_id, full_name, date_of_birth, nin, vin_id, email) values ('d0000000-0000-4000-8000-0000000a7e06', 'd1000000-0000-4000-8000-0000000a7e01', 'd2000000-0000-4000-8000-0000000a7e01', 'd3000000-0000-4000-8000-0000000a7e01', 'd4000000-0000-4000-8000-0000000a7e01', 'Ac Member Four', '1990-01-01', 'ACNINFOU001', 'ACVINMEMBER00000004', 'ac-m4@test.dev')$q$, false)
     ) as t(label, caller, ask, act, expected)
   loop
     perform pg_temp.as_user(c.caller);
