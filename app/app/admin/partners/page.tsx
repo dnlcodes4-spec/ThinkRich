@@ -5,7 +5,7 @@ import { requireCaller } from "@/lib/auth/caller";
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { NotConfigured } from "@/components/ui/not-configured";
 import { EmptyState } from "@/components/ui/empty-state";
-import { NATIONWIDE_LABEL, PARTNER_KIND_LABELS, type PartnerKind } from "@/lib/partners";
+import { NATIONWIDE_LABEL, PARTNER_KIND_LABELS } from "@/lib/partners";
 
 export const metadata: Metadata = {
   title: "Partners",
@@ -130,7 +130,7 @@ export default async function PartnersPage() {
                         {p.name}
                       </Link>
                     </td>
-                    <td className="px-3 py-3 text-muted">{PARTNER_KIND_LABELS[p.kind as PartnerKind]}</td>
+                    <td className="px-3 py-3 text-muted">{PARTNER_KIND_LABELS[p.kind]}</td>
                     <td className="px-3 py-3 text-muted">{ceiling(p.scope_state_id)}</td>
                     <td className="px-3 py-3 font-mono text-xs text-muted">{p.code}</td>
                     <td className="px-3 py-3 text-right tabular-nums text-foreground">
@@ -161,7 +161,7 @@ export default async function PartnersPage() {
                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                   <div>
                     <dt className="text-xs text-muted">Kind</dt>
-                    <dd className="text-foreground">{PARTNER_KIND_LABELS[p.kind as PartnerKind]}</dd>
+                    <dd className="text-foreground">{PARTNER_KIND_LABELS[p.kind]}</dd>
                   </div>
                   <div>
                     <dt className="text-xs text-muted">Ceiling</dt>

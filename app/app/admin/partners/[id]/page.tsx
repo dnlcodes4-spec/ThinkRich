@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireCaller } from "@/lib/auth/caller";
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { NotConfigured } from "@/components/ui/not-configured";
-import { NATIONWIDE_LABEL, PARTNER_KIND_LABELS, type PartnerKind } from "@/lib/partners";
+import { NATIONWIDE_LABEL, PARTNER_KIND_LABELS } from "@/lib/partners";
 import { setPartnerActive } from "./actions";
 import { EditPartnerDetails, PartnerAdmins } from "./manage";
 
@@ -79,7 +79,7 @@ export default async function PartnerDetailPage({ params }: { params: Promise<{ 
             {partner.name}
           </h1>
           <p className="mt-1 text-sm text-muted">
-            {PARTNER_KIND_LABELS[partner.kind as PartnerKind]} partner,{" "}
+            {PARTNER_KIND_LABELS[partner.kind]} partner,{" "}
             {partner.scope_state_id ? `capped at ${ceiling}` : "nationwide"}.
           </p>
         </div>
@@ -111,7 +111,7 @@ export default async function PartnerDetailPage({ params }: { params: Promise<{ 
         </div>
         <div className="rounded-card border border-border bg-surface px-4 py-3">
           <dt className="text-xs text-muted">Kind</dt>
-          <dd className="mt-1 text-sm text-foreground">{PARTNER_KIND_LABELS[partner.kind as PartnerKind]}</dd>
+          <dd className="mt-1 text-sm text-foreground">{PARTNER_KIND_LABELS[partner.kind]}</dd>
         </div>
         <div className="rounded-card border border-border bg-surface px-4 py-3">
           <dt className="text-xs text-muted">Ceiling</dt>
