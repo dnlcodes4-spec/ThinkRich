@@ -50,3 +50,4 @@ Small, local, easily-reversed choices do **not** need an ADR.
 | [0017](0017-super-admin-owner-role.md) | Super Admin (owner) role above National | Accepted |
 | [0018](0018-partner-organisations-and-tenancy.md) | Partner organisations and the `partner_id` tenancy model | Accepted |
 | [0019](0019-sql-suites-against-production.md) | Run the SQL suites against production, rolled back | Accepted |
+| [0020](0020-service-role-only-for-listed-reasons.md) | The service role is used only for listed reasons | Accepted |

@@ -163,6 +163,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   cannot be moved out of the role until those members are reassigned. Enforced by a trigger.
 
 ### Changed
+- **The architecture overview describes the app as it is, and the service role has written
+  rules.** `docs/architecture/overview.md` is rewritten from the code. ADR-0020 lists the only
+  reasons to use the service role, and a lint rule allows importing it only in the files that
+  have one. Review F5.
 - **Label maps follow the database enums.** Partner kinds, partnership-request statuses and the
   three seat kinds are typed from the generated enums, so a new enum value is a type error until
   it has a label, and the seat labels are defined once. No visible change. Review F7 item 14.

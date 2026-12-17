@@ -44,6 +44,60 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // The service role bypasses RLS. ADR-0020 lists the only reasons to use it;
+  // these files have one. Adding a file here is a reviewed decision: cite the
+  // reason in the pull request.
+  {
+    files: ["**/*.ts", "**/*.tsx"],
+    ignores: [
+      "lib/supabase/admin.ts",
+      "**/*.test.ts",
+      "**/*.test.tsx",
+      "app/app/account/actions.ts",
+      "app/app/account/membership-actions.ts",
+      "app/app/admin/candidates/actions.ts",
+      "app/app/admin/new-account/actions.ts",
+      "app/app/admin/partners/\\[id\\]/actions.ts",
+      "app/app/admin/partners/\\[id\\]/page.tsx",
+      "app/app/admin/partners/new/actions.ts",
+      "app/app/admin/partners/new/page.tsx",
+      "app/app/admin/partners/page.tsx",
+      "app/app/admin/states/actions.ts",
+      "app/app/admin/states/page.tsx",
+      "app/app/admin/team/actions.ts",
+      "app/app/admin/vin-check/actions.ts",
+      "app/app/members/\\[id\\]/page.tsx",
+      "app/app/members/detail-actions.ts",
+      "app/app/members/lifecycle-actions.ts",
+      "app/app/members/provision-login.ts",
+      "app/app/notifications/push-actions.ts",
+      "app/app/profile/actions.ts",
+      "app/app/profile/change-request-actions.ts",
+      "app/app/profile/page.tsx",
+      "app/dev/national-admins/actions.ts",
+      "app/dev/national-admins/page.tsx",
+      "app/think-winners/actions.ts",
+      "lib/activity.ts",
+      "lib/notify.ts",
+      "lib/push.ts",
+      "lib/states.ts",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@/lib/supabase/admin",
+              importNames: ["createAdminClient", "tryCreateAdminClient"],
+              message:
+                "The service role bypasses RLS. Use the user's session, an RLS policy or an RPC; see ADR-0020 for the only exceptions.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
