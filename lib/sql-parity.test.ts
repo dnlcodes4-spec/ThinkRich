@@ -6,6 +6,7 @@ import { ACTION_KEYS } from "@/lib/activity-meta";
 import { isValidVin, sanitizeVin } from "@/lib/vin";
 import { normalizePhone } from "@/lib/phone";
 import { partnerCodeSchema } from "@/lib/partners";
+import { FULL_NAME_MAX, FULL_NAME_MIN } from "@/lib/full-name";
 
 // Rules that are written twice, once in TypeScript and once in SQL, and kept in
 // step only by hand. Each test reads the LATEST migration that defines the SQL
@@ -108,5 +109,14 @@ describe("validation agrees with the SQL checks", () => {
       const upper = raw.trim().toUpperCase();
       expect(parsed.success, raw).toBe(sql.test(upper));
     }
+  });
+
+  it("full name: the members, profiles and candidacies checks use FULL_NAME_MIN..FULL_NAME_MAX", () => {
+    for (const table of ["members", "profiles", "candidacies"]) {
+      const m = latest(new RegExp(`${table}_full_name_length check \\(length\\(btrim\\(full_name\\)\\) between (\\d+) and (\\d+)\\)`));
+      expect([Number(m[1]), Number(m[2])], table).toEqual([FULL_NAME_MIN, FULL_NAME_MAX]);
+    }
+    const sub = latest(/p_field = 'full_name' and length\(btrim\(p_new_value\)\) not between (\d+) and (\d+)/);
+    expect([Number(sub[1]), Number(sub[2])]).toEqual([FULL_NAME_MIN, FULL_NAME_MAX]);
   });
 });

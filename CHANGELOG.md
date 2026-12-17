@@ -185,6 +185,11 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **One rule for a person's name, held by the database too.** The six forms that take a full
+  name now share one rule (2 to 120 characters; it had no maximum), and the database checks the
+  same bounds on members, profiles and candidacies. A name correction outside them is refused when
+  filed. Existing names are 8 to 35 characters, so nothing changes for them. Review F7 item 11.
+  Migration 0066.
 - **Server secrets are validated in one place.** The service-role key and the VAPID keys are
   read only through `lib/env.server.ts` (a lint rule enforces it). Unset still means "not
   configured" as before; a value that is set but malformed now fails with a message naming the

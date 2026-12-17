@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fullNameField } from "@/lib/full-name";
 
 // Schema + form reader for the "Complete membership" flow, kept out of the
 // "use server" action file so it can be unit-tested (a "use server" module may
@@ -13,7 +14,7 @@ import { z } from "zod";
 // a missing field yields its own friendly message instead.
 
 export const membershipSchema = z.object({
-  full_name: z.string().trim().min(2, "Enter your full name."),
+  full_name: fullNameField("Enter your full name."),
   date_of_birth: z.string().min(1, "Enter your date of birth."),
   nin: z.string().trim().min(1, "Enter your NIN."),
   // Optional here: a staff account that already has a VIN on its profile reuses it,
