@@ -163,6 +163,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   cannot be moved out of the role until those members are reassigned. Enforced by a trigger.
 
 ### Changed
+- **The home map matches states to the database by code, not name.** The boundary data spells
+  some names differently (the FCT needed an alias), so a renamed state would have drawn as
+  empty. Shapes now carry the state code and a test pins them to the seeded codes. No visual
+  change. Review F7 item 15.
 - **National dashboard map counts everyone, by state** (CR-0015 follow-up). The Nigeria map's
   per-state figures now count the whole movement (member records plus staff placed by their assigned
   state), not only registered-voter records, so the map agrees with the "Members" headline and the
@@ -189,6 +193,11 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   and members only covered rows written after they were added; they now hold for every row.
   Partnership requests had no check: one old request with a local number was rewritten to
   +234 and the same check now applies. Migration 0067, review F7 item 10.
+- **One rule for a person's name, held by the database too.** The six forms that take a full
+  name now share one rule (2 to 120 characters; it had no maximum), and the database checks the
+  same bounds on members, profiles and candidacies. A name correction outside them is refused when
+  filed. Existing names are 8 to 35 characters, so nothing changes for them. Review F7 item 11.
+  Migration 0066.
 - **Server secrets are validated in one place.** The service-role key and the VAPID keys are
   read only through `lib/env.server.ts` (a lint rule enforces it). Unset still means "not
   configured" as before; a value that is set but malformed now fails with a message naming the
