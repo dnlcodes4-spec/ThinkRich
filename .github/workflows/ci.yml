@@ -24,6 +24,12 @@ jobs:
   sql:
     name: SQL suites (production, rolled back)
     runs-on: ubuntu-latest
+    # Never for a fork's pull request: only branches of this repository.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    # The production password lives in this environment's secrets. Give the
+    # environment a required reviewer (Settings > Environments) and every run
+    # waits for that person's approval before it can touch production.
+    environment: production-sql
     # One run at a time: each suite holds a transaction on the production
     # database while it runs, and nothing it writes is kept.
     concurrency:
@@ -36,7 +42,7 @@ jobs:
           PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           if [ -z "$PGPASSWORD" ]; then
-            echo "::error::Add the SUPABASE_DB_PASSWORD repository secret to run the SQL suites."
+            echo "::error::Add the SUPABASE_DB_PASSWORD secret to the production-sql environment to run the SQL suites."
             exit 1
           fi
       - run: sudo apt-get install -y --no-install-recommends postgresql-client

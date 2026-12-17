@@ -48,9 +48,42 @@ if [ ${#pending[@]} -gt 0 ]; then
   echo "Pending, run inside each suite's transaction: ${pending[*]}"
 fi
 
+# Guard: nothing may end or escape the wrapper transaction. Reject, outside
+# dollar-quoted bodies, any transaction-control statement, and any psql
+# meta-command anywhere. A review aid, not a sandbox: the connection is still
+# the database owner, so new suites and migrations are reviewed for this too.
+guard() {
+  awk -v f="$1" '
+    { line = tolower($0) }
+    line ~ /^[[:space:]]*\\/ { print f ":" NR ": psql meta-command"; bad = 1 }
+    {
+      # Statements only: "end;" ends a transaction, a CASE expression "end" does not.
+      if (!inside && (line ~ /^[[:space:]]*(commit|abort|end|begin|rollback)([[:space:]]+(work|transaction))?[[:space:]]*;/ \
+          || line ~ /^[[:space:]]*(start[[:space:]]+transaction|savepoint[[:space:]]|release[[:space:]]|rollback[[:space:]]+to[[:space:]]|prepare[[:space:]]+transaction)/)) {
+        print f ":" NR ": transaction control outside a function body"; bad = 1
+      }
+      n = gsub(/\$\$/, "&", line); if (n % 2 == 1) inside = !inside
+    }
+    END { exit bad }
+  ' "$1"
+}
+
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 failed=0
+blocked=0
+for m in "${pending[@]+"${pending[@]}"}"; do guard "$m" || blocked=1; done
+for t in supabase/tests/*.sql; do
+  # The suite's own opening begin/closing rollback are stripped below; check the rest.
+  grep -vE '^(begin|rollback);[[:space:]]*$' "$t" > "$work/check.sql"
+  guard "$work/check.sql" | sed "s#$work/check.sql#$t#" && continue
+  blocked=1
+done
+if [ "$blocked" -ne 0 ]; then
+  echo "Refusing to run: the files above could end the wrapper transaction." >&2
+  exit 1
+fi
+
 for t in supabase/tests/*.sql; do
   name="$(basename "$t" .sql)"
   {
@@ -62,11 +95,13 @@ for t in supabase/tests/*.sql; do
     echo
     echo "rollback;"
   } > "$work/$name.sql"
-  if out="$(psql -X -q -v ON_ERROR_STOP=1 -f "$work/$name.sql" 2>&1)"; then
+    # Terse errors: the message only, never DETAIL/CONTEXT, which can quote
+  # production row values into CI logs.
+  if out="$(psql -X -q -v ON_ERROR_STOP=1 -v VERBOSITY=terse -f "$work/$name.sql" 2>&1)"; then
     echo "PASS $name"
   else
     echo "FAIL $name"
-    grep -E 'ERROR|DETAIL|CONTEXT' <<<"$out" | head -5 | sed 's/^/    /'
+    grep -E 'ERROR' <<<"$out" | head -3 | sed 's/^/    /'
     failed=$((failed + 1))
   fi
 done

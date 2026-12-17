@@ -11,8 +11,9 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
 ### Added
 - **SQL suites run automatically.** `npm run test:sql` runs every suite in `supabase/tests`
   against production, each in a rolled-back transaction, after any migration production has not
-  applied yet; CI runs it on every pull request (ADR-0019). Needs GitHub Actions enabled and the
-  `SUPABASE_DB_PASSWORD` repository secret.
+  applied yet; CI runs it on pull requests from this repository (ADR-0019), behind the `production-sql`
+  environment. The runner refuses files that could end its transaction and prints errors terse.
+  Needs GitHub Actions enabled and the `SUPABASE_DB_PASSWORD` secret in that environment.
 - **Move a voter between organisations** (CR-0026 Chunk B). The super admin can move one
   rank-and-file member between the core movement and a partner, or between partners, from the
   voter's detail page. A new membership number is issued in the destination, the voter's login is
