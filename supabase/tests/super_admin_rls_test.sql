@@ -39,13 +39,13 @@ insert into public.polling_units (id, ward_id, name) values
 -- ── profiles ──
 -- super_admin and national_admin carry NO geography; state_admin carries
 -- state only; leader carries the full path (profiles_scope_matches_role).
--- All staff profiles are seeded 'frozen' to sidestep profiles_vin_required
+-- All staff profiles are seeded 'inactive' to sidestep profiles_vin_required
 -- (that CHECK only applies to active non-member profiles).
 insert into public.profiles (id, role, full_name, state_id, lga_id, ward_id, polling_unit_id, status) values
-  ('a0000000-0000-0000-0000-0000000000c1','super_admin','SU', null, null, null, null, 'frozen'),
-  ('a0000000-0000-0000-0000-0000000000c2','national_admin','NA', null, null, null, null, 'frozen'),
-  ('a0000000-0000-0000-0000-0000000000c3','state_admin','SA1','b0000000-0000-0000-0000-000000009001', null, null, null, 'frozen'),
-  ('a0000000-0000-0000-0000-0000000000c4','leader','LD1','b0000000-0000-0000-0000-000000009001','c0000000-0000-0000-0000-000000009001','d0000000-0000-0000-0000-000000009001','e0000000-0000-0000-0000-000000009001', 'frozen');
+  ('a0000000-0000-0000-0000-0000000000c1','super_admin','SU', null, null, null, null, 'inactive'),
+  ('a0000000-0000-0000-0000-0000000000c2','national_admin','NA', null, null, null, null, 'inactive'),
+  ('a0000000-0000-0000-0000-0000000000c3','state_admin','SA1','b0000000-0000-0000-0000-000000009001', null, null, null, 'inactive'),
+  ('a0000000-0000-0000-0000-0000000000c4','leader','LD1','b0000000-0000-0000-0000-000000009001','c0000000-0000-0000-0000-000000009001','d0000000-0000-0000-0000-000000009001','e0000000-0000-0000-0000-000000009001', 'inactive');
 
 -- ── voter_ids: members_vin_required forces an active member to carry a vin_id ──
 insert into public.voter_ids (vin) values
@@ -87,14 +87,14 @@ begin
   perform set_config('role','authenticated',true);
   perform set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000000c1"}', true);
   insert into public.profiles (id, role, full_name, status)
-    values ('a0000000-0000-0000-0000-0000000000c5','national_admin','GoodNA','frozen');
+    values ('a0000000-0000-0000-0000-0000000000c5','national_admin','GoodNA','inactive');
   perform set_config('role', 'none', true);
 
   -- 3. SU may create a peer super_admin (the special-case)
   perform set_config('role','authenticated',true);
   perform set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000000c1"}', true);
   insert into public.profiles (id, role, full_name, status)
-    values ('a0000000-0000-0000-0000-0000000000c6','super_admin','GoodSU','frozen');
+    values ('a0000000-0000-0000-0000-0000000000c6','super_admin','GoodSU','inactive');
   perform set_config('role', 'none', true);
 
   -- 4. NA may NOT create a super_admin
@@ -102,7 +102,7 @@ begin
   perform set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000000c2"}', true);
   begin
     insert into public.profiles (id, role, full_name, status)
-      values ('a0000000-0000-0000-0000-0000000000c8','super_admin','EscSUByNA','frozen');
+      values ('a0000000-0000-0000-0000-0000000000c8','super_admin','EscSUByNA','inactive');
     ok := true;
   exception when others then ok := false; end;
   perform set_config('role', 'none', true);
@@ -121,7 +121,7 @@ begin
   perform set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000000c2"}', true);
   begin
     insert into public.profiles (id, role, full_name, status)
-      values ('a0000000-0000-0000-0000-0000000000c7','national_admin','EscNAByNA','frozen');
+      values ('a0000000-0000-0000-0000-0000000000c7','national_admin','EscNAByNA','inactive');
     ok := true;
   exception when others then ok := false; end;
   perform set_config('role', 'none', true);
@@ -132,7 +132,7 @@ begin
   perform set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000000c3"}', true);
   begin
     insert into public.profiles (id, role, full_name, status)
-      values ('a0000000-0000-0000-0000-0000000000c9','national_admin','EscNABySA','frozen');
+      values ('a0000000-0000-0000-0000-0000000000c9','national_admin','EscNABySA','inactive');
     ok := true;
   exception when others then ok := false; end;
   perform set_config('role', 'none', true);
@@ -143,7 +143,7 @@ begin
   perform set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000000c3"}', true);
   begin
     insert into public.profiles (id, role, full_name, status)
-      values ('a0000000-0000-0000-0000-0000000000ca','super_admin','EscSUBySA','frozen');
+      values ('a0000000-0000-0000-0000-0000000000ca','super_admin','EscSUBySA','inactive');
     ok := true;
   exception when others then ok := false; end;
   perform set_config('role', 'none', true);

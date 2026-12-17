@@ -180,6 +180,36 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **A member's login link can no longer be rewritten, and deleting a membership only removes a
+  login that belongs in the deleter's scope.** Staff could change `members.user_id` on any member
+  in their scope, so they could point a long-paused member at someone else's login and then
+  permanently delete that login with the membership. The link now changes only through the
+  service role (giving a member app access) or the database's own functions. `delete_member`
+  removes a login only when it is a member-role profile the caller can see; anything else is just
+  unlinked. Found by a security review of 0063; the older code had the same hole. Migration 0064.
+  A second review found the same link could still be set when inserting a member; 0065 closes
+  that too, so only the service role and the database's own functions ever write it.
+- **Pausing, reactivating and deleting a membership each happen in one step.** These used to be
+  chains of up to a dozen separate service-role writes, so a failure part-way could leave a
+  frozen member with no open request, or a reactivated member whose request still read "frozen".
+  They are now database functions (`request_opt_out`, `cancel_opt_out`, `reactivate_member`,
+  `delete_member`) that check the caller's ownership or role and scope themselves and write
+  everything together. The 30-day retention window is defined once, in the database. Deleting
+  the member record of a staff member now only unlinks their staff login instead of trying to
+  delete it. Review F1/F2.
+  Migration 0063.
+- **Correction reviews are one database transaction, and nobody can review a request twice.**
+  Approving a correction used to apply the value and then mark the request in two separate
+  service-role writes, with no check that it was still pending: two reviewers could both act on
+  it, and a failure between the writes left a changed member with a pending request. Submit and
+  review are now database functions (`submit_change_request`, `review_change_request`) that check
+  the caller's role and scope themselves, lock the request, and write the value and the decision
+  together. Marking notifications read uses the member's own session, limited by RLS to their
+  rows and to `read_at`. A malformed date of birth is refused when the request is filed, not at
+  review. Review F1/F2. Migration 0062.
+- **Seven SQL test suites had stopped running.** Their staff fixtures used the profile status
+  `frozen`, which 0060's `profiles_status_allowed` check rejects. They now use `inactive` and all
+  15 suites pass.
 - **Partner membership cards show the whole number.** Partner numbers have five parts and the
   card only knew how to split four, so the number was cut off with an ellipsis
   (`TWM-ABC-OY-10-0000...`). It now breaks onto two lines like core cards (`TWM-ABC-OY-` /

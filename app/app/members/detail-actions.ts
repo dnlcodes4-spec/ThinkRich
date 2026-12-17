@@ -1,6 +1,5 @@
 "use server";
 
-import type { Database } from "@/lib/database.types";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -12,10 +11,10 @@ import { isNationalTier, isPartnerScoped } from "@/lib/terms";
 import { isChangeField, fieldLabel } from "./change-request-fields";
 
 // Leader/admin actions on a single member: upload their passport photo, and
-// review their change requests. All go through the service role with authz
-// re-checked in code (caller is not a member; the member is visible under RLS,
-// which is the scope check). Change-request approval is restricted to
-// state-level admins per the UX brief.
+// review their change requests. The photo upload uses the service role with
+// authz re-checked in code (the member is visible under RLS, which is the scope
+// check). Change-request review is a database function that checks role and
+// scope itself (migration 0062).
 
 const PHOTO_BUCKET = "member-photos";
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
@@ -71,47 +70,36 @@ export async function uploadMemberPhotoByLeader(
 }
 
 // Approve (apply the value) or reject a member's change request.
+// The database does the authorization and the write (review_change_request,
+// migration 0062): reviewer role, scope, "still pending", and value + decision
+// in one transaction. The app keeps only the side effects: log and notify.
 export async function reviewChangeRequest(formData: FormData): Promise<void> {
   // A failed lookup stops here, the same as a denial: this form has no message.
   const caller = await callerForAction();
   if (!caller.ok) return;
   const { user, profile: me } = caller;
-  const supabase = await createClient();
+  // Mirrors the database rule so a role that cannot review never makes the call.
   if ((!isNationalTier(me.role) && !isPartnerScoped(me.role) && me.role !== "state_admin")) return;
 
   const id = z.string().uuid().safeParse(formData.get("request_id"));
   const decision = String(formData.get("decision") ?? "");
   if (!id.success || (decision !== "approve" && decision !== "reject")) return;
 
-  // RLS-scoped read = the scope check (only in-scope requests are visible).
-  const { data: req } = await supabase
-    .from("change_requests")
-    .select("id, member_id, field, new_value, status")
-    .eq("id", id.data)
-    .maybeSingle();
-  if (!req || req.status !== "pending" || !isChangeField(req.field)) return;
-
-  const admin = createAdminClient();
-  if (decision === "approve") {
-    // Apply the value. DB triggers/constraints still guard (age, email uniqueness);
-    // if the apply fails, leave the request pending rather than marking it approved.
-    const { error: applyErr } = await admin
-      .from("members")
-      // req.field is narrowed to CHANGE_FIELDS by isChangeField above.
-      .update({ [req.field]: req.new_value } as Database["public"]["Tables"]["members"]["Update"])
-      .eq("id", req.member_id);
-    if (applyErr) return;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("review_change_request", {
+    p_request: id.data,
+    p_decision: decision,
+  });
+  // Refused (out of scope, no longer pending) or the apply failed (age rule,
+  // email taken): nothing was written, the request stays as it was.
+  const req = data?.[0];
+  if (error || !req) {
+    // Visible to operators: an approval can fail on the age rule or a taken email.
+    if (error) console.error("review_change_request refused", error.code, error.message);
+    return;
   }
-  await admin
-    .from("change_requests")
-    .update({
-      status: decision === "approve" ? "approved" : "rejected",
-      reviewed_by: user.id,
-      reviewed_at: new Date().toISOString(),
-    })
-    .eq("id", req.id);
 
-  const label = fieldLabel(req.field);
+  const label = isChangeField(req.field) ? fieldLabel(req.field) : req.field;
   await logActivityAs(user.id, {
     action: decision === "approve" ? "correction.approved" : "correction.declined",
     summary: `${decision === "approve" ? "Applied" : "Declined"} a ${label} correction`,
@@ -120,9 +108,8 @@ export async function reviewChangeRequest(formData: FormData): Promise<void> {
   });
 
   // Notify the member of the decision (N3), if they have a login.
-  const { data: member } = await admin.from("members").select("user_id").eq("id", req.member_id).maybeSingle();
-  if (member?.user_id) {
-    await notify([member.user_id], {
+  if (req.member_user_id) {
+    await notify([req.member_user_id], {
       type: "change_request",
       title: decision === "approve" ? `Your ${label} change was approved` : `Your ${label} change was declined`,
       body: decision === "approve" ? `Your ${label} has been updated.` : undefined,

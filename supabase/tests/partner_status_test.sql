@@ -8,7 +8,7 @@
 --
 -- Mirrors supabase/tests/partner_rls_test.sql: one transaction, seeded via
 -- auth.users + geography + partners + profiles + voter_ids + members, staff
--- 'frozen' to sidestep profiles_vin_required, impersonation via
+-- 'inactive' to sidestep profiles_vin_required, impersonation via
 -- request.jwt.claims, assertions that raise on failure. Everything ROLLS BACK.
 
 begin;
@@ -38,10 +38,10 @@ insert into public.partners (id, name, kind, scope_state_id, code, status, creat
   ('ca000000-0000-0000-0000-00000000000b','Status Partner B','political','c1000000-0000-0000-0000-0000000000f1','PSB','active','c0000000-0000-0000-0000-0000000000f1');
 
 insert into public.profiles (id, role, full_name, state_id, lga_id, ward_id, polling_unit_id, partner_id, status) values
-  ('c0000000-0000-0000-0000-0000000000f1','super_admin',  'PS_SU',  null, null, null, null, null, 'frozen'),
-  ('c0000000-0000-0000-0000-0000000000f2','partner_admin','PS_PA_A', null, null, null, null, 'ca000000-0000-0000-0000-00000000000a', 'frozen'),
-  ('c0000000-0000-0000-0000-0000000000f3','partner_admin','PS_PA_B', null, null, null, null, 'ca000000-0000-0000-0000-00000000000b', 'frozen'),
-  ('c0000000-0000-0000-0000-0000000000f4','leader',       'PS_L_A',  'c1000000-0000-0000-0000-0000000000f1','c2000000-0000-0000-0000-0000000000f1','c3000000-0000-0000-0000-0000000000f1','c4000000-0000-0000-0000-0000000000f1','ca000000-0000-0000-0000-00000000000b','frozen'),
+  ('c0000000-0000-0000-0000-0000000000f1','super_admin',  'PS_SU',  null, null, null, null, null, 'inactive'),
+  ('c0000000-0000-0000-0000-0000000000f2','partner_admin','PS_PA_A', null, null, null, null, 'ca000000-0000-0000-0000-00000000000a', 'inactive'),
+  ('c0000000-0000-0000-0000-0000000000f3','partner_admin','PS_PA_B', null, null, null, null, 'ca000000-0000-0000-0000-00000000000b', 'inactive'),
+  ('c0000000-0000-0000-0000-0000000000f4','leader',       'PS_L_A',  'c1000000-0000-0000-0000-0000000000f1','c2000000-0000-0000-0000-0000000000f1','c3000000-0000-0000-0000-0000000000f1','c4000000-0000-0000-0000-0000000000f1','ca000000-0000-0000-0000-00000000000b','inactive'),
   -- a plain member login inside Partner B, for the identity-oracle deny check.
   ('c0000000-0000-0000-0000-0000000000f6','member',       'PS_M_B',  'c1000000-0000-0000-0000-0000000000f1','c2000000-0000-0000-0000-0000000000f1','c3000000-0000-0000-0000-0000000000f1','c4000000-0000-0000-0000-0000000000f1','ca000000-0000-0000-0000-00000000000b','active');
 
@@ -82,7 +82,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub','c0000000-0000-0000-0000-0000000000f2')::text, true);
   begin
     insert into public.profiles (id, role, full_name, state_id, partner_id, status)
-      values ('c0000000-0000-0000-0000-0000000000f5','state_admin','Blocked SA','c1000000-0000-0000-0000-0000000000f1','ca000000-0000-0000-0000-00000000000a','frozen');
+      values ('c0000000-0000-0000-0000-0000000000f5','state_admin','Blocked SA','c1000000-0000-0000-0000-0000000000f1','ca000000-0000-0000-0000-00000000000a','inactive');
     ok := true;
   exception when others then ok := false; end;
   perform set_config('role','none',true);
@@ -111,7 +111,7 @@ begin
   perform set_config('role','authenticated',true);
   perform set_config('request.jwt.claims', json_build_object('sub','c0000000-0000-0000-0000-0000000000f2')::text, true);
   insert into public.profiles (id, role, full_name, state_id, partner_id, status)
-    values ('c0000000-0000-0000-0000-0000000000f5','state_admin','Now Allowed SA','c1000000-0000-0000-0000-0000000000f1','ca000000-0000-0000-0000-00000000000a','frozen');
+    values ('c0000000-0000-0000-0000-0000000000f5','state_admin','Now Allowed SA','c1000000-0000-0000-0000-0000000000f1','ca000000-0000-0000-0000-00000000000a','inactive');
   perform set_config('role','none',true);
   select count(*) into n from public.profiles where id = 'c0000000-0000-0000-0000-0000000000f5';
   if n <> 1 then raise exception 'T-106 FAIL [5]: reactivated partner still blocked'; end if;
