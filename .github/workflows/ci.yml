@@ -5,6 +5,14 @@ on:
     branches: [main]
   pull_request:
 
+# Build and e2e need the public Supabase variables (lib/env.ts validates them at
+# import). Placeholders are enough: no job here talks to a real backend, and the
+# login e2e only needs Auth to fail, which an unreachable host does. Keeping
+# real project values out of CI means these jobs can never touch production.
+env:
+  NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+
 jobs:
   quality:
     name: Lint · Typecheck · Unit · Build
