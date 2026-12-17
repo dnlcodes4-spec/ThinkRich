@@ -163,6 +163,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   cannot be moved out of the role until those members are reassigned. Enforced by a trigger.
 
 ### Changed
+- **The home map matches states to the database by code, not name.** The boundary data spells
+  some names differently (the FCT needed an alias), so a renamed state would have drawn as
+  empty. Shapes now carry the state code and a test pins them to the seeded codes. No visual
+  change. Review F7 item 15.
 - **National dashboard map counts everyone, by state** (CR-0015 follow-up). The Nigeria map's
   per-state figures now count the whole movement (member records plus staff placed by their assigned
   state), not only registered-voter records, so the map agrees with the "Members" headline and the

@@ -4,6 +4,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import { MAP_HEIGHT, MAP_WIDTH, NIGERIA_STATES } from "@/lib/geo/nigeria-states";
 
 export type StateDatum = {
+  /** `states.code`: the join key to the map shapes. */
+  code: string;
+  /** `states.name`: what the map shows. */
   name: string;
   members: number;
   leaders: number;
@@ -135,7 +138,11 @@ function MapBoard({
   fullscreen: boolean;
   onToggleFullscreen: () => void;
 }) {
-  const byName = new Map(data.map((d) => [d.name, d]));
+  // Shapes join to the data on the state code, never the name (the boundary
+  // source spells some names differently). Labels show the database's name.
+  const byCode = new Map(data.map((d) => [d.code, d]));
+  const shapeByCode = new Map(NIGERIA_STATES.map((s) => [s.code, s]));
+  const nameOf = (code: string) => byCode.get(code)?.name ?? shapeByCode.get(code)?.name ?? code;
   const max = Math.max(0, ...data.map((d) => d.members));
   const totalMembers = data.reduce((n, d) => n + d.members, 0);
   const totalLeaders = data.reduce((n, d) => n + d.leaders, 0);
@@ -146,20 +153,20 @@ function MapBoard({
   const [tip, setTip] = useState<{ x: number; y: number; name: string; members: number; leaders: number } | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
 
-  const current = selected ? byName.get(selected) : undefined;
+  const current = selected ? byCode.get(selected) : undefined;
 
-  const showTip = (name: string, e: React.MouseEvent) => {
+  const showTip = (code: string, e: React.MouseEvent) => {
     const rect = wrapRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const d = byName.get(name);
+    const d = byCode.get(code);
     setTip({
       x: e.clientX - rect.left,
       y: e.clientY - rect.top,
-      name,
+      name: nameOf(code),
       members: d?.members ?? 0,
       leaders: d?.leaders ?? 0,
     });
-    setHovered(name);
+    setHovered(code);
   };
   const clearTip = () => {
     setTip(null);
@@ -174,9 +181,9 @@ function MapBoard({
   // border) is clipped to that state's own shape, so a stroke centred on a
   // shared edge can never paint half of itself onto the neighbour. Only the
   // handful of states that need one get a clip path: the shape data is heavy.
-  const activeNames = data.filter((d) => d.active).map((d) => d.name);
-  const clipNames = [...new Set([...activeNames, ...outlined])];
-  const clipId = (name: string) => `${uid}-${name.replace(/[^a-zA-Z]/g, "")}`;
+  const activeCodes = data.filter((d) => d.active).map((d) => d.code);
+  const clipCodes = [...new Set([...activeCodes, ...outlined])];
+  const clipId = (code: string) => `${uid}-${code}`;
 
   return (
     <div
@@ -210,28 +217,28 @@ function MapBoard({
             aria-label={`Map of Nigeria showing members and leaders by state. ${totalMembers} members and ${totalLeaders} leaders across ${activeStates} active states. Tap a state for its numbers.`}
           >
             {NIGERIA_STATES.map((s) => {
-              const datum = byName.get(s.name);
+              const datum = byCode.get(s.code);
               const count = datum?.members ?? 0;
               const leaderCount = datum?.leaders ?? 0;
-              const label = countsLabel(s.name, count, leaderCount);
-              const isSelected = selected === s.name;
+              const label = countsLabel(nameOf(s.code), count, leaderCount);
+              const isSelected = selected === s.code;
               return (
                 <path
-                  key={s.name}
+                  key={s.code}
                   d={s.d}
                   tabIndex={0}
                   role="button"
                   aria-label={label}
                   aria-pressed={isSelected}
-                  onClick={() => setSelected(isSelected ? null : s.name)}
-                  onMouseMove={(e) => showTip(s.name, e)}
+                  onClick={() => setSelected(isSelected ? null : s.code)}
+                  onMouseMove={(e) => showTip(s.code, e)}
                   onMouseLeave={clearTip}
-                  onFocus={() => setHovered(s.name)}
-                  onBlur={() => setHovered((h) => (h === s.name ? null : h))}
+                  onFocus={() => setHovered(s.code)}
+                  onBlur={() => setHovered((h) => (h === s.code ? null : h))}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      setSelected(isSelected ? null : s.name);
+                      setSelected(isSelected ? null : s.code);
                     }
                   }}
                   style={{ fill: fillFor(count, max), stroke: STATE_BORDER, strokeWidth: 0.75, cursor: "pointer" }}
@@ -243,11 +250,11 @@ function MapBoard({
             })}
 
             <defs>
-              {clipNames.map((name) => {
-                const s = NIGERIA_STATES.find((x) => x.name === name);
+              {clipCodes.map((code) => {
+                const s = shapeByCode.get(code);
                 if (!s) return null;
                 return (
-                  <clipPath key={`clip-${name}`} id={clipId(name)}>
+                  <clipPath key={`clip-${code}`} id={clipId(code)}>
                     <path d={s.d} />
                   </clipPath>
                 );
@@ -260,12 +267,12 @@ function MapBoard({
                 (Ogun and Oyo) each keep their own ring, so the map agrees with
                 the "N of 37" count instead of merging into one silhouette. */}
             {NIGERIA_STATES.map((s) => {
-              if (!byName.get(s.name)?.active) return null;
+              if (!byCode.get(s.code)?.active) return null;
               return (
                 <path
-                  key={`active-${s.name}`}
+                  key={`active-${s.code}`}
                   d={s.d}
-                  clipPath={`url(#${clipId(s.name)})`}
+                  clipPath={`url(#${clipId(s.code)})`}
                   style={{
                     fill: ACTIVE_WASH,
                     stroke: ACTIVE_BORDER,
@@ -280,11 +287,11 @@ function MapBoard({
                 so leader-only states (which have no member-count fill) still read
                 as active. Non-interactive; the state path underneath takes taps. */}
             {NIGERIA_STATES.map((s) => {
-              const d = byName.get(s.name);
+              const d = byCode.get(s.code);
               if (!d || (d.members <= 0 && d.leaders <= 0)) return null;
               return (
                 <circle
-                  key={`dot-${s.name}`}
+                  key={`dot-${s.code}`}
                   cx={s.cx}
                   cy={s.cy}
                   r={5}
@@ -293,21 +300,21 @@ function MapBoard({
               );
             })}
 
-            {outlined.map((name) => {
-              const s = NIGERIA_STATES.find((x) => x.name === name);
+            {outlined.map((code) => {
+              const s = shapeByCode.get(code);
               if (!s) return null;
               return (
                 <path
-                  key={`outline-${name}`}
+                  key={`outline-${code}`}
                   d={s.d}
-                  clipPath={`url(#${clipId(name)})`}
+                  clipPath={`url(#${clipId(code)})`}
                   style={{
                     fill: "none",
                     stroke: GOLD,
                     // Clipped like the status border, so hovering a state never
                     // lights up the edge of the one beside it. Doubled to keep
                     // the visible (inner) half at the weight it was before.
-                    strokeWidth: name === selected ? 6 : 4,
+                    strokeWidth: code === selected ? 6 : 4,
                     pointerEvents: "none",
                   }}
                 />
