@@ -142,6 +142,9 @@ not proof of ownership, since a login's geography mirrors its member row. Tested
 
 ### F5. `overview.md` describes a different app (doc drift)
 
+**Fixed 2026-12-18:** `overview.md` rewritten from the code, and ADR-0020 fixes when the service
+role may be used, enforced by a lint allowlist in `eslint.config.mjs`.
+
 - It lists route groups `(public)`, `(member)`, `(admin)` and modules `lib/auth` and `lib/card`.
   None exist: routes live under `app/app/*` (one tree, 77 route folders).
 - It states that Server Actions "call Supabase with the user's session (RLS applies)". F1 shows

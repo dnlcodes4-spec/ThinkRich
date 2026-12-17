@@ -163,6 +163,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   cannot be moved out of the role until those members are reassigned. Enforced by a trigger.
 
 ### Changed
+- **The architecture overview describes the app as it is, and the service role has written
+  rules.** `docs/architecture/overview.md` is rewritten from the code. ADR-0020 lists the only
+  reasons to use the service role, and a lint rule allows importing it only in the files that
+  have one. Review F5.
 - **One role hierarchy table.** Which roles count as coordinators or national tier, and the
   order the role picker lists them in, are now derived from the rank table the database test
   already checks, instead of being listed by hand in three places. No visible change. Review
