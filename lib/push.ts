@@ -9,7 +9,16 @@ import { serverEnv } from "@/lib/env.server";
 let configured = false;
 function ensureConfigured(): boolean {
   if (configured) return true;
-  const { NEXT_PUBLIC_VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_KEY: priv } = serverEnv();
+  let pub: string | undefined;
+  let priv: string | undefined;
+  try {
+    ({ NEXT_PUBLIC_VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_KEY: priv } = serverEnv());
+  } catch (e) {
+    // Push is optional: a malformed key must not take in-app notifications down
+    // with it. The message names the variable, never its value.
+    console.error("Web Push disabled:", e instanceof Error ? e.message : e);
+    return false;
+  }
   if (!pub || !priv) return false;
   webpush.setVapidDetails("mailto:hello@thinkrich.community", pub, priv);
   configured = true;
