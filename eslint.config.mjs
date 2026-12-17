@@ -11,7 +11,7 @@ const eslintConfig = defineConfig([
   // is how that bug came back last time, so it is a lint error outside lib/auth.
   {
     files: ["**/*.ts", "**/*.tsx"],
-    ignores: ["lib/auth/**", "**/*.test.ts", "**/*.test.tsx", "e2e/**"],
+    ignores: ["lib/auth/**", "lib/env.server.ts", "**/*.test.ts", "**/*.test.tsx", "e2e/**"],
     rules: {
       "no-restricted-syntax": [
         "error",
@@ -19,6 +19,27 @@ const eslintConfig = defineConfig([
           selector: "CallExpression[callee.property.name='getUser'][callee.object.property.name='auth']",
           message:
             "Get the caller from lib/auth/caller.ts (requireCaller / callerForAction / getCaller), not auth.getUser().",
+        },
+        {
+          selector:
+            "MemberExpression[object.object.name='process'][object.property.name='env'][property.name=/^(SUPABASE_SERVICE_ROLE_KEY|VAPID_PRIVATE_KEY)$/]",
+          message: "Read server secrets through serverEnv() in lib/env.server.ts (review F7 item 16).",
+        },
+      ],
+    },
+  },
+  // lib/auth is exempt from the getUser rule above, but not from the secrets
+  // rule. (A later block replaces a rule's options, so it is restated here.)
+  {
+    files: ["lib/auth/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "MemberExpression[object.object.name='process'][object.property.name='env'][property.name=/^(SUPABASE_SERVICE_ROLE_KEY|VAPID_PRIVATE_KEY)$/]",
+          message: "Read server secrets through serverEnv() in lib/env.server.ts (review F7 item 16).",
         },
       ],
     },

@@ -185,6 +185,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Server secrets are validated in one place.** The service-role key and the VAPID keys are
+  read only through `lib/env.server.ts` (a lint rule enforces it). Unset still means "not
+  configured" as before; a value that is set but malformed now fails with a message naming the
+  variable, never its value. Review F7 item 16.
 - **A member's login link can no longer be rewritten, and deleting a membership only removes a
   login that belongs in the deleter's scope.** Staff could change `members.user_id` on any member
   in their scope, so they could point a long-paused member at someone else's login and then

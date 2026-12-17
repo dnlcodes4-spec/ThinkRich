@@ -130,7 +130,7 @@ describe("partnerOnboardSchema", () => {
 describe("onboardPartner", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test-service-key");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test.service.key");
     callerForAction.mockResolvedValue(asCaller("super_admin"));
     // The happy path by default; each test breaks exactly one link.
     stateLookup.mockReturnValue({ id: "state-1" });

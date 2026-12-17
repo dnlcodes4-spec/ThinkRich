@@ -1,6 +1,7 @@
 import "server-only";
 import webpush from "web-push";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { serverEnv } from "@/lib/env.server";
 
 // Web Push delivery (T-010). Sends a minimal payload (title + link, no PII) to a
 // user's stored subscriptions; the service worker (public/sw.js) shows it. Expired
@@ -8,8 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 let configured = false;
 function ensureConfigured(): boolean {
   if (configured) return true;
-  const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  const priv = process.env.VAPID_PRIVATE_KEY;
+  const { NEXT_PUBLIC_VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_KEY: priv } = serverEnv();
   if (!pub || !priv) return false;
   webpush.setVapidDetails("mailto:hello@thinkrich.community", pub, priv);
   configured = true;
