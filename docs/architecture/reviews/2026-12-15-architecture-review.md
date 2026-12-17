@@ -320,7 +320,9 @@ predicate the same, and prove it with the existing SQL RLS tests before and afte
 10 to 100 times faster on every scoped read.
 
 **Cause 2: aggregates are computed by pulling whole tables into the app.** **Home page fixed 2026-12-16
-by migration 0059**; the stats page (`stats/page.tsx:113`) still pulls rows. `movementTotal`
+by migration 0059; stats page fixed 2026-12-17 by 0068** (`stats_overview()`, one call, under
+the caller's RLS). The stats page was also a latent miscount: PostgREST returns at most 1000
+rows, so past 1000 visible member records it would have under-counted silently. `movementTotal`
 fetches every staff id and every onboarded member's `user_id` to de-duplicate them in JavaScript,
 on every home page load. Its own comment says it "would move to an aggregate RPC". The home
 page runs 21 queries. `app/app/stats/page.tsx:113` also pulls member and staff rows to aggregate

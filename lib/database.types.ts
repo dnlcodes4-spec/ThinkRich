@@ -1301,6 +1301,7 @@ export type Database = {
           member_user_id: string | null
         }[]
       }
+      stats_overview: { Args: { p_level?: string }; Returns: Json }
       submit_change_request: {
         Args: { p_field: string; p_new_value: string; p_reason?: string }
         Returns: string

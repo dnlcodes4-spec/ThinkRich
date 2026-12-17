@@ -189,6 +189,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Statistics are counted in the database.** The statistics page fetched every member and
+  staff row it could see and counted them in the app server; it now asks the database for
+  the figures in one call (migration 0068). Same figures, same scope per role, and no longer
+  capped: past 1000 records the old page would have quietly under-counted. Review F8.
 - **One rule for a person's name, held by the database too.** The six forms that take a full
   name now share one rule (2 to 120 characters; it had no maximum), and the database checks the
   same bounds on members, profiles and candidacies. A name correction outside them is refused when
