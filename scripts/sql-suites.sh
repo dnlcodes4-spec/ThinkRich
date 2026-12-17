@@ -8,6 +8,8 @@
 # name (with or without its NNNN_ prefix) is in supabase_migrations.schema_migrations;
 # every file numbered above it is pending.
 #
+# Usage: scripts/sql-suites.sh [suite_name ...]   (no names = every suite)
+#
 # Env: PGPASSWORD (CI: the SUPABASE_DB_PASSWORD secret; locally read from
 # DB_PASSWORD in .env.local). PGHOST / PGUSER / PGPORT have defaults below.
 set -uo pipefail
@@ -71,9 +73,20 @@ guard() {
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 failed=0
+suites=()
+if [ $# -gt 0 ]; then
+  for n in "$@"; do
+    f="supabase/tests/${n%.sql}.sql"
+    [ -f "$f" ] || { echo "No suite $f" >&2; exit 2; }
+    suites+=("$f")
+  done
+else
+  suites=(supabase/tests/*.sql)
+fi
+
 blocked=0
 for m in "${pending[@]+"${pending[@]}"}"; do guard "$m" || blocked=1; done
-for t in supabase/tests/*.sql; do
+for t in "${suites[@]}"; do
   # The suite's own opening begin/closing rollback are stripped below; check the rest.
   grep -vE '^(begin|rollback);[[:space:]]*$' "$t" > "$work/check.sql"
   guard "$work/check.sql" | sed "s#$work/check.sql#$t#" && continue
@@ -84,7 +97,7 @@ if [ "$blocked" -ne 0 ]; then
   exit 1
 fi
 
-for t in supabase/tests/*.sql; do
+for t in "${suites[@]}"; do
   name="$(basename "$t" .sql)"
   {
     echo "begin;"

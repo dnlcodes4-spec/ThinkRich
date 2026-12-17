@@ -21,8 +21,13 @@ const SOURCE =
 const WIDTH = 800;
 const HEIGHT = 680;
 
-// geoBoundaries names this one differently from our states table.
-const NAME_ALIASES = { "Abuja Federal Capital Territory": "Federal Capital Territory" };
+// Shapes join to the database on `states.code`, the ISO 3166-2 suffix (NG-AB -> AB),
+// never on the name: geoBoundaries spells some names differently from our table.
+const ISO_PREFIX = "NG-";
+// Where our codes depart from ISO. They are baked into membership numbers
+// (TWM-<STATE>-...), so they cannot change; the map follows them instead.
+// lib/geo/nigeria-states.test.ts checks the result against the seeded codes.
+const CODE_OVERRIDES = { KE: "KB" };
 
 const res = await fetch(SOURCE);
 if (!res.ok) throw new Error(`Could not fetch boundaries: ${res.status}`);
@@ -40,16 +45,22 @@ const path = geoPath(projection).digits(1);
 
 const states = geo.features
   .map((f) => {
-    const raw = f.properties.shapeName;
-    const name = NAME_ALIASES[raw] ?? raw;
+    const name = f.properties.shapeName;
+    const iso = f.properties.shapeISO;
+    if (typeof iso !== "string" || !iso.startsWith(ISO_PREFIX)) {
+      throw new Error(`No ISO 3166-2 code for ${name}`);
+    }
+    const isoCode = iso.slice(ISO_PREFIX.length);
+    const code = CODE_OVERRIDES[isoCode] ?? isoCode;
     const d = path(f);
-    if (!d) throw new Error(`No path generated for ${raw}`);
+    if (!d) throw new Error(`No path generated for ${name}`);
     const [cx, cy] = path.centroid(f);
-    return { name, d, cx: Math.round(cx), cy: Math.round(cy) };
+    return { code, name, d, cx: Math.round(cx), cy: Math.round(cy) };
   })
   .sort((a, b) => a.name.localeCompare(b.name));
 
 if (states.length !== 37) throw new Error(`Expected 37 states, got ${states.length}`);
+if (new Set(states.map((s) => s.code)).size !== states.length) throw new Error("Duplicate state codes");
 
 const out = `// GENERATED FILE. Do not edit by hand.
 // Regenerate: node scripts/build-nigeria-map.mjs
@@ -64,7 +75,9 @@ export const MAP_WIDTH = ${WIDTH};
 export const MAP_HEIGHT = ${HEIGHT};
 
 export type StateShape = {
-  /** Matches \`states.name\` in the database. */
+  /** Matches \`states.code\` in the database (ISO 3166-2 suffix). The join key. */
+  code: string;
+  /** geoBoundaries' name, for reference only; the app shows \`states.name\`. */
   name: string;
   /** SVG path data. */
   d: string;

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { fullNameField } from "@/lib/full-name";
 import { zodFail } from "@/lib/action-state";
 import { emailField } from "@/lib/email";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -28,7 +29,7 @@ export type BootstrapState = {
 };
 
 const schema = z.object({
-  full_name: z.string().trim().min(2, "Enter the person's full name."),
+  full_name: fullNameField("Enter the person's full name."),
   email: emailField(),
   // CR-0009: every active non-member profile must carry a VIN (profiles_vin_required).
   // The bootstrap creates a national admin, so it needs one too.

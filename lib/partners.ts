@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Constants, type Database } from "@/lib/database.types";
+import { fullNameField } from "@/lib/full-name";
 import { emailField } from "@/lib/email";
 import { normalizePhone, PHONE_INVALID } from "@/lib/phone";
 
@@ -33,7 +34,7 @@ export const partnerCodeSchema = z
 // The partner admin's own details. Shared by onboarding (the first admin) and
 // "add another admin" on the partner page.
 export const partnerAdminSchema = z.object({
-  adminFullName: z.string().trim().min(2, "Enter the admin's full name."),
+  adminFullName: fullNameField("Enter the admin's full name."),
   adminEmail: emailField(),
   adminVin: z.string().trim().min(1, "Enter the admin's voter's card number (VIN)."),
   adminPhone: z.string().trim().min(1, "Enter the admin's phone number."),

@@ -243,7 +243,7 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
     (`lib/partners.ts:28` and `0045:36`) and partner name length (`lib/partners.ts:39,51` and
     `0045:33`). Fix: one test file that runs the same valid and invalid cases against the Zod
     schemas and the SQL constraints. Validate the phone constraints.
-11. **Full name rule repeated six times** (`min(2)`, no maximum, no SQL check):
+11. **Full name rule repeated six times** **Fixed 2026-12-17:** `lib/full-name.ts` (`fullNameField`, 2 to 120 characters) used by all six forms; migration 0066 adds the same bounds as checks on members, profiles and candidacies, pinned by `lib/sql-parity.test.ts`. (`min(2)`, no maximum, no SQL check):
     `register-form.ts:14`, `membership-form.ts:16`, `new-account/actions.ts:26`,
     `candidates/actions.ts:24`, `dev/national-admins/actions.ts:31`, `partners.ts:32`. Fix: one
     `fullName` schema in `lib/`, plus a SQL length check.
@@ -259,8 +259,12 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
     wording (`lib/offices.ts:29` "Senatorial district" and `admin/candidates/areas/page.tsx:26`
     "Senate"). Fix: `Record<Enum, string>` label maps, so a new enum value fails the typecheck.
 15. **Map joined to the database by state name** (`components/map/nigeria-map.tsx:138`, plus an
-    alias in `scripts/build-nigeria-map.mjs:25`). Fix: join on state `code`.
-16. **Secrets protected by comments only.** **Partly fixed 2026-12-16:** `server-only` now guards the five modules; the server env schema is still open. No file imports `server-only`, so
+    alias in `scripts/build-nigeria-map.mjs:25`). Fix: join on state `code`. **Fixed 2026-12-17:**
+    the build script takes each shape's code from geoBoundaries' ISO 3166-2 code and the map
+    joins on it; labels show `states.name`. Doing so found that our Kebbi code (KB) is not ISO's
+    (KE). It is baked into membership numbers, so the script keeps one explicit override, and
+    `lib/geo/nigeria-states.test.ts` fails if the shapes' codes ever differ from the seeded ones.
+16. **Secrets protected by comments only.** **Fixed 2026-12-17:** `server-only` guards the five modules (2026-12-16), and `lib/env.server.ts` validates `SUPABASE_SERVICE_ROLE_KEY` and the VAPID pair; a lint rule bans reading them anywhere else. No file imports `server-only`, so
     `lib/supabase/admin.ts`, `lib/push.ts`, `lib/notify.ts`, `lib/activity.ts` and
     `lib/states.ts` would build if a client component imported them. `lib/env.ts` validates only
     the public variables, and `SUPABASE_SERVICE_ROLE_KEY` and `VAPID_PRIVATE_KEY` are read

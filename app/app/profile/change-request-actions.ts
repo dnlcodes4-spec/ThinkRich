@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notify } from "@/lib/notify";
 import { isChangeField, fieldLabel } from "@/app/app/members/change-request-fields";
 import { emailField } from "@/lib/email";
+import { FULL_NAME_MAX, FULL_NAME_MIN, FULL_NAME_TOO_LONG } from "@/lib/full-name";
 
 // A member requests a correction to one of their details. It is stored pending;
 // a state-level admin reviews it (see detail-actions.ts). The insert is the
@@ -67,7 +68,9 @@ export async function submitChangeRequest(_prev: ChangeReqState, formData: FormD
       return { status: "error", message: "You already have a pending request for that field." };
     }
     if (error.code === "22001") {
-      return { status: "error", message: "That is too long. Keep it under 200 characters, and the reason under 500." };
+      return field === "full_name"
+        ? { status: "error", message: `A name must be ${FULL_NAME_MIN} to ${FULL_NAME_MAX} characters.`, fieldErrors: { new_value: FULL_NAME_TOO_LONG } }
+        : { status: "error", message: "That is too long. Keep it under 200 characters, and the reason under 500." };
     }
     if (error.code === "22007" || error.code === "22008") {
       return { status: "error", message: "Enter a valid date.", fieldErrors: { new_value: "Invalid date." } };

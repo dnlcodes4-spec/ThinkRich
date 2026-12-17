@@ -411,7 +411,7 @@ async function CoordinatorHome({
     // National/super admins have no state, so they count in the total (the
     // panel) but sit on no state.
     const [statesRes, byStateRes] = await Promise.all([
-      supabase.from("states").select("id, name, is_active"),
+      supabase.from("states").select("id, code, name, is_active"),
       supabase.rpc("movement_by_state"),
     ]);
     if (byStateRes.error) console.error(`[home] movement_by_state failed: ${byStateRes.error.code}`);
@@ -419,6 +419,7 @@ async function CoordinatorHome({
     const rows: ByState[] = byStateRes.data ?? [];
     const byState = new Map(rows.map((r) => [r.state_id, r] as const));
     mapData = (statesRes.data ?? []).map((s) => ({
+      code: s.code,
       name: s.name,
       members: Number(byState.get(s.id)?.people ?? 0),
       leaders: Number(byState.get(s.id)?.leaders ?? 0),
