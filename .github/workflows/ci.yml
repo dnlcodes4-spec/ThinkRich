@@ -21,6 +21,30 @@ jobs:
       - run: npm run test
       - run: npm run build
 
+  sql:
+    name: SQL suites (production, rolled back)
+    runs-on: ubuntu-latest
+    # One run at a time: each suite holds a transaction on the production
+    # database while it runs, and nothing it writes is kept.
+    concurrency:
+      group: sql-suites
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the secret is set
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          if [ -z "$PGPASSWORD" ]; then
+            echo "::error::Add the SUPABASE_DB_PASSWORD repository secret to run the SQL suites."
+            exit 1
+          fi
+      - run: sudo apt-get install -y --no-install-recommends postgresql-client
+      - name: Run every suite in a rolled-back transaction
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: ./scripts/sql-suites.sh
+
   e2e:
     name: E2E (Playwright)
     runs-on: ubuntu-latest

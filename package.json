@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:sql": "./scripts/sql-suites.sh"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",
