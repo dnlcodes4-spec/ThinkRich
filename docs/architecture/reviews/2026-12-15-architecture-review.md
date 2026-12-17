@@ -259,7 +259,11 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
     wording (`lib/offices.ts:29` "Senatorial district" and `admin/candidates/areas/page.tsx:26`
     "Senate"). Fix: `Record<Enum, string>` label maps, so a new enum value fails the typecheck.
 15. **Map joined to the database by state name** (`components/map/nigeria-map.tsx:138`, plus an
-    alias in `scripts/build-nigeria-map.mjs:25`). Fix: join on state `code`.
+    alias in `scripts/build-nigeria-map.mjs:25`). Fix: join on state `code`. **Fixed 2026-12-17:**
+    the build script takes each shape's code from geoBoundaries' ISO 3166-2 code and the map
+    joins on it; labels show `states.name`. Doing so found that our Kebbi code (KB) is not ISO's
+    (KE). It is baked into membership numbers, so the script keeps one explicit override, and
+    `lib/geo/nigeria-states.test.ts` fails if the shapes' codes ever differ from the seeded ones.
 16. **Secrets protected by comments only.** **Fixed 2026-12-17:** `server-only` guards the five modules (2026-12-16), and `lib/env.server.ts` validates `SUPABASE_SERVICE_ROLE_KEY` and the VAPID pair; a lint rule bans reading them anywhere else. No file imports `server-only`, so
     `lib/supabase/admin.ts`, `lib/push.ts`, `lib/notify.ts`, `lib/activity.ts` and
     `lib/states.ts` would build if a client component imported them. `lib/env.ts` validates only
