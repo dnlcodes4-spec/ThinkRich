@@ -196,6 +196,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **A removed member's photo and login are always cleaned up.** Removing them happens after the
+  database erasure; if that failed it was only logged. The database now records both in the
+  same transaction as the erasure, and the app retries until they are gone: right after each
+  removal and once a day (`/api/cron/erasures`, which needs `CRON_SECRET` set). Migration 0070.
 - **Area checks are answered by the database.** Registering a member, adding a ward or polling
   unit, and giving app access each checked "is this inside your area" with their own copy of the
   rule, and none knew the partner rules. They now ask the database, which answers with the same

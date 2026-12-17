@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { callerForAction } from "@/lib/auth/caller";
+import { drainErasures } from "@/lib/erasure";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notify } from "@/lib/notify";
 import { logActivityAs } from "@/lib/activity";
@@ -142,19 +143,11 @@ export async function deleteMember(formData: FormData): Promise<void> {
     return;
   }
 
-  // Outside Postgres, so after the commit. A failure here leaves an orphaned
-  // file or Auth user with no profile, never a half-deleted member. Nothing
-  // retries it yet (review F1/F2 follow-up), so the log carries what an
-  // operator needs to finish the erasure by hand.
-  const admin = createAdminClient();
-  if (removed.passport_photo_url) {
-    const { error: photoErr } = await admin.storage.from("member-photos").remove([removed.passport_photo_url]);
-    if (photoErr) console.error("delete_member: photo not removed", { member: id.data, path: removed.passport_photo_url, error: photoErr.message });
-  }
-  if (removed.delete_auth_user) {
-    const { error: authErr } = await admin.auth.admin.deleteUser(removed.delete_auth_user);
-    if (authErr) console.error("delete_member: auth user not removed", { member: id.data, user: removed.delete_auth_user, code: authErr.code, error: authErr.message });
-  }
+  // The photo and the login live outside Postgres, so they go after the
+  // commit. delete_member() queued both in its transaction (0070); draining now
+  // removes them straight away, and anything that fails is retried by the next
+  // drain (another deletion, or the daily cron), never forgotten.
+  await drainErasures(createAdminClient());
 
   await logActivityAs(c.userId, {
     action: "member.removed",

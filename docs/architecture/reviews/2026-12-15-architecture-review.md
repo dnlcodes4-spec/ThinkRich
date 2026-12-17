@@ -77,7 +77,7 @@ retention window moved into SQL. Only the Storage photo and the Auth user are re
 after the commit. Found on the way: deleting the member record of a staffer tried to delete their staff login too
 (blocked part-way for a self-registered staffer); now a staff login is only unlinked. Still open:
 if removing the Storage photo or the Auth user fails after the commit, nothing retries it; it is
-logged with the path or user id for a manual finish. A "pending erasure" queue would close it. A security review of 0063 then found that staff
+logged with the path or user id for a manual finish. A "pending erasure" queue would close it. **Closed 2026-12-18 (0070):** `delete_member` queues the photo and login in its own transaction; `lib/erasure.ts` drains the queue after each deletion and daily from `/api/cron/erasures`, with growing waits and a logged give-up after 8 attempts. A security review of 0063 then found that staff
 could rewrite `members.user_id` through `members_update` and so aim a deletion at someone else's
 login. 0064 makes the link immutable for API roles and has `delete_member` remove a login only
 when it is a member-role profile visible to the caller. A second review found the link could
