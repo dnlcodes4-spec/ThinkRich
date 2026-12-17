@@ -80,7 +80,10 @@ if removing the Storage photo or the Auth user fails after the commit, nothing r
 logged with the path or user id for a manual finish. A "pending erasure" queue would close it. A security review of 0063 then found that staff
 could rewrite `members.user_id` through `members_update` and so aim a deletion at someone else's
 login. 0064 makes the link immutable for API roles and has `delete_member` remove a login only
-when it is a member-role profile visible to the caller. Tested in `supabase/tests/opt_out_lifecycle_test.sql`.
+when it is a member-role profile visible to the caller. A second review found the link could
+still be set on INSERT; 0065 closes that. The guarantee is now that only the service role and
+SECURITY DEFINER functions write `members.user_id`; the profile_visible check is a second layer,
+not proof of ownership, since a login's geography mirrors its member row. Tested in `supabase/tests/opt_out_lifecycle_test.sql`.
 
 ### F3. No caller layer: identity and role are re-derived everywhere (significant)
 

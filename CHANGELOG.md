@@ -187,6 +187,8 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   service role (giving a member app access) or the database's own functions. `delete_member`
   removes a login only when it is a member-role profile the caller can see; anything else is just
   unlinked. Found by a security review of 0063; the older code had the same hole. Migration 0064.
+  A second review found the same link could still be set when inserting a member; 0065 closes
+  that too, so only the service role and the database's own functions ever write it.
 - **Pausing, reactivating and deleting a membership each happen in one step.** These used to be
   chains of up to a dozen separate service-role writes, so a failure part-way could leave a
   frozen member with no open request, or a reactivated member whose request still read "frozen".

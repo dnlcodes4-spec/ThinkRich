@@ -69,7 +69,7 @@ insert into auth.users (id, instance_id, aud, role, email) values
   ('e0000000-0000-4000-8000-00000000b016','00000000-0000-0000-0000-000000000000','authenticated','authenticated','oo-unlinked@test.dev');
 insert into public.profiles (id, role, full_name, state_id, lga_id, ward_id, polling_unit_id, status) values
   ('e0000000-0000-4000-8000-00000000b012','member','OO_OTHER_LOGIN','e1000000-0000-4000-8000-00000000b002','e2000000-0000-4000-8000-00000000b002','e3000000-0000-4000-8000-00000000b002','e4000000-0000-4000-8000-00000000b002','active');
-insert into public.voter_ids (vin) values ('OOVINMX000000000001'),('OOVINMY000000000001');
+insert into public.voter_ids (vin) values ('OOVINMX000000000001'),('OOVINMY000000000001'),('OOVININS0000000001');
 insert into public.members
   (id, registered_by, user_id, state_id, lga_id, ward_id, polling_unit_id, full_name, date_of_birth, nin, vin_id, email, status) values
   ('ef000000-0000-4000-8000-00000000b014','e0000000-0000-4000-8000-00000000b003','e0000000-0000-4000-8000-00000000b012','e1000000-0000-4000-8000-00000000b001','e2000000-0000-4000-8000-00000000b001','e3000000-0000-4000-8000-00000000b001','e4000000-0000-4000-8000-00000000b001','OoMemberX','1990-01-01','OONINMX01','OOVINMX000000000001','oo-mx@test.dev','frozen'),
@@ -265,6 +265,16 @@ begin
      where id = 'ef000000-0000-4000-8000-00000000b011';
   exception when insufficient_privilege then ok := true; end;
   if not ok then raise exception '16: staff rewrote members.user_id'; end if;
+
+  -- 16b. Nor set one when inserting a member (0065).
+  ok := false;
+  begin
+    insert into public.members (registered_by, user_id, state_id, lga_id, ward_id, polling_unit_id, full_name, date_of_birth, nin, email, vin_id)
+    values ('e0000000-0000-4000-8000-00000000b001','e0000000-0000-4000-8000-00000000b016',
+      'e1000000-0000-4000-8000-00000000b001','e2000000-0000-4000-8000-00000000b001','e3000000-0000-4000-8000-00000000b001','e4000000-0000-4000-8000-00000000b001',
+      'OoInsertedLink','1990-01-01','OONININS01','oo-ins@test.dev','OOVININS0000000001');
+  exception when insufficient_privilege then ok := true; end;
+  if not ok then raise exception '16b: staff set members.user_id on insert'; end if;
 
   -- 17. A linked login outside the caller's scope is unlinked, not deleted.
   select d.delete_auth_user into uid from public.delete_member('ef000000-0000-4000-8000-00000000b014') d;
