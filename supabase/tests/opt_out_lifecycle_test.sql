@@ -60,6 +60,30 @@ insert into public.members
   ('ef000000-0000-4000-8000-00000000b011','e0000000-0000-4000-8000-00000000b003','e0000000-0000-4000-8000-00000000b011','e1000000-0000-4000-8000-00000000b001','e2000000-0000-4000-8000-00000000b001','e3000000-0000-4000-8000-00000000b001','e4000000-0000-4000-8000-00000000b001', null,'OoMemberTwo','1990-01-01','OONINTWO001','OOVINMTWO0000000001','oo-m2@test.dev',null,'active'),
   ('ef000000-0000-4000-8000-00000000b012','e0000000-0000-4000-8000-00000000b004','e0000000-0000-4000-8000-00000000b003','e1000000-0000-4000-8000-00000000b001','e2000000-0000-4000-8000-00000000b001','e3000000-0000-4000-8000-00000000b001','e4000000-0000-4000-8000-00000000b001', null,'OoMemberStaff','1990-01-01','OONINSTAFF01','OOVINSTAFF000000001','oo-ms@test.dev',null,'frozen'),
   ('ef000000-0000-4000-8000-00000000b013','e0000000-0000-4000-8000-00000000b004', null,'e1000000-0000-4000-8000-00000000b001','e2000000-0000-4000-8000-00000000b001','e3000000-0000-4000-8000-00000000b001','e4000000-0000-4000-8000-00000000b001','ea000000-0000-4000-8000-00000000b001','OoMemberPartner','1990-01-01','OONINPART01','OOVINMPART000000001','oo-mp@test.dev',null,'frozen');
+-- 0064 fixtures, seeded as the table owner (the API can no longer do this):
+-- MX in S1 linked to a member login that lives in S2 (outside SA1's scope),
+-- MY in S1 linked to an Auth user with no profile.
+insert into auth.users (id, instance_id, aud, role, email) values
+  ('e0000000-0000-4000-8000-00000000b012','00000000-0000-0000-0000-000000000000','authenticated','authenticated','oo-other@test.dev'),
+  ('e0000000-0000-4000-8000-00000000b013','00000000-0000-0000-0000-000000000000','authenticated','authenticated','oo-noprofile@test.dev'),
+  ('e0000000-0000-4000-8000-00000000b016','00000000-0000-0000-0000-000000000000','authenticated','authenticated','oo-unlinked@test.dev');
+insert into public.profiles (id, role, full_name, state_id, lga_id, ward_id, polling_unit_id, status) values
+  ('e0000000-0000-4000-8000-00000000b012','member','OO_OTHER_LOGIN','e1000000-0000-4000-8000-00000000b002','e2000000-0000-4000-8000-00000000b002','e3000000-0000-4000-8000-00000000b002','e4000000-0000-4000-8000-00000000b002','active');
+insert into public.voter_ids (vin) values ('OOVINMX000000000001'),('OOVINMY000000000001');
+insert into public.members
+  (id, registered_by, user_id, state_id, lga_id, ward_id, polling_unit_id, full_name, date_of_birth, nin, vin_id, email, status) values
+  ('ef000000-0000-4000-8000-00000000b014','e0000000-0000-4000-8000-00000000b003','e0000000-0000-4000-8000-00000000b012','e1000000-0000-4000-8000-00000000b001','e2000000-0000-4000-8000-00000000b001','e3000000-0000-4000-8000-00000000b001','e4000000-0000-4000-8000-00000000b001','OoMemberX','1990-01-01','OONINMX01','OOVINMX000000000001','oo-mx@test.dev','frozen'),
+  ('ef000000-0000-4000-8000-00000000b015','e0000000-0000-4000-8000-00000000b003','e0000000-0000-4000-8000-00000000b013','e1000000-0000-4000-8000-00000000b001','e2000000-0000-4000-8000-00000000b001','e3000000-0000-4000-8000-00000000b001','e4000000-0000-4000-8000-00000000b001','OoMemberY','1990-01-01','OONINMY01','OOVINMY000000000001','oo-my@test.dev','frozen');
+-- members_sync_profile_scope just copied MX's geography onto that login;
+-- put it back in S2 so it really is outside SA1's scope.
+update public.profiles
+   set state_id = 'e1000000-0000-4000-8000-00000000b002', lga_id = 'e2000000-0000-4000-8000-00000000b002',
+       ward_id = 'e3000000-0000-4000-8000-00000000b002', polling_unit_id = 'e4000000-0000-4000-8000-00000000b002'
+ where id = 'e0000000-0000-4000-8000-00000000b012';
+insert into public.opt_out_requests (member_id, status, retention_until) values
+  ('ef000000-0000-4000-8000-00000000b014','frozen', now() - interval '1 day'),
+  ('ef000000-0000-4000-8000-00000000b015','frozen', now() - interval '1 day');
+
 -- Open requests for MS and MP, retention already elapsed.
 insert into public.opt_out_requests (member_id, status, retention_until) values
   ('ef000000-0000-4000-8000-00000000b012','frozen', now() - interval '1 day'),
@@ -231,6 +255,31 @@ begin
   begin perform private.lock_member_for_staff('ef000000-0000-4000-8000-00000000b011');
   exception when insufficient_privilege then ok := true; end;
   if not ok then raise exception '14: lock_member_for_staff callable'; end if;
+
+  -- ═════ 0064: the login link ═════
+  -- 16. Staff cannot rewrite a member's login link through the API.
+  perform pg_temp.as_user('e0000000-0000-4000-8000-00000000b001');
+  ok := false;
+  begin
+    update public.members set user_id = 'e0000000-0000-4000-8000-00000000b016'
+     where id = 'ef000000-0000-4000-8000-00000000b011';
+  exception when insufficient_privilege then ok := true; end;
+  if not ok then raise exception '16: staff rewrote members.user_id'; end if;
+
+  -- 17. A linked login outside the caller's scope is unlinked, not deleted.
+  select d.delete_auth_user into uid from public.delete_member('ef000000-0000-4000-8000-00000000b014') d;
+  reset role;
+  if uid is not null then raise exception '17: out-of-scope login handed back for deletion'; end if;
+  select count(*) into n from public.profiles where id = 'e0000000-0000-4000-8000-00000000b012';
+  if n <> 1 then raise exception '17: out-of-scope login profile deleted'; end if;
+  select count(*) into n from public.members where id = 'ef000000-0000-4000-8000-00000000b014' and status = 'deleted' and user_id is null;
+  if n <> 1 then raise exception '17: member not deleted and unlinked'; end if;
+
+  -- 18. A linked Auth user with no profile is unlinked, not handed back.
+  perform pg_temp.as_user('e0000000-0000-4000-8000-00000000b001');
+  select d.delete_auth_user into uid from public.delete_member('ef000000-0000-4000-8000-00000000b015') d;
+  reset role;
+  if uid is not null then raise exception '18: profile-less login handed back for deletion'; end if;
 
   -- 15. anon cannot call any of them.
   reset role;

@@ -180,6 +180,13 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **A member's login link can no longer be rewritten, and deleting a membership only removes a
+  login that belongs in the deleter's scope.** Staff could change `members.user_id` on any member
+  in their scope, so they could point a long-paused member at someone else's login and then
+  permanently delete that login with the membership. The link now changes only through the
+  service role (giving a member app access) or the database's own functions. `delete_member`
+  removes a login only when it is a member-role profile the caller can see; anything else is just
+  unlinked. Found by a security review of 0063; the older code had the same hole. Migration 0064.
 - **Pausing, reactivating and deleting a membership each happen in one step.** These used to be
   chains of up to a dozen separate service-role writes, so a failure part-way could leave a
   frozen member with no open request, or a reactivated member whose request still read "frozen".
