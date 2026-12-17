@@ -26,7 +26,7 @@ new bypass, though.
    role can call it.
 2. **Storage** operations the user's session cannot do (signed URLs, writing a member's photo).
 3. **System side effects** that are not the user's authority: activity log, notifications, push
-   subscriptions.
+   subscriptions, and finishing a deleted member's erasure (`lib/erasure.ts`).
 4. **Cross-partition reads** that a role may see only as a total (prefer a SECURITY DEFINER count
    function, as `movement_member_count()` does).
 5. **A write with no user** (the anonymous partnership form; the dev-only bootstrap, blocked in
