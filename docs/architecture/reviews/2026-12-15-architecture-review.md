@@ -238,8 +238,8 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
 9. **Activity action keys.** **Pinned 2026-12-16** by `lib/sql-parity.test.ts`. `lib/activity-meta.ts:9` says it is the single source, but the 0031
    trigger writes `'state.deactivated'` as a literal into free `text` (`0015:24`). Fix: a check
    constraint, or a test that every key used in SQL is listed in `activity-meta.ts`.
-10. **Validation copied between TypeScript and SQL.** **VIN, phone and partner code pinned 2026-12-16** by `lib/sql-parity.test.ts`; the phone constraints are still `NOT VALID`. VIN (`lib/vin.ts:18-24` and `0057:15`),
-    phone (`lib/phone.ts:16` and `0032:22,26`, both constraints still `NOT VALID`), partner code
+10. **Validation copied between TypeScript and SQL.** **VIN, phone and partner code pinned 2026-12-16** by `lib/sql-parity.test.ts`. **Phone constraints validated 2026-12-17** (0067), and `partnership_requests.phone` got the same check. VIN (`lib/vin.ts:18-24` and `0057:15`),
+    phone (`lib/phone.ts:16` and `0032:22,26`), partner code
     (`lib/partners.ts:28` and `0045:36`) and partner name length (`lib/partners.ts:39,51` and
     `0045:33`). Fix: one test file that runs the same valid and invalid cases against the Zod
     schemas and the SQL constraints. Validate the phone constraints.

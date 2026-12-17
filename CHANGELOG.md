@@ -192,6 +192,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Every stored phone number is proven to be in +234 form.** The format checks on profiles
+  and members only covered rows written after they were added; they now hold for every row.
+  Partnership requests had no check: one old request with a local number was rewritten to
+  +234 and the same check now applies. Migration 0067, review F7 item 10.
 - **One rule for a person's name, held by the database too.** The six forms that take a full
   name now share one rule (2 to 120 characters; it had no maximum), and the database checks the
   same bounds on members, profiles and candidacies. A name correction outside them is refused when
