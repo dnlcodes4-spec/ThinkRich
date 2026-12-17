@@ -77,7 +77,10 @@ retention window moved into SQL. Only the Storage photo and the Auth user are re
 after the commit. Found on the way: deleting the member record of a staffer tried to delete their staff login too
 (blocked part-way for a self-registered staffer); now a staff login is only unlinked. Still open:
 if removing the Storage photo or the Auth user fails after the commit, nothing retries it; it is
-logged with the path or user id for a manual finish. A "pending erasure" queue would close it. Tested in `supabase/tests/opt_out_lifecycle_test.sql`.
+logged with the path or user id for a manual finish. A "pending erasure" queue would close it. A security review of 0063 then found that staff
+could rewrite `members.user_id` through `members_update` and so aim a deletion at someone else's
+login. 0064 makes the link immutable for API roles and has `delete_member` remove a login only
+when it is a member-role profile visible to the caller. Tested in `supabase/tests/opt_out_lifecycle_test.sql`.
 
 ### F3. No caller layer: identity and role are re-derived everywhere (significant)
 
