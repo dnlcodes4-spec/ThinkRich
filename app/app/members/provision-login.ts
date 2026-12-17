@@ -4,10 +4,9 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { callerForAction } from "@/lib/auth/caller";
 import { createAdminClient, isAdminConfigured, ADMIN_NOT_CONFIGURED } from "@/lib/supabase/admin";
-import { generateTempPassword } from "@/lib/provisioning";
 import { logActivityAs } from "@/lib/activity";
 import { emailField } from "@/lib/email";
-import { FLAG_TEMPORARY } from "@/lib/must-change-password";
+import { createAccount, resetToTemporaryPassword } from "@/lib/accounts";
 import { isInactivePartnerError, PARTNER_SUSPENDED_MESSAGE } from "@/lib/partner-suspended";
 
 // Provision a member's own login. A member needs THREE things to sign in and be
@@ -44,42 +43,31 @@ export async function provisionMemberLogin(memberId: string): Promise<ProvisionR
   if (member.status === "deleted") return { ok: false, error: "This voter is not active." };
 
   const admin = createAdminClient();
-  const password = generateTempPassword();
-
-  const { data: created, error: createErr } = await admin.auth.admin.createUser({
+  const account = await createAccount(admin, {
     email: member.email,
-    password,
-    email_confirm: true,
-    app_metadata: FLAG_TEMPORARY,
+    profile: {
+      role: "member",
+      full_name: member.full_name,
+      // Mirror the member's partition onto their login profile (CR-0026 /
+      // ADR-0018). private.current_partner_id() reads this row, so without it a
+      // partner member fails the partition guard in member_in_scope for their own
+      // member row. Migration 0049 lets this profile carry partner_id with no
+      // state_id. A core member's partner_id is null, unchanged.
+      partner_id: member.partner_id ?? null,
+    },
   });
-  if (createErr || !created.user) {
-    const m = (createErr?.message ?? "").toLowerCase();
-    if (m.includes("already") || m.includes("registered") || m.includes("exists")) {
-      return { ok: false, error: "That email already has an account." };
-    }
-    return { ok: false, error: "Could not create the login. Please try again." };
-  }
-
-  const { error: profileErr } = await admin.from("profiles").insert({
-    id: created.user.id,
-    role: "member",
-    full_name: member.full_name,
-    // Mirror the member's partition onto their login profile (CR-0026 /
-    // ADR-0018). private.current_partner_id() reads this row, so without it a
-    // partner member fails the partition guard in member_in_scope for their own
-    // member row. Migration 0049 lets this profile carry partner_id with no
-    // state_id. A core member's partner_id is null, unchanged.
-    partner_id: member.partner_id ?? null,
-  });
-  if (profileErr) {
-    await admin.auth.admin.deleteUser(created.user.id); // no orphan auth user
+  if (!account.ok) {
+    if (account.reason === "email_taken") return { ok: false, error: "That email already has an account." };
+    if (account.reason === "auth_failed") return { ok: false, error: "Could not create the login. Please try again." };
     return {
       ok: false,
-      error: isInactivePartnerError(profileErr)
+      error: isInactivePartnerError(account.error)
         ? PARTNER_SUSPENDED_MESSAGE
         : "Could not create the login profile. Please try again.",
     };
   }
+  const created = { user: { id: account.userId } };
+  const password = account.tempPassword;
 
   const { error: linkErr } = await admin.from("members").update({ user_id: created.user.id }).eq("id", member.id);
   if (linkErr) {
@@ -136,12 +124,8 @@ export async function resetMemberLoginPassword(memberId: string): Promise<Provis
   if (member.status === "deleted") return { ok: false, error: "This voter is not active." };
 
   const admin = createAdminClient();
-  const password = generateTempPassword();
-  const { error } = await admin.auth.admin.updateUserById(member.user_id, {
-    password,
-    app_metadata: FLAG_TEMPORARY,
-  });
-  if (error) return { ok: false, error: "Could not reset the password. Please try again." };
+  const password = await resetToTemporaryPassword(admin, member.user_id);
+  if (!password) return { ok: false, error: "Could not reset the password. Please try again." };
 
   await logActivityAs(user.id, {
     action: "member.login_reset",

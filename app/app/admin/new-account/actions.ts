@@ -6,9 +6,8 @@ import { emailField } from "@/lib/email";
 import { createClient } from "@/lib/supabase/server";
 import { getCaller } from "@/lib/auth/caller";
 import { createAdminClient, isAdminConfigured, ADMIN_NOT_CONFIGURED } from "@/lib/supabase/admin";
-import { generateTempPassword } from "@/lib/provisioning";
+import { claimVin, createAccount as createLoginAndProfile } from "@/lib/accounts";
 import type { Database } from "@/lib/database.types";
-import { FLAG_TEMPORARY } from "@/lib/must-change-password";
 import { openStateFor } from "@/lib/states";
 import { allowedTargets, ROLE_LEVEL, type Role } from "./tiers";
 import { normalizeVin, VIN_INVALID } from "@/lib/vin";
@@ -204,55 +203,42 @@ export async function createAccount(
   }
 
   // Refuse early if this card already belongs to someone, so we do not create an
-  // auth user we are about to throw away. The unique index is still the actual
-  // guarantee; this is just a better error.
-  const [{ data: vinOnMember }, { data: vinOnProfile }] = await Promise.all([
-    admin.from("members").select("id").eq("vin_id", vin).maybeSingle(),
-    admin.from("profiles").select("id").eq("vin_id", vin).maybeSingle(),
-  ]);
-  if (vinOnMember || vinOnProfile) {
-    return {
-      status: "error",
-      message: "That voter's card number is already registered.",
-      fieldErrors: { vin: "Already registered." },
-    };
-  }
-  const { error: vinErr } = await admin.from("voter_ids").upsert({ vin }, { onConflict: "vin" });
-  if (vinErr) {
-    return { status: "error", message: VIN_INVALID, fieldErrors: { vin: VIN_INVALID } };
+  // auth user we are about to throw away (lib/accounts.ts, review F7 item 1).
+  const claimed = await claimVin(admin, vin);
+  if (!claimed.ok) {
+    return claimed.reason === "taken"
+      ? { status: "error", message: "That voter's card number is already registered.", fieldErrors: { vin: "Already registered." } }
+      : { status: "error", message: VIN_INVALID, fieldErrors: { vin: VIN_INVALID } };
   }
 
-  // Create the auth user, then the profile. Roll back the user if the profile fails.
-  const password = generateTempPassword();
-  const { data: created, error: createErr } = await admin.auth.admin.createUser({
+  // Create the auth user, then the profile; the user is rolled back if the profile fails.
+  const account = await createLoginAndProfile(admin, {
     email: d.email,
-    password,
-    email_confirm: true,
-    app_metadata: FLAG_TEMPORARY,
+    profile: {
+      role: target.role,
+      full_name: d.full_name,
+      vin_id: claimed.vin,
+      phone,
+      // Taken only from the caller's profile, never from the form. Core callers
+      // insert null exactly as before.
+      partner_id: partnerId,
+      ...scope,
+    },
   });
-  if (createErr || !created.user) {
-    const m = (createErr?.message ?? "").toLowerCase();
-    if (m.includes("already") || m.includes("registered") || m.includes("exists")) {
+  if (!account.ok) {
+    if (account.reason === "email_taken") {
       return { status: "error", message: "An account with that email already exists.", fieldErrors: { email: "Already in use." } };
     }
-    return { status: "error", message: "Could not create the account. Please try again." };
+    return {
+      status: "error",
+      message:
+        account.reason === "profile_failed"
+          ? "Could not save the account profile. Please try again."
+          : "Could not create the account. Please try again.",
+    };
   }
-
-  const { error: profileErr } = await admin.from("profiles").insert({
-    id: created.user.id,
-    role: target.role,
-    full_name: d.full_name,
-    vin_id: vin,
-    phone,
-    // Taken only from the caller's profile, never from the form. Core callers
-    // insert null exactly as before.
-    partner_id: partnerId,
-    ...scope,
-  });
-  if (profileErr) {
-    await admin.auth.admin.deleteUser(created.user.id); // don't leave an orphan auth user
-    return { status: "error", message: "Could not save the account profile. Please try again." };
-  }
+  const created = { user: { id: account.userId } };
+  const password = account.tempPassword;
 
   await logActivityAs(user.id, {
     action: "account.created",

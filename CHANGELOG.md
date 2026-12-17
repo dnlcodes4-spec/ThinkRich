@@ -185,6 +185,12 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **One way to create an account.** Give app access, new staff accounts, partner admin
+  onboarding and the dev national-admin bootstrap each had their own copy of "save the card,
+  create the login, insert the profile, roll back on failure", and the copies had drifted (F6 was
+  one). They now share `lib/accounts.ts`, which makes `partner_id` a required field. The dev
+  bootstrap now also marks its temporary password as one to change at first sign-in. Review F7
+  item 1.
 - **A member's login link can no longer be rewritten, and deleting a membership only removes a
   login that belongs in the deleter's scope.** Staff could change `members.user_id` on any member
   in their scope, so they could point a long-paused member at someone else's login and then

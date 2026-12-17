@@ -6,8 +6,7 @@ import { zodFail } from "@/lib/action-state";
 import { createClient } from "@/lib/supabase/server";
 import { callerForAction } from "@/lib/auth/caller";
 import { createAdminClient, isAdminConfigured, ADMIN_NOT_CONFIGURED } from "@/lib/supabase/admin";
-import { generateTempPassword } from "@/lib/provisioning";
-import { FLAG_TEMPORARY } from "@/lib/must-change-password";
+import { resetToTemporaryPassword } from "@/lib/accounts";
 import { logActivityAs } from "@/lib/activity";
 import { partnerAdminSchema, partnerEditSchema } from "@/lib/partners";
 import { provisionPartnerAdmin } from "@/lib/partner-provisioning";
@@ -233,12 +232,8 @@ export async function resetPartnerAdminPassword(
   }
 
   const admin = createAdminClient();
-  const password = generateTempPassword();
-  const { error } = await admin.auth.admin.updateUserById(target.id, {
-    password,
-    app_metadata: FLAG_TEMPORARY,
-  });
-  if (error) return { status: "error", message: "Could not reset the password. Please try again." };
+  const password = await resetToTemporaryPassword(admin, target.id);
+  if (!password) return { status: "error", message: "Could not reset the password. Please try again." };
 
   await logActivityAs(userId, {
     action: "partner.admin_login_reset",
