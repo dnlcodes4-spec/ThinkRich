@@ -190,6 +190,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   same bounds on members, profiles and candidacies. A name correction outside them is refused when
   filed. Existing names are 8 to 35 characters, so nothing changes for them. Review F7 item 11.
   Migration 0066.
+- **Server secrets are validated in one place.** The service-role key and the VAPID keys are
+  read only through `lib/env.server.ts` (a lint rule enforces it). Unset still means "not
+  configured" as before; a value that is set but malformed now fails with a message naming the
+  variable, never its value. Review F7 item 16.
 - **One way to create an account.** Give app access, new staff accounts, partner admin
   onboarding and the dev national-admin bootstrap each had their own copy of "save the card,
   create the login, insert the profile, roll back on failure", and the copies had drifted (F6 was

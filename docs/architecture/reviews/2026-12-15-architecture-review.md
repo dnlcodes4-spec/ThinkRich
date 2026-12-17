@@ -260,7 +260,7 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
     "Senate"). Fix: `Record<Enum, string>` label maps, so a new enum value fails the typecheck.
 15. **Map joined to the database by state name** (`components/map/nigeria-map.tsx:138`, plus an
     alias in `scripts/build-nigeria-map.mjs:25`). Fix: join on state `code`.
-16. **Secrets protected by comments only.** **Partly fixed 2026-12-16:** `server-only` now guards the five modules; the server env schema is still open. No file imports `server-only`, so
+16. **Secrets protected by comments only.** **Fixed 2026-12-17:** `server-only` guards the five modules (2026-12-16), and `lib/env.server.ts` validates `SUPABASE_SERVICE_ROLE_KEY` and the VAPID pair; a lint rule bans reading them anywhere else. No file imports `server-only`, so
     `lib/supabase/admin.ts`, `lib/push.ts`, `lib/notify.ts`, `lib/activity.ts` and
     `lib/states.ts` would build if a client component imported them. `lib/env.ts` validates only
     the public variables, and `SUPABASE_SERVICE_ROLE_KEY` and `VAPID_PRIVATE_KEY` are read
