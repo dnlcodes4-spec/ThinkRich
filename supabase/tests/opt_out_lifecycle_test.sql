@@ -213,6 +213,11 @@ begin
   select count(*) into n from public.opt_out_requests where member_id = M1 and status = 'deleted'
     and resolved_by = 'e0000000-0000-4000-8000-00000000b001';
   if n <> 1 then raise exception '10: request not resolved as deleted'; end if;
+  -- 10b. The photo and the login are queued for the app to remove (0070).
+  select count(*) into n from private.pending_erasures where member_id = M1
+    and ((kind = 'photo' and ref = 'm1/photo.jpg')
+      or (kind = 'auth_user' and ref = 'e0000000-0000-4000-8000-00000000b010'));
+  if n <> 2 then raise exception '10b: photo and login not both queued (%)', n; end if;
 
   -- 11. Deleting a staffer's member row keeps their staff login and their VIN.
   perform pg_temp.as_user('e0000000-0000-4000-8000-00000000b001');
@@ -223,6 +228,9 @@ begin
   if n <> 1 then raise exception '11: staff profile deleted'; end if;
   select count(*) into n from public.voter_ids where vin = 'OOVINSTAFF000000001';
   if n <> 1 then raise exception '11: VIN still used by the staff profile was released'; end if;
+  select count(*) into n from private.pending_erasures
+   where member_id = 'ef000000-0000-4000-8000-00000000b012' and kind = 'auth_user';
+  if n <> 0 then raise exception '11: staff login queued for removal'; end if;
 
   -- 12. Partner partition: core national admin and core state admin cannot
   --     delete a partner member; the partner admin can.
@@ -307,6 +315,21 @@ begin
   exception when insufficient_privilege then ok := true; end;
   if not ok then raise exception '15: anon called request_opt_out'; end if;
   reset role;
+
+  -- 16. Only the service role reads or settles the erasure queue.
+  if has_function_privilege('authenticated', 'public.erasures_due(int)', 'execute')
+     or has_function_privilege('anon', 'public.erasures_due(int)', 'execute')
+     or has_function_privilege('authenticated', 'public.erasure_result(bigint, text)', 'execute') then
+    raise exception '16: an API role can reach the erasure queue';
+  end if;
+  -- A failure counts an attempt and waits; success removes the item.
+  select e.id into n from private.pending_erasures e where e.member_id = M1 and e.kind = 'photo';
+  if public.erasure_result(n, 'storage down') <> 1 then raise exception '16: attempt not counted'; end if;
+  if exists (select 1 from public.erasures_due(100) d where d.id = n) then raise exception '16: retried before its wait'; end if;
+  if public.erasure_result(n) <> 0 then raise exception '16: success not reported'; end if;
+  if exists (select 1 from private.pending_erasures where id = n) then
+    raise exception '16: settled item not removed';
+  end if;
 
   raise notice 'opt_out_lifecycle_test: all checks passed';
 end $$;

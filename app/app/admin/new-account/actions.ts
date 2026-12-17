@@ -1,14 +1,14 @@
 "use server";
 
 import { z } from "zod";
+import { fullNameField } from "@/lib/full-name";
 import { zodFail } from "@/lib/action-state";
 import { emailField } from "@/lib/email";
 import { createClient } from "@/lib/supabase/server";
 import { getCaller } from "@/lib/auth/caller";
 import { createAdminClient, isAdminConfigured, ADMIN_NOT_CONFIGURED } from "@/lib/supabase/admin";
-import { generateTempPassword } from "@/lib/provisioning";
+import { claimVin, createAccount as createLoginAndProfile } from "@/lib/accounts";
 import type { Database } from "@/lib/database.types";
-import { FLAG_TEMPORARY } from "@/lib/must-change-password";
 import { openStateFor } from "@/lib/states";
 import { allowedTargets, ROLE_LEVEL, type Role } from "./tiers";
 import { normalizeVin, VIN_INVALID } from "@/lib/vin";
@@ -27,7 +27,7 @@ import { roleLabel } from "@/lib/terms";
 // admin, who has no geography, is still contained (review finding F6).
 
 const schema = z.object({
-  full_name: z.string().trim().min(2, "Enter the person's full name."),
+  full_name: fullNameField("Enter the person's full name."),
   email: emailField(),
   // CR-0009 item 1: "before registering any admin, include voter card number".
   vin: z.string().trim().min(1, "Enter the voter's card number (VIN)."),
@@ -181,14 +181,25 @@ export async function createAccount(
     };
   }
 
-  // Rule 2: containment. Every scope field the CALLER has set must match the
-  // target's path. A national admin has none set, so nothing constrains them.
-  const outOfScope =
-    (me.state_id && scope.state_id !== me.state_id) ||
-    (me.lga_id && scope.lga_id !== me.lga_id) ||
-    (me.ward_id && scope.ward_id !== me.ward_id) ||
-    (me.polling_unit_id && scope.polling_unit_id !== me.polling_unit_id);
-  if (outOfScope) {
+  // Rule 2: may the caller create this profile here? The profile is written
+  // with the service role below, so RLS never sees it: this is the guard, not a
+  // nicety. It is asked of the database through the caller's own session, and
+  // answered by the profiles_insert policy's own predicate (0069): rank,
+  // partner partition and area, exactly as an RLS insert would be judged.
+  const userClient = await createClient();
+  const { data: allowed, error: allowedErr } = await userClient.rpc("can_create_profile", {
+    p_role: target.role,
+    ...(scope.state_id ? { p_state: scope.state_id } : {}),
+    ...(scope.lga_id ? { p_lga: scope.lga_id } : {}),
+    ...(scope.ward_id ? { p_ward: scope.ward_id } : {}),
+    ...(scope.polling_unit_id ? { p_pu: scope.polling_unit_id } : {}),
+    ...(partnerId ? { p_partner: partnerId } : {}),
+  });
+  if (allowedErr) {
+    console.error(`[new-account] can_create_profile failed: ${allowedErr.code}`);
+    return { status: "error", message: "We could not check that area just now. Please try again." };
+  }
+  if (!allowed) {
     return { status: "error", message: "That area is outside your own.", fieldErrors: { geo: "Out of scope." } };
   }
 
@@ -204,61 +215,46 @@ export async function createAccount(
   }
 
   // Refuse early if this card already belongs to someone, so we do not create an
-  // auth user we are about to throw away. The unique index is still the actual
-  // guarantee; this is just a better error.
-  const [{ data: vinOnMember }, { data: vinOnProfile }] = await Promise.all([
-    admin.from("members").select("id").eq("vin_id", vin).maybeSingle(),
-    admin.from("profiles").select("id").eq("vin_id", vin).maybeSingle(),
-  ]);
-  if (vinOnMember || vinOnProfile) {
-    return {
-      status: "error",
-      message: "That voter's card number is already registered.",
-      fieldErrors: { vin: "Already registered." },
-    };
-  }
-  const { error: vinErr } = await admin.from("voter_ids").upsert({ vin }, { onConflict: "vin" });
-  if (vinErr) {
-    return { status: "error", message: VIN_INVALID, fieldErrors: { vin: VIN_INVALID } };
+  // auth user we are about to throw away (lib/accounts.ts, review F7 item 1).
+  const claimed = await claimVin(admin, vin);
+  if (!claimed.ok) {
+    return claimed.reason === "taken"
+      ? { status: "error", message: "That voter's card number is already registered.", fieldErrors: { vin: "Already registered." } }
+      : { status: "error", message: VIN_INVALID, fieldErrors: { vin: VIN_INVALID } };
   }
 
-  // Create the auth user, then the profile. Roll back the user if the profile fails.
-  const password = generateTempPassword();
-  const { data: created, error: createErr } = await admin.auth.admin.createUser({
+  // Create the auth user, then the profile; the user is rolled back if the profile fails.
+  const account = await createLoginAndProfile(admin, {
     email: d.email,
-    password,
-    email_confirm: true,
-    app_metadata: FLAG_TEMPORARY,
+    profile: {
+      role: target.role,
+      full_name: d.full_name,
+      vin_id: claimed.vin,
+      phone,
+      // Taken only from the caller's profile, never from the form. Core callers
+      // insert null exactly as before.
+      partner_id: partnerId,
+      ...scope,
+    },
   });
-  if (createErr || !created.user) {
-    const m = (createErr?.message ?? "").toLowerCase();
-    if (m.includes("already") || m.includes("registered") || m.includes("exists")) {
+  if (!account.ok) {
+    if (account.reason === "email_taken") {
       return { status: "error", message: "An account with that email already exists.", fieldErrors: { email: "Already in use." } };
     }
-    return { status: "error", message: "Could not create the account. Please try again." };
-  }
-
-  const { error: profileErr } = await admin.from("profiles").insert({
-    id: created.user.id,
-    role: target.role,
-    full_name: d.full_name,
-    vin_id: vin,
-    phone,
-    // Taken only from the caller's profile, never from the form. Core callers
-    // insert null exactly as before.
-    partner_id: partnerId,
-    ...scope,
-  });
-  if (profileErr) {
-    await admin.auth.admin.deleteUser(created.user.id); // don't leave an orphan auth user
-    return { status: "error", message: "Could not save the account profile. Please try again." };
+    return {
+      status: "error",
+      message:
+        account.reason === "profile_failed"
+          ? "Could not save the account profile. Please try again."
+          : "Could not create the account. Please try again.",
+    };
   }
 
   await logActivityAs(user.id, {
     action: "account.created",
     summary: `Created ${d.full_name}'s account (${roleLabel(target.role)})`,
     subjectType: "account",
-    subjectId: created.user.id,
+    subjectId: account.userId,
     stateId: scope.state_id ?? null,
   });
 
@@ -272,7 +268,7 @@ export async function createAccount(
   return {
     status: "success",
     message: "Account created.",
-    tempPassword: password,
+    tempPassword: account.tempPassword,
     email: d.email,
     role: target.role,
   };

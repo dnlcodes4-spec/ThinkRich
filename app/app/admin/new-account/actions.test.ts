@@ -24,11 +24,16 @@ const createUser = vi.fn();
 const deleteUser = vi.fn();
 const profileInsert = vi.fn();
 const openStateFor = vi.fn();
+const canCreateProfile = vi.fn();
 
 vi.mock("@/lib/auth/caller", () => ({ getCaller: () => getCaller() }));
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
+    rpc: async (fn: string, args: unknown) => {
+      if (fn !== "can_create_profile") throw new Error(`unexpected rpc ${fn}`);
+      return canCreateProfile(args);
+    },
     from: (table: string) => {
       if (table !== "partners") throw new Error(`unexpected caller table ${table}`);
       return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: partnerRow() }) }) }) };
@@ -104,6 +109,41 @@ beforeEach(() => {
   stateLookup.mockReturnValue({ id: LAGOS });
   createUser.mockResolvedValue({ data: { user: { id: "new-user" } }, error: null });
   profileInsert.mockResolvedValue({ error: null });
+  canCreateProfile.mockResolvedValue({ data: true, error: null });
+});
+
+// The profile is written with the service role, so the database's own
+// profiles_insert predicate is asked first (can_create_profile, 0069).
+describe("createAccount: area check asked of the database", () => {
+  it("asks with the proposed row: role, path and the caller's partner", async () => {
+    getCaller.mockResolvedValue(caller({ role: "partner_admin", partner_id: PARTNER }));
+    partnerRow.mockReturnValue({ kind: "political", status: "active", scope_state_id: LAGOS });
+
+    await createAccount(idle, form(LAGOS));
+
+    expect(canCreateProfile).toHaveBeenCalledWith({ p_role: "state_admin", p_state: LAGOS, p_partner: PARTNER });
+  });
+
+  it("refuses, and creates no login, when the database says no", async () => {
+    getCaller.mockResolvedValue(caller({ role: "national_admin" }));
+    canCreateProfile.mockResolvedValue({ data: false, error: null });
+
+    const result = await createAccount(idle, form(LAGOS));
+
+    expect(result).toMatchObject({ status: "error", message: "That area is outside your own." });
+    expect(createUser).not.toHaveBeenCalled();
+    expect(profileInsert).not.toHaveBeenCalled();
+  });
+
+  it("refuses, and creates no login, when the check itself fails", async () => {
+    getCaller.mockResolvedValue(caller({ role: "national_admin" }));
+    canCreateProfile.mockResolvedValue({ data: null, error: { code: "PGRST000" } });
+
+    const result = await createAccount(idle, form(LAGOS));
+
+    expect(result.status).toBe("error");
+    expect(createUser).not.toHaveBeenCalled();
+  });
 });
 
 describe("createAccount: partner partition", () => {

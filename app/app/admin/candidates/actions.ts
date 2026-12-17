@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { fullNameField } from "@/lib/full-name";
 import { zodFail } from "@/lib/action-state";
 import { createClient } from "@/lib/supabase/server";
 import { getCaller, LOOKUP_FAILED_MESSAGE } from "@/lib/auth/caller";
@@ -22,7 +23,7 @@ const schema = z.object({
   election_id: z.string().uuid("Choose an election."),
   office_type_id: z.string().uuid("Choose an office."),
   geo_id: z.string().uuid().optional(),
-  full_name: z.string().trim().min(2, "Enter the candidate's full name."),
+  full_name: fullNameField("Enter the candidate's full name."),
   running_mate_name: z.string().trim().max(160, "Keep the running mate's name under 160 characters.").optional(),
   party_id: z.string().uuid().optional(),
   slogan: z.string().trim().max(200, "Keep the slogan under 200 characters.").optional(),

@@ -5,6 +5,14 @@ on:
     branches: [main]
   pull_request:
 
+# Build and e2e need the public Supabase variables (lib/env.ts validates them at
+# import). Placeholders are enough: no job here talks to a real backend, and the
+# login e2e only needs Auth to fail, which an unreachable host does. Keeping
+# real project values out of CI means these jobs can never touch production.
+env:
+  NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+
 jobs:
   quality:
     name: Lint · Typecheck · Unit · Build
@@ -20,6 +28,36 @@ jobs:
       - run: npm run typecheck
       - run: npm run test
       - run: npm run build
+
+  sql:
+    name: SQL suites (production, rolled back)
+    runs-on: ubuntu-latest
+    # Never for a fork's pull request: only branches of this repository.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    # The production password lives in this environment's secrets. Give the
+    # environment a required reviewer (Settings > Environments) and every run
+    # waits for that person's approval before it can touch production.
+    environment: production-sql
+    # One run at a time: each suite holds a transaction on the production
+    # database while it runs, and nothing it writes is kept.
+    concurrency:
+      group: sql-suites
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the secret is set
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          if [ -z "$PGPASSWORD" ]; then
+            echo "::error::Add the SUPABASE_DB_PASSWORD secret to the production-sql environment to run the SQL suites."
+            exit 1
+          fi
+      - run: sudo apt-get install -y --no-install-recommends postgresql-client
+      - name: Run every suite in a rolled-back transaction
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: ./scripts/sql-suites.sh
 
   e2e:
     name: E2E (Playwright)

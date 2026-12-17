@@ -83,8 +83,13 @@ Scheduled/broadcast notifications (N1/N2) are tested by invoking the job directl
 - **Typecheck:** `npm run typecheck` (`tsc --noEmit`).
 - **CI:** `.github/workflows/ci.yml` runs lint → typecheck → unit → build, plus a Playwright job,
   on every PR. This is the "CI green" gate referenced in the git workflow.
-- **DB for integration (later):** a disposable Supabase/Postgres instance — added with the
-  Supabase foundation (T-001/T-002), when RLS/Server-Action integration tests come online.
+- **SQL / RLS suites:** `supabase/tests/*.sql`, run with `npm run test:sql`
+  (`scripts/sql-suites.sh`). Each suite runs against **production inside one transaction that is
+  rolled back**, after any migration production has not applied yet
+  ([ADR-0019](../architecture/decisions/0019-sql-suites-against-production.md)). CI runs it in the
+  `sql` job under the `production-sql` environment (secret `SUPABASE_DB_PASSWORD`, required
+  reviewer). A new suite must seed its own fixtures, count
+  only those, and never `commit`.
 
 Significant tooling changes get an ADR. Test files: `*.test.ts(x)` (Vitest) and `e2e/*.spec.ts`
 (Playwright) — the two runners don't overlap.

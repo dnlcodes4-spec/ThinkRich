@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requireCaller } from "@/lib/auth/caller";
-import { type ConstituencyKind } from "@/lib/offices";
+import { needsConstituencyData, SEAT_KINDS, SEAT_LABEL, type ConstituencyKind, type SeatKind } from "@/lib/offices";
 import { isNationalTier } from "@/lib/terms";
 import { CandidateTabs } from "../tabs";
 import { SeatPicker } from "./seat-picker";
@@ -17,18 +17,7 @@ export const metadata: Metadata = {
 // seat, for the ones whose membership isn't derivable from the geography tree
 // (State Assembly, and split-LGA federal seats). RLS is the real gate; this page
 // also refuses non-national roles up front.
-const EDITABLE_KINDS: ConstituencyKind[] = [
-  "senatorial_district",
-  "federal_constituency",
-  "state_constituency",
-];
-
-// Plain-language names for the three seat kinds (mirrors seat-picker).
-const SEAT_LABEL: Partial<Record<ConstituencyKind, string>> = {
-  senatorial_district: "Senate",
-  federal_constituency: "House of Representatives",
-  state_constituency: "State Assembly",
-};
+const EDITABLE_KINDS: ConstituencyKind[] = SEAT_KINDS.map((k) => k.value);
 
 export default async function ConstituencyAreasPage({
   searchParams,
@@ -84,7 +73,7 @@ export default async function ConstituencyAreasPage({
         <SelectedArea
           supabase={supabase}
           seat={selected}
-          label={SEAT_LABEL[selected.kind as ConstituencyKind] ?? "Seat"}
+          label={needsConstituencyData(selected.kind as ConstituencyKind) ? SEAT_LABEL[selected.kind as SeatKind] : "Seat"}
         />
       ) : null}
     </main>

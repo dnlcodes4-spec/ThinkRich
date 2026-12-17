@@ -9,6 +9,11 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
 ## [Unreleased]
 
 ### Added
+- **SQL suites run automatically.** `npm run test:sql` runs every suite in `supabase/tests`
+  against production, each in a rolled-back transaction, after any migration production has not
+  applied yet; CI runs it on pull requests from this repository (ADR-0019), behind the `production-sql`
+  environment. The runner refuses files that could end its transaction and prints errors terse.
+  Needs GitHub Actions enabled and the `SUPABASE_DB_PASSWORD` secret in that environment.
 - **Move a voter between organisations** (CR-0026 Chunk B). The super admin can move one
   rank-and-file member between the core movement and a partner, or between partners, from the
   voter's detail page. A new membership number is issued in the destination, the voter's login is
@@ -158,6 +163,21 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   cannot be moved out of the role until those members are reassigned. Enforced by a trigger.
 
 ### Changed
+- **The architecture overview describes the app as it is, and the service role has written
+  rules.** `docs/architecture/overview.md` is rewritten from the code. ADR-0020 lists the only
+  reasons to use the service role, and a lint rule allows importing it only in the files that
+  have one. Review F5.
+- **One role hierarchy table.** Which roles count as coordinators or national tier, and the
+  order the role picker lists them in, are now derived from the rank table the database test
+  already checks, instead of being listed by hand in three places. No visible change. Review
+  F7 item 5.
+- **Label maps follow the database enums.** Partner kinds, partnership-request statuses and the
+  three seat kinds are typed from the generated enums, so a new enum value is a type error until
+  it has a label, and the seat labels are defined once. No visible change. Review F7 item 14.
+- **The home map matches states to the database by code, not name.** The boundary data spells
+  some names differently (the FCT needed an alias), so a renamed state would have drawn as
+  empty. Shapes now carry the state code and a test pins them to the seeded codes. No visual
+  change. Review F7 item 15.
 - **National dashboard map counts everyone, by state** (CR-0015 follow-up). The Nigeria map's
   per-state figures now count the whole movement (member records plus staff placed by their assigned
   state), not only registered-voter records, so the map agrees with the "Members" headline and the
@@ -180,6 +200,38 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **A removed member's photo and login are always cleaned up.** Removing them happens after the
+  database erasure; if that failed it was only logged. The database now records both in the
+  same transaction as the erasure, and the app retries until they are gone: right after each
+  removal and once a day (`/api/cron/erasures`, which needs `CRON_SECRET` set). Migration 0070.
+- **Area checks are answered by the database.** Registering a member, adding a ward or polling
+  unit, and giving app access each checked "is this inside your area" with their own copy of the
+  rule, and none knew the partner rules. They now ask the database, which answers with the same
+  rule its insert policy enforces. For giving app access this is the only check, because the new
+  profile is written with the service role. Migration 0069, review F7 item 7.
+- **Statistics are counted in the database.** The statistics page fetched every member and
+  staff row it could see and counted them in the app server; it now asks the database for
+  the figures in one call (migration 0068). Same figures, same scope per role, and no longer
+  capped: past 1000 records the old page would have quietly under-counted. Review F8.
+- **Every stored phone number is proven to be in +234 form.** The format checks on profiles
+  and members only covered rows written after they were added; they now hold for every row.
+  Partnership requests had no check: one old request with a local number was rewritten to
+  +234 and the same check now applies. Migration 0067, review F7 item 10.
+- **One rule for a person's name, held by the database too.** The six forms that take a full
+  name now share one rule (2 to 120 characters; it had no maximum), and the database checks the
+  same bounds on members, profiles and candidacies. A name correction outside them is refused when
+  filed. Existing names are 8 to 35 characters, so nothing changes for them. Review F7 item 11.
+  Migration 0066.
+- **Server secrets are validated in one place.** The service-role key and the VAPID keys are
+  read only through `lib/env.server.ts` (a lint rule enforces it). Unset still means "not
+  configured" as before; a value that is set but malformed now fails with a message naming the
+  variable, never its value. Review F7 item 16.
+- **One way to create an account.** Give app access, new staff accounts, partner admin
+  onboarding and the dev national-admin bootstrap each had their own copy of "save the card,
+  create the login, insert the profile, roll back on failure", and the copies had drifted (F6 was
+  one). They now share `lib/accounts.ts`, which makes `partner_id` a required field. The dev
+  bootstrap now also marks its temporary password as one to change at first sign-in. Review F7
+  item 1.
 - **A member's login link can no longer be rewritten, and deleting a membership only removes a
   login that belongs in the deleter's scope.** Staff could change `members.user_id` on any member
   in their scope, so they could point a long-paused member at someone else's login and then

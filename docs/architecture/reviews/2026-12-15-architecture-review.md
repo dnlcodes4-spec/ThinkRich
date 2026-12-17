@@ -77,7 +77,7 @@ retention window moved into SQL. Only the Storage photo and the Auth user are re
 after the commit. Found on the way: deleting the member record of a staffer tried to delete their staff login too
 (blocked part-way for a self-registered staffer); now a staff login is only unlinked. Still open:
 if removing the Storage photo or the Auth user fails after the commit, nothing retries it; it is
-logged with the path or user id for a manual finish. A "pending erasure" queue would close it. A security review of 0063 then found that staff
+logged with the path or user id for a manual finish. A "pending erasure" queue would close it. **Closed 2026-12-18 (0070):** `delete_member` queues the photo and login in its own transaction; `lib/erasure.ts` drains the queue after each deletion and daily from `/api/cron/erasures`, with growing waits and a logged give-up after 8 attempts. A security review of 0063 then found that staff
 could rewrite `members.user_id` through `members_update` and so aim a deletion at someone else's
 login. 0064 makes the link immutable for API roles and has `delete_member` remove a login only
 when it is a member-role profile visible to the caller. A second review found the link could
@@ -142,6 +142,9 @@ not proof of ownership, since a login's geography mirrors its member row. Tested
 
 ### F5. `overview.md` describes a different app (doc drift)
 
+**Fixed 2026-12-18:** `overview.md` rewritten from the code, and ADR-0020 fixes when the service
+role may be used, enforced by a lint allowlist in `eslint.config.mjs`.
+
 - It lists route groups `(public)`, `(member)`, `(admin)` and modules `lib/auth` and `lib/card`.
   None exist: routes live under `app/app/*` (one tree, 77 route folders).
 - It states that Server Actions "call Supabase with the user's session (RLS applies)". F1 shows
@@ -185,7 +188,7 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
 
 **Already disagree**
 
-1. **Account creation is copied four times.** The steps (save the VIN, create the login, insert
+1. **Account creation is copied four times.** **Fixed 2026-12-17:** one module, `lib/accounts.ts` (`claimVin`, `createAccount`, `resetToTemporaryPassword`), used by all four paths and both password resets; `partner_id` is a required field of its input type. The profile insert stays a service-role write, guarded by the existing triggers (ceiling, scope-matches-role, inactive partner); an RPC was not needed once there is one copy. The steps (save the VIN, create the login, insert
    the profile, roll back on failure) appear in `new-account/actions.ts:183-204`,
    `lib/partner-provisioning.ts:58-86`, `dev/national-admins/actions.ts:70-76` and
    `members/provision-login.ts:50`. Only one copy sets `partner_id` (F6). **Disagrees.**
@@ -214,7 +217,7 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
    `states.is_active` flag for everyone, and the close trigger counts partner state admins too.
    Decide whether a partner appointment should open a state for core registration.
    Then decide whether a manual close is an override (store it as its own column) or not allowed.
-5. **Role groups are listed by hand.** (The register message is fixed 2026-12-16; deriving the groups from one table is still open.) `lib/terms.ts:27-36` (`isCoordinator`), `:47`
+5. **Role groups are listed by hand.** **Fixed 2026-12-17:** `lib/roles.ts` holds the one rank table (pinned to `private.role_rank`); `isCoordinator`, `isNationalTier` and `ROLE_ORDER` are derived from it, `lib/roles.test.ts` pins each role's groups, and the nav `switch` is exhaustive so a new role is a type error. (The register message was fixed 2026-12-16.) `lib/terms.ts:27-36` (`isCoordinator`), `:47`
    (`isNationalTier`), `tiers.ts:71-81` (`ROLE_ORDER` repeats `ROLE_RANK`), and
    `components/app-shell/nav.ts:101-133`. `register/actions.ts:184` checks
    `role === "national_admin"` instead of `isNationalTier`, so a super admin gets "Your state is
@@ -227,7 +230,7 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
 
 **Agree today, will drift**
 
-7. **Area checks repeated in TypeScript.** `register/actions.ts:169-173`,
+7. **Area checks repeated in TypeScript.** **Fixed 2026-12-18** (0069): the four insert policies call one `private.*_insert_allowed` predicate each, and the app asks the same predicate through `can_create_profile`, `can_register_member`, `can_add_ward` and `can_add_polling_unit` before it writes. New account matters most: its profile is a service-role insert, so this check is its only guard. `area_checks_test.sql` proves the app's answer equals the insert's, partner cases included. `register/actions.ts:169-173`,
    `geography/add-ward/actions.ts:66`, `geography/add-unit/actions.ts:75` and
    `new-account/actions.ts:160-164` copy `private.*_in_scope` by hand, and none considers
    `partner_id`. Fix: call the SQL function through an RPC (`private.can_act_in(...)`), or move
@@ -238,12 +241,12 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
 9. **Activity action keys.** **Pinned 2026-12-16** by `lib/sql-parity.test.ts`. `lib/activity-meta.ts:9` says it is the single source, but the 0031
    trigger writes `'state.deactivated'` as a literal into free `text` (`0015:24`). Fix: a check
    constraint, or a test that every key used in SQL is listed in `activity-meta.ts`.
-10. **Validation copied between TypeScript and SQL.** **VIN, phone and partner code pinned 2026-12-16** by `lib/sql-parity.test.ts`; the phone constraints are still `NOT VALID`. VIN (`lib/vin.ts:18-24` and `0057:15`),
-    phone (`lib/phone.ts:16` and `0032:22,26`, both constraints still `NOT VALID`), partner code
+10. **Validation copied between TypeScript and SQL.** **VIN, phone and partner code pinned 2026-12-16** by `lib/sql-parity.test.ts`. **Phone constraints validated 2026-12-17** (0067), and `partnership_requests.phone` got the same check. VIN (`lib/vin.ts:18-24` and `0057:15`),
+    phone (`lib/phone.ts:16` and `0032:22,26`), partner code
     (`lib/partners.ts:28` and `0045:36`) and partner name length (`lib/partners.ts:39,51` and
     `0045:33`). Fix: one test file that runs the same valid and invalid cases against the Zod
     schemas and the SQL constraints. Validate the phone constraints.
-11. **Full name rule repeated six times** (`min(2)`, no maximum, no SQL check):
+11. **Full name rule repeated six times** **Fixed 2026-12-17:** `lib/full-name.ts` (`fullNameField`, 2 to 120 characters) used by all six forms; migration 0066 adds the same bounds as checks on members, profiles and candidacies, pinned by `lib/sql-parity.test.ts`. (`min(2)`, no maximum, no SQL check):
     `register-form.ts:14`, `membership-form.ts:16`, `new-account/actions.ts:26`,
     `candidates/actions.ts:24`, `dev/national-admins/actions.ts:31`, `partners.ts:32`. Fix: one
     `fullName` schema in `lib/`, plus a SQL length check.
@@ -252,15 +255,19 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
 13. **Age cutoff.** **Fixed 2026-12-16:** date comparison as in SQL, boundary tests, and the private copy in `register/actions.ts` removed. `lib/age.ts:6-10` mixes UTC parsing with a local-time cutoff. It can
     disagree by one day with the SQL trigger (`0006:102`, `interval '18 years'`). Fix: compare
     dates as dates, with a boundary test.
-14. **Enums typed by hand instead of taken from `Database["public"]["Enums"]`.**
+14. **Enums typed by hand instead of taken from `Database["public"]["Enums"]`.** **Fixed 2026-12-17:** partner kinds, partnership-request statuses and the seat kinds are typed from the database enums (`Record<Enum, string>`, `satisfies`), and the seat labels live once in `lib/offices.ts`. "Senatorial district" and "Senate" were not a conflict: one names the area, the other the chamber.
     `lib/partners.ts:8-11,42,66-71`, `nav.ts:72`, `app/app/layout.tsx:35`,
     `app/app/page.tsx:33,376`, `members/[id]/move-member.tsx:12` and
     `partners/requests/actions.ts:13`. Constituency labels are defined twice with different
     wording (`lib/offices.ts:29` "Senatorial district" and `admin/candidates/areas/page.tsx:26`
     "Senate"). Fix: `Record<Enum, string>` label maps, so a new enum value fails the typecheck.
 15. **Map joined to the database by state name** (`components/map/nigeria-map.tsx:138`, plus an
-    alias in `scripts/build-nigeria-map.mjs:25`). Fix: join on state `code`.
-16. **Secrets protected by comments only.** **Partly fixed 2026-12-16:** `server-only` now guards the five modules; the server env schema is still open. No file imports `server-only`, so
+    alias in `scripts/build-nigeria-map.mjs:25`). Fix: join on state `code`. **Fixed 2026-12-17:**
+    the build script takes each shape's code from geoBoundaries' ISO 3166-2 code and the map
+    joins on it; labels show `states.name`. Doing so found that our Kebbi code (KB) is not ISO's
+    (KE). It is baked into membership numbers, so the script keeps one explicit override, and
+    `lib/geo/nigeria-states.test.ts` fails if the shapes' codes ever differ from the seeded ones.
+16. **Secrets protected by comments only.** **Fixed 2026-12-17:** `server-only` guards the five modules (2026-12-16), and `lib/env.server.ts` validates `SUPABASE_SERVICE_ROLE_KEY` and the VAPID pair; a lint rule bans reading them anywhere else. No file imports `server-only`, so
     `lib/supabase/admin.ts`, `lib/push.ts`, `lib/notify.ts`, `lib/activity.ts` and
     `lib/states.ts` would build if a client component imported them. `lib/env.ts` validates only
     the public variables, and `SUPABASE_SERVICE_ROLE_KEY` and `VAPID_PRIVATE_KEY` are read
@@ -316,7 +323,9 @@ predicate the same, and prove it with the existing SQL RLS tests before and afte
 10 to 100 times faster on every scoped read.
 
 **Cause 2: aggregates are computed by pulling whole tables into the app.** **Home page fixed 2026-12-16
-by migration 0059**; the stats page (`stats/page.tsx:113`) still pulls rows. `movementTotal`
+by migration 0059; stats page fixed 2026-12-17 by 0068** (`stats_overview()`, one call, under
+the caller's RLS). The stats page was also a latent miscount: PostgREST returns at most 1000
+rows, so past 1000 visible member records it would have under-counted silently. `movementTotal`
 fetches every staff id and every onboarded member's `user_id` to de-duplicate them in JavaScript,
 on every home page load. Its own comment says it "would move to an aggregate RPC". The home
 page runs 21 queries. `app/app/stats/page.tsx:113` also pulls member and staff rows to aggregate

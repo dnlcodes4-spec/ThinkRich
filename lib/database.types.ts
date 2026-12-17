@@ -1183,6 +1183,30 @@ export type Database = {
       }
     }
     Functions: {
+      can_add_polling_unit: { Args: { p_ward: string }; Returns: boolean }
+      can_add_ward: { Args: { p_lga: string }; Returns: boolean }
+      can_create_profile: {
+        Args: {
+          p_lga?: string
+          p_partner?: string
+          p_pu?: string
+          p_role: Database["public"]["Enums"]["user_role"]
+          p_state?: string
+          p_ward?: string
+        }
+        Returns: boolean
+      }
+      can_register_member: {
+        Args: {
+          p_lga: string
+          p_partner?: string
+          p_pu: string
+          p_registered_by: string
+          p_state: string
+          p_ward: string
+        }
+        Returns: boolean
+      }
       cancel_opt_out: {
         Args: never
         Returns: { full_name: string; member_id: string; registered_by: string }[]
@@ -1271,6 +1295,20 @@ export type Database = {
           passport_photo_url: string | null
         }[]
       }
+      erasure_result: {
+        Args: { p_error?: string; p_id: number }
+        Returns: number
+      }
+      erasures_due: {
+        Args: { p_limit?: number }
+        Returns: {
+          attempts: number
+          id: number
+          kind: string
+          member_id: string
+          ref: string
+        }[]
+      }
       move_member_to_partition: {
         Args: { p_member: string; p_target_partner?: string }
         Returns: string
@@ -1301,6 +1339,7 @@ export type Database = {
           member_user_id: string | null
         }[]
       }
+      stats_overview: { Args: { p_level?: string }; Returns: Json }
       submit_change_request: {
         Args: { p_field: string; p_new_value: string; p_reason?: string }
         Returns: string

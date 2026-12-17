@@ -15,6 +15,8 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: () => createClient() }))
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => createAdminClient() }));
 vi.mock("@/lib/notify", () => ({ notify: vi.fn() }));
 vi.mock("@/lib/activity", () => ({ logActivityAs: vi.fn() }));
+const drainErasures = vi.fn();
+vi.mock("@/lib/erasure", () => ({ drainErasures: (...a: unknown[]) => drainErasures(...a) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const { reactivateMember, deleteMember } = await import("./lifecycle-actions");
@@ -49,18 +51,12 @@ describe("member lifecycle with a failed caller lookup", () => {
 // Storage photo and the Auth user, which live outside Postgres.
 describe("member lifecycle through the database functions", () => {
   const rpc = vi.fn();
-  const remove = vi.fn();
-  const deleteUser = vi.fn();
 
   beforeEach(() => {
     callerForAction.mockResolvedValue({ ok: true, user: { id: "me" }, profile: { role: "state_admin" } });
     createClient.mockResolvedValue({ rpc });
-    remove.mockResolvedValue({ error: null });
-    deleteUser.mockResolvedValue({ error: null });
-    createAdminClient.mockReturnValue({
-      storage: { from: () => ({ remove }) },
-      auth: { admin: { deleteUser } },
-    });
+    createAdminClient.mockReturnValue({});
+    drainErasures.mockResolvedValue({ done: 0, failed: 0, gaveUp: 0 });
   });
 
   it("reactivateMember calls reactivate_member and never the service role", async () => {
@@ -70,28 +66,23 @@ describe("member lifecycle through the database functions", () => {
     expect(createAdminClient).not.toHaveBeenCalled();
   });
 
-  it("deleteMember cleans up the photo and the Auth user the database hands back", async () => {
+  // What to remove is queued by delete_member() itself (0070); the action only
+  // drains the queue. lib/erasure.test.ts covers the removal.
+  it("deleteMember drains the erasure queue after the database commits", async () => {
     rpc.mockResolvedValue({
       data: [{ full_name: "Ada", passport_photo_url: "p/1.jpg", delete_auth_user: "u1" }],
       error: null,
     });
     await deleteMember(form());
     expect(rpc).toHaveBeenCalledWith("delete_member", { p_member: "11111111-1111-4111-8111-111111111111" });
-    expect(remove).toHaveBeenCalledWith(["p/1.jpg"]);
-    expect(deleteUser).toHaveBeenCalledWith("u1");
-  });
-
-  it("deleteMember leaves a staff login alone (no Auth user handed back)", async () => {
-    rpc.mockResolvedValue({ data: [{ full_name: "Ada", passport_photo_url: null, delete_auth_user: null }], error: null });
-    await deleteMember(form());
-    expect(deleteUser).not.toHaveBeenCalled();
-    expect(remove).not.toHaveBeenCalled();
+    expect(drainErasures).toHaveBeenCalledTimes(1);
   });
 
   it("deleteMember touches nothing outside Postgres when the database refuses", async () => {
     rpc.mockResolvedValue({ data: null, error: { code: "P0002", message: "retention window has not elapsed" } });
     await deleteMember(form());
     expect(createAdminClient).not.toHaveBeenCalled();
+    expect(drainErasures).not.toHaveBeenCalled();
   });
 
   it("a member role never makes the staff calls", async () => {

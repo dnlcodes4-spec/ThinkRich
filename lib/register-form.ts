@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fullNameField } from "@/lib/full-name";
 import { emailField } from "@/lib/email";
 
 // Schema + form reader for the "Register a voter" flow, kept out of the
@@ -11,7 +12,7 @@ import { emailField } from "@/lib/email";
 // friendly message; the truly optional fields become `undefined`.
 
 export const registerSchema = z.object({
-  full_name: z.string().trim().min(2, "Enter the voter's full name."),
+  full_name: fullNameField("Enter the voter's full name."),
   date_of_birth: z.string().min(1, "Enter the date of birth."),
   nin: z.string().trim().min(1, "Enter the NIN."),
   // Required for everyone as of CR-0009 §3.1. Validated after normalisation, not

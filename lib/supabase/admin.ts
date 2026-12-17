@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { env } from "@/lib/env";
+import { serverEnv } from "@/lib/env.server";
 
 // Service-role Supabase client. BYPASSES RLS. Server-only: only import this from
 // a "use server" module (Server Actions) or a server component that enforces its
@@ -19,7 +20,7 @@ export const ADMIN_NOT_CONFIGURED =
   "Provisioning isn't configured on this deployment. Ask an administrator to set SUPABASE_SERVICE_ROLE_KEY, then redeploy.";
 
 export function isAdminConfigured(): boolean {
-  return !!process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return !!serverEnv().SUPABASE_SERVICE_ROLE_KEY;
 }
 
 function build(serviceKey: string) {
@@ -34,7 +35,7 @@ function build(serviceKey: string) {
  * readable notice) instead of crashing the whole route.
  */
 export function tryCreateAdminClient(): ReturnType<typeof build> | null {
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceKey = serverEnv().SUPABASE_SERVICE_ROLE_KEY;
   return serviceKey ? build(serviceKey) : null;
 }
 
@@ -43,7 +44,7 @@ export function tryCreateAdminClient(): ReturnType<typeof build> | null {
  * readable message shown to users, so server logs name the misconfiguration.
  */
 export function createAdminClient() {
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceKey = serverEnv().SUPABASE_SERVICE_ROLE_KEY;
   if (!serviceKey) throw new Error(ADMIN_NOT_CONFIGURED);
   return build(serviceKey);
 }
