@@ -200,6 +200,15 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   database erasure; if that failed it was only logged. The database now records both in the
   same transaction as the erasure, and the app retries until they are gone: right after each
   removal and once a day (`/api/cron/erasures`, which needs `CRON_SECRET` set). Migration 0070.
+- **Area checks are answered by the database.** Registering a member, adding a ward or polling
+  unit, and giving app access each checked "is this inside your area" with their own copy of the
+  rule, and none knew the partner rules. They now ask the database, which answers with the same
+  rule its insert policy enforces. For giving app access this is the only check, because the new
+  profile is written with the service role. Migration 0069, review F7 item 7.
+- **Statistics are counted in the database.** The statistics page fetched every member and
+  staff row it could see and counted them in the app server; it now asks the database for
+  the figures in one call (migration 0068). Same figures, same scope per role, and no longer
+  capped: past 1000 records the old page would have quietly under-counted. Review F8.
 - **Every stored phone number is proven to be in +234 form.** The format checks on profiles
   and members only covered rows written after they were added; they now hold for every row.
   Partnership requests had no check: one old request with a local number was rewritten to
