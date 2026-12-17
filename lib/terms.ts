@@ -2,8 +2,9 @@
 // product, not a database. One source of truth for user-facing terminology.
 // (Draft glossary; refine as the client confirms wording.)
 import type { Database } from "@/lib/database.types";
+import type { Role } from "@/lib/roles";
 
-export type Role = Database["public"]["Enums"]["user_role"];
+export type { Role };
 type MemberStatus = Database["public"]["Enums"]["member_status"];
 
 const ROLE_LABELS: Record<Role, string> = {
@@ -24,31 +25,8 @@ export function roleLabel(role: Role | string | null | undefined): string {
   return (role && ROLE_LABELS[role as Role]) || "";
 }
 
-// The coordinator tiers (everyone above a leader). Members and leaders are not
-// "coordinators"; leaders manage members, coordinators manage the tiers below.
-export function isCoordinator(role: Role | string | null | undefined): boolean {
-  return (
-    role === "unit_coordinator" ||
-    role === "ward_admin" ||
-    role === "lg_admin" ||
-    role === "state_admin" ||
-    role === "national_admin" ||
-    role === "super_admin" ||
-    role === "partner_admin"
-  );
-}
-
-// A partner admin: authority is partition-wide (their partner organisation), not
-// nation-wide. Guards that must treat the partner scope specially use this.
-export function isPartnerScoped(role: Role | string | null | undefined): boolean {
-  return role === "partner_admin";
-}
-
-// Roles with country-wide authority: the National Coordinator and the owner (Super Admin).
-// Use this wherever a guard should admit both, so an above-national role never gets missed.
-export function isNationalTier(role: Role | string | null | undefined): boolean {
-  return role === "national_admin" || role === "super_admin";
-}
+// The role groups live with the rank table they are derived from.
+export { isCoordinator, isNationalTier, isPartnerScoped } from "@/lib/roles";
 
 const MEMBER_STATUS_LABELS: Record<MemberStatus, string> = {
   active: "Active",

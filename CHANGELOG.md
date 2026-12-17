@@ -163,6 +163,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   cannot be moved out of the role until those members are reassigned. Enforced by a trigger.
 
 ### Changed
+- **One role hierarchy table.** Which roles count as coordinators or national tier, and the
+  order the role picker lists them in, are now derived from the rank table the database test
+  already checks, instead of being listed by hand in three places. No visible change. Review
+  F7 item 5.
 - **Label maps follow the database enums.** Partner kinds, partnership-request statuses and the
   three seat kinds are typed from the generated enums, so a new enum value is a type error until
   it has a label, and the seat labels are defined once. No visible change. Review F7 item 14.
@@ -197,6 +201,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   rule, and none knew the partner rules. They now ask the database, which answers with the same
   rule its insert policy enforces. For giving app access this is the only check, because the new
   profile is written with the service role. Migration 0069, review F7 item 7.
+- **Statistics are counted in the database.** The statistics page fetched every member and
+  staff row it could see and counted them in the app server; it now asks the database for
+  the figures in one call (migration 0068). Same figures, same scope per role, and no longer
+  capped: past 1000 records the old page would have quietly under-counted. Review F8.
 - **Every stored phone number is proven to be in +234 form.** The format checks on profiles
   and members only covered rows written after they were added; they now hold for every row.
   Partnership requests had no check: one old request with a local number was rewritten to
