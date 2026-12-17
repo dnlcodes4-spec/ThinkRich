@@ -66,17 +66,14 @@ export async function provisionMemberLogin(memberId: string): Promise<ProvisionR
         : "Could not create the login profile. Please try again.",
     };
   }
-  const created = { user: { id: account.userId } };
-  const password = account.tempPassword;
-
-  const { error: linkErr } = await admin.from("members").update({ user_id: created.user.id }).eq("id", member.id);
+  const { error: linkErr } = await admin.from("members").update({ user_id: account.userId }).eq("id", member.id);
   if (linkErr) {
-    await admin.from("profiles").delete().eq("id", created.user.id);
-    await admin.auth.admin.deleteUser(created.user.id);
+    await admin.from("profiles").delete().eq("id", account.userId);
+    await admin.auth.admin.deleteUser(account.userId);
     return { ok: false, error: "Could not link the login to the voter. Please try again." };
   }
 
-  return { ok: true, tempPassword: password, email: member.email };
+  return { ok: true, tempPassword: account.tempPassword, email: member.email };
 }
 
 // Form-action wrapper for the roster button (useActionState). No revalidatePath:

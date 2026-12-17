@@ -237,14 +237,12 @@ export async function createAccount(
           : "Could not create the account. Please try again.",
     };
   }
-  const created = { user: { id: account.userId } };
-  const password = account.tempPassword;
 
   await logActivityAs(user.id, {
     action: "account.created",
     summary: `Created ${d.full_name}'s account (${roleLabel(target.role)})`,
     subjectType: "account",
-    subjectId: created.user.id,
+    subjectId: account.userId,
     stateId: scope.state_id ?? null,
   });
 
@@ -258,7 +256,7 @@ export async function createAccount(
   return {
     status: "success",
     message: "Account created.",
-    tempPassword: password,
+    tempPassword: account.tempPassword,
     email: d.email,
     role: target.role,
   };
