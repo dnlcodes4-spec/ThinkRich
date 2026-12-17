@@ -185,7 +185,7 @@ Added 2026-12-16. Found in one sweep of the codebase. Each item gives its locati
 
 **Already disagree**
 
-1. **Account creation is copied four times.** The steps (save the VIN, create the login, insert
+1. **Account creation is copied four times.** **Fixed 2026-12-17:** one module, `lib/accounts.ts` (`claimVin`, `createAccount`, `resetToTemporaryPassword`), used by all four paths and both password resets; `partner_id` is a required field of its input type. The profile insert stays a service-role write, guarded by the existing triggers (ceiling, scope-matches-role, inactive partner); an RPC was not needed once there is one copy. The steps (save the VIN, create the login, insert
    the profile, roll back on failure) appear in `new-account/actions.ts:183-204`,
    `lib/partner-provisioning.ts:58-86`, `dev/national-admins/actions.ts:70-76` and
    `members/provision-login.ts:50`. Only one copy sets `partner_id` (F6). **Disagrees.**
