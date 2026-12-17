@@ -1183,6 +1183,30 @@ export type Database = {
       }
     }
     Functions: {
+      can_add_polling_unit: { Args: { p_ward: string }; Returns: boolean }
+      can_add_ward: { Args: { p_lga: string }; Returns: boolean }
+      can_create_profile: {
+        Args: {
+          p_lga?: string
+          p_partner?: string
+          p_pu?: string
+          p_role: Database["public"]["Enums"]["user_role"]
+          p_state?: string
+          p_ward?: string
+        }
+        Returns: boolean
+      }
+      can_register_member: {
+        Args: {
+          p_lga: string
+          p_partner?: string
+          p_pu: string
+          p_registered_by: string
+          p_state: string
+          p_ward: string
+        }
+        Returns: boolean
+      }
       cancel_opt_out: {
         Args: never
         Returns: { full_name: string; member_id: string; registered_by: string }[]

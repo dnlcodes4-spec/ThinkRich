@@ -51,17 +51,20 @@ export async function addWard(_prev: AddWardState, formData: FormData): Promise<
   const name = normalizeWardName(parsed.data.name);
   if (!name) return { status: "error", message: WARD_NAME_INVALID, fieldErrors: { name: WARD_NAME_INVALID } };
 
-  // Resolve the LGA's lineage and check it sits in the caller's scope (RLS also
-  // enforces this; the check just yields a clearer message).
   const { data: lga } = await supabase
     .from("lgas")
-    .select("id, state_id")
+    .select("id")
     .eq("id", parsed.data.lga_id)
     .maybeSingle();
   if (!lga) return { status: "error", message: "That LGA could not be found." };
-  const outOfScope =
-    (me.state_id && lga.state_id !== me.state_id) || (me.lga_id && lga.id !== me.lga_id);
-  if (outOfScope) return { status: "error", message: "That LGA is outside your own area." };
+  // Asked of the database: the wards_insert policy itself answers (0069), so
+  // the message and the rule cannot disagree.
+  const { data: inArea, error: areaErr } = await supabase.rpc("can_add_ward", { p_lga: lga.id });
+  if (areaErr) {
+    console.error(`[add-ward] can_add_ward failed: ${areaErr.code}`);
+    return { status: "error", message: "Could not check your area. Please try again." };
+  }
+  if (!inArea) return { status: "error", message: "That LGA is outside your own area." };
 
   // Case-insensitive dedupe within the LGA, so the same ward is not added twice.
   // (The DB also enforces unique (lga_id, name), which is case-sensitive.)
