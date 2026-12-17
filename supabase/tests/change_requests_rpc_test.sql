@@ -107,6 +107,16 @@ begin
   exception when string_data_right_truncation then ok := true; end;
   if not ok then raise exception '0: over-long reason accepted'; end if;
 
+  -- 0b. A name correction outside 2..120 characters is refused when filed (0066).
+  ok := false;
+  begin perform public.submit_change_request('full_name', ' X ');
+  exception when string_data_right_truncation then ok := true; end;
+  if not ok then raise exception '0b: one-character name accepted'; end if;
+  ok := false;
+  begin perform public.submit_change_request('full_name', repeat('n', 121));
+  exception when string_data_right_truncation then ok := true; end;
+  if not ok then raise exception '0b: 121-character name accepted'; end if;
+
   req := public.submit_change_request('email', '  New.Mail@Test.dev ', '  ');
   reset role;
   select new_value into rv from public.change_requests where id = req;
@@ -223,6 +233,13 @@ begin
     values ('df000000-0000-4000-8000-00000000c010', 'account_name', 'Direct');
   exception when insufficient_privilege then ok := true; end;
   if not ok then raise exception '13: member inserted a change request directly'; end if;
+
+  -- 12b. The members check itself refuses a blank-ish name (0066).
+  reset role;
+  ok := false;
+  begin update public.members set full_name = ' a ' where id = 'df000000-0000-4000-8000-00000000c010';
+  exception when check_violation then ok := true; end;
+  if not ok then raise exception '12b: members accepted a one-character name'; end if;
 
   -- ═════ partner partition ═════
   -- 13a. Core national admin and the S1 state admin cannot review a partner member.

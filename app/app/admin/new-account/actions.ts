@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { fullNameField } from "@/lib/full-name";
 import { zodFail } from "@/lib/action-state";
 import { emailField } from "@/lib/email";
 import { createClient } from "@/lib/supabase/server";
@@ -26,7 +27,7 @@ import { roleLabel } from "@/lib/terms";
 // admin, who has no geography, is still contained (review finding F6).
 
 const schema = z.object({
-  full_name: z.string().trim().min(2, "Enter the person's full name."),
+  full_name: fullNameField("Enter the person's full name."),
   email: emailField(),
   // CR-0009 item 1: "before registering any admin, include voter card number".
   vin: z.string().trim().min(1, "Enter the voter's card number (VIN)."),
