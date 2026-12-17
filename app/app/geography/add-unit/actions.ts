@@ -57,20 +57,20 @@ export async function addPollingUnit(_prev: AddUnitState, formData: FormData): P
   if (!name) return { status: "error", message: PU_NAME_INVALID, fieldErrors: { name: PU_NAME_INVALID } };
   const code = normalizePollingUnitCode(parsed.data.code);
 
-  // Resolve the ward's lineage and check it sits in the caller's scope (RLS also
-  // enforces this; the check just yields a clearer message).
   const { data: ward } = await supabase
     .from("wards")
-    .select("id, lga_id, lgas(state_id)")
+    .select("id")
     .eq("id", parsed.data.ward_id)
     .maybeSingle();
   if (!ward) return { status: "error", message: "That ward could not be found." };
-  const wardState = (ward.lgas as { state_id?: string } | null)?.state_id ?? null;
-  const outOfScope =
-    (me.state_id && wardState !== me.state_id) ||
-    (me.lga_id && ward.lga_id !== me.lga_id) ||
-    (me.ward_id && ward.id !== me.ward_id);
-  if (outOfScope) return { status: "error", message: "That ward is outside your own area." };
+  // Asked of the database: the polling_units_insert policy itself answers
+  // (0069), including a partner admin's state ceiling.
+  const { data: inArea, error: areaErr } = await supabase.rpc("can_add_polling_unit", { p_ward: ward.id });
+  if (areaErr) {
+    console.error(`[add-unit] can_add_polling_unit failed: ${areaErr.code}`);
+    return { status: "error", message: "Could not check your area. Please try again." };
+  }
+  if (!inArea) return { status: "error", message: "That ward is outside your own area." };
 
   // Case-insensitive dedupe within the ward, so the same unit is not added twice.
   const { data: existing } = await supabase

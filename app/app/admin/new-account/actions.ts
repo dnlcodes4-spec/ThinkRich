@@ -181,14 +181,25 @@ export async function createAccount(
     };
   }
 
-  // Rule 2: containment. Every scope field the CALLER has set must match the
-  // target's path. A national admin has none set, so nothing constrains them.
-  const outOfScope =
-    (me.state_id && scope.state_id !== me.state_id) ||
-    (me.lga_id && scope.lga_id !== me.lga_id) ||
-    (me.ward_id && scope.ward_id !== me.ward_id) ||
-    (me.polling_unit_id && scope.polling_unit_id !== me.polling_unit_id);
-  if (outOfScope) {
+  // Rule 2: may the caller create this profile here? The profile is written
+  // with the service role below, so RLS never sees it: this is the guard, not a
+  // nicety. It is asked of the database through the caller's own session, and
+  // answered by the profiles_insert policy's own predicate (0069): rank,
+  // partner partition and area, exactly as an RLS insert would be judged.
+  const userClient = await createClient();
+  const { data: allowed, error: allowedErr } = await userClient.rpc("can_create_profile", {
+    p_role: target.role,
+    ...(scope.state_id ? { p_state: scope.state_id } : {}),
+    ...(scope.lga_id ? { p_lga: scope.lga_id } : {}),
+    ...(scope.ward_id ? { p_ward: scope.ward_id } : {}),
+    ...(scope.polling_unit_id ? { p_pu: scope.polling_unit_id } : {}),
+    ...(partnerId ? { p_partner: partnerId } : {}),
+  });
+  if (allowedErr) {
+    console.error(`[new-account] can_create_profile failed: ${allowedErr.code}`);
+    return { status: "error", message: "We could not check that area just now. Please try again." };
+  }
+  if (!allowed) {
     return { status: "error", message: "That area is outside your own.", fieldErrors: { geo: "Out of scope." } };
   }
 
