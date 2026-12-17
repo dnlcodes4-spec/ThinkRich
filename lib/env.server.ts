@@ -30,6 +30,8 @@ export const serverEnvSchema = z
     NEXT_PUBLIC_VAPID_PUBLIC_KEY: optional(
       z.string().regex(base64url, "must be base64url").length(87, "must be 87 characters"),
     ),
+    // Vercel Cron sends it as a bearer token. Unset means the cron routes refuse every call.
+    CRON_SECRET: optional(z.string().min(16, "must be at least 16 characters")),
   })
   .refine((e) => Boolean(e.VAPID_PRIVATE_KEY) === Boolean(e.NEXT_PUBLIC_VAPID_PUBLIC_KEY), {
     message: "set both VAPID keys or neither",
@@ -45,6 +47,7 @@ export function serverEnv(): ServerEnv {
     SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
     VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY,
     NEXT_PUBLIC_VAPID_PUBLIC_KEY: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
+    CRON_SECRET: process.env.CRON_SECRET,
   });
   if (!parsed.success) {
     // Names and rules only, never the values.

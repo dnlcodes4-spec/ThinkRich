@@ -196,6 +196,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **A removed member's photo and login are always cleaned up.** Removing them happens after the
+  database erasure; if that failed it was only logged. The database now records both in the
+  same transaction as the erasure, and the app retries until they are gone: right after each
+  removal and once a day (`/api/cron/erasures`, which needs `CRON_SECRET` set). Migration 0070.
 - **Every stored phone number is proven to be in +234 form.** The format checks on profiles
   and members only covered rows written after they were added; they now hold for every row.
   Partnership requests had no check: one old request with a local number was rewritten to
