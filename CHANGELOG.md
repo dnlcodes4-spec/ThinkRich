@@ -185,6 +185,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Every stored phone number is proven to be in +234 form.** The format checks on profiles
+  and members only covered rows written after they were added; they now hold for every row.
+  Partnership requests had no check: one old request with a local number was rewritten to
+  +234 and the same check now applies. Migration 0067, review F7 item 10.
 - **Server secrets are validated in one place.** The service-role key and the VAPID keys are
   read only through `lib/env.server.ts` (a lint rule enforces it). Unset still means "not
   configured" as before; a value that is set but malformed now fails with a message naming the
