@@ -11,6 +11,9 @@ import { reviewChangeRequest } from "../detail-actions";
 import { LeaderPhotoUpload } from "./leader-photo";
 import { AddMemberEmail } from "./add-email";
 import { MoveMember } from "./move-member";
+import { MemberRole } from "./member-role";
+import { isChangeableRole, manageableRoles, ROLE_RANK, type Role } from "@/app/app/admin/new-account/tiers";
+import { roleLabel } from "@/lib/terms";
 
 export const metadata: Metadata = {
   title: "Voter",
@@ -28,7 +31,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
   // RLS scopes this: only an in-scope member is returned.
   const { data: member } = await supabase
     .from("members")
-    .select("id, membership_number, full_name, date_of_birth, email, vin_id, gender, status, passport_photo_url, state_id, lga_id, ward_id, polling_unit_id, partner_id")
+    .select("id, membership_number, full_name, date_of_birth, email, vin_id, gender, status, passport_photo_url, state_id, lga_id, ward_id, polling_unit_id, partner_id, user_id")
     .eq("id", id)
     .maybeSingle();
   if (!member) notFound();
@@ -59,6 +62,19 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
     const { data } = (await admin?.storage.from("member-photos").createSignedUrl(member.passport_photo_url, 600)) ?? { data: null };
     photoUrl = data?.signedUrl ?? null;
   }
+
+  // Role (CR-0009 §3.3). RLS scopes the profile read the same way it scopes the
+  // update, so a profile we cannot see is one we could not change either.
+  const { data: login } = member.user_id
+    ? await supabase.from("profiles").select("id, role").eq("id", member.user_id).maybeSingle()
+    : { data: null };
+  const roleOptions = manageableRoles(me.role as Role).filter(isChangeableRole);
+  const currentRole = (login?.role ?? null) as Role | null;
+  const canChangeRole =
+    member.status === "active" &&
+    currentRole !== null &&
+    roleOptions.length > 0 &&
+    ROLE_RANK[currentRole] > ROLE_RANK[me.role as Role];
 
   const canReview = isNationalTier(me.role) || isPartnerScoped(me.role) || me.role === "state_admin";
   const requests = reqs.data ?? [];
@@ -119,6 +135,36 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
           </dl>
         </div>
       </div>
+
+      {roleOptions.length > 0 ? (
+        <section className="mt-12 border-t border-border pt-8">
+          <h2 className="text-sm font-semibold text-foreground">Role</h2>
+          <p className="mt-3 text-sm text-foreground">
+            {currentRole ? (
+              <>
+                Holds the role of <span className="font-semibold">{roleLabel(currentRole)}</span>.
+              </>
+            ) : member.user_id ? (
+              "Their account is outside your area, so you cannot see or change their role."
+            ) : (
+              "This voter has no sign-in account yet, so they cannot be given a role."
+            )}
+          </p>
+          {canChangeRole && currentRole === "member" && !member.vin_id ? (
+            <p className="mt-2 text-sm text-muted">
+              Add their voter&apos;s card number (VIN) before promoting them: every role above Member
+              must carry one.
+            </p>
+          ) : canChangeRole && login ? (
+            <MemberRole
+              profileId={login.id}
+              name={member.full_name}
+              currentRole={currentRole!}
+              options={roleOptions}
+            />
+          ) : null}
+        </section>
+      ) : null}
 
       <section className="mt-12 border-t border-border pt-8">
         <h2 className="text-sm font-semibold text-foreground">

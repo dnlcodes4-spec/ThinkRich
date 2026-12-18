@@ -3,7 +3,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createClient } from "@/lib/supabase/server";
 import { requireCaller } from "@/lib/auth/caller";
-import { manageableRoles, type Role } from "@/app/app/admin/new-account/tiers";
+import { isChangeableRole, manageableRoles, type Role } from "@/app/app/admin/new-account/tiers";
 import { roleLabel } from "@/lib/terms";
 import { ChangeRoleButton } from "./change-role-button";
 import { setAdminStatus } from "./actions";
@@ -175,7 +175,7 @@ export default async function TeamPage({
                     id={r.id}
                     name={r.full_name}
                     currentRole={shown}
-                    options={roles}
+                    options={roles.filter(isChangeableRole)}
                   />
                   <DeleteAccountButton id={r.id} name={r.full_name} />
                 </div>

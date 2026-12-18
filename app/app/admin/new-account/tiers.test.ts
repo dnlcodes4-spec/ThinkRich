@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { allowedTargets, scopeColumnsToClear } from "./tiers";
+import { allowedTargets, isChangeableRole, manageableRoles, scopeColumnsToClear } from "./tiers";
 
 // A partner admin shares rank 1 with the national admin, so `allowedTargets`
 // already offers every role strictly below rank 1 and never super_admin,
@@ -40,5 +40,28 @@ describe("scopeColumnsToClear", () => {
 
   it("clears nothing for a polling-unit-level role (leader/unit_coordinator/member)", () => {
     expect(scopeColumnsToClear("polling_unit")).toEqual([]);
+  });
+});
+
+// A role picker is manageableRoles narrowed by isChangeableRole. The super admin
+// manages the unscoped tiers too, but changeRole refuses them, so offering them
+// produced a picker whose top three choices always failed.
+describe("role picker for changeRole", () => {
+  it("never offers an unscoped tier, even to a super admin", () => {
+    expect(manageableRoles("super_admin").filter(isChangeableRole)).toEqual([
+      "state_admin",
+      "lg_admin",
+      "ward_admin",
+      "unit_coordinator",
+      "leader",
+    ]);
+  });
+
+  it("offers a unit coordinator exactly one promotion: leader", () => {
+    expect(manageableRoles("unit_coordinator").filter(isChangeableRole)).toEqual(["leader"]);
+  });
+
+  it("offers a leader nothing", () => {
+    expect(manageableRoles("leader").filter(isChangeableRole)).toEqual([]);
   });
 });

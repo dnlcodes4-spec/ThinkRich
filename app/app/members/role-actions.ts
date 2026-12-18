@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { callerForAction } from "@/lib/auth/caller";
 import { logActivityAs } from "@/lib/activity";
 import { openStateFor } from "@/lib/states";
-import { ROLE_RANK, ROLE_LEVEL, scopeColumnsToClear, type Role } from "@/app/app/admin/new-account/tiers";
+import { CHANGEABLE_ROLES, ROLE_RANK, ROLE_LEVEL, scopeColumnsToClear, type Role } from "@/app/app/admin/new-account/tiers";
 import { roleLabel } from "@/lib/terms";
 
 // Promotion and demotion (T-046 / T-049, CR-0009 §3.3, ADR-0015).
@@ -32,14 +32,7 @@ export type RoleChangeState = {
 
 const schema = z.object({
   profile_id: z.string().uuid(),
-  new_role: z.enum([
-    "state_admin",
-    "lg_admin",
-    "ward_admin",
-    "unit_coordinator",
-    "leader",
-    "member",
-  ]),
+  new_role: z.enum(CHANGEABLE_ROLES),
 });
 
 export async function changeRole(
@@ -161,6 +154,8 @@ export async function changeRole(
 
   revalidatePath("/app/admin/team");
   revalidatePath("/app/members");
+  // The voter record now offers promotion too, and shows the role it holds.
+  revalidatePath("/app/members/[id]", "page");
   return {
     status: "success",
     message: `${target.full_name} is now a ${roleLabel(new_role as Role)}.`,

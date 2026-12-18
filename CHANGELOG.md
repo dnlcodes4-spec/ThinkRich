@@ -14,6 +14,15 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   applied yet; CI runs it on pull requests from this repository (ADR-0019), behind the `production-sql`
   environment. The runner refuses files that could end its transaction and prints errors terse.
   Needs GitHub Actions enabled and the `SUPABASE_DB_PASSWORD` secret in that environment.
+- **Promote a member from their record** (CR-0009 §3.3). A voter's detail page now has a
+  **Role** section showing the role their account holds, with a control to promote them to any role
+  below the viewer's own. Upgrading a member was already allowed by `profiles_update` and the
+  `changeRole` action, but nothing offered it: the Team page lists only people who already hold
+  a role above Member. The page says why promotion isn't possible when the voter has no sign-in
+  account or no VIN. No schema change.
+  Both role pickers (this one and the Team page's) now draw from one list, `CHANGEABLE_ROLES`,
+  shared with the action's schema: a super admin was offered Super Admin, Partner Admin and
+  National Coordinator, which `changeRole` always refused.
 - **Move a voter between organisations** (CR-0026 Chunk B). The super admin can move one
   rank-and-file member between the core movement and a partner, or between partners, from the
   voter's detail page. A new membership number is issued in the destination, the voter's login is
