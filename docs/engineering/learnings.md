@@ -342,3 +342,14 @@ history, or an existing doc.
   in a rolled-back transaction before it is applied, not only the suites that look related.
   Running the suites in CI is still the real fix.
 
+### 2026-12-18 - A flat width-per-character estimate let capitals run off the membership card
+- **Context:** CR-0027 swaps the card's WARD number for the ward's name. Rendering the longest real
+  names showed "OSSAH/PALM/OGUTA/JOS - URBAN II PRIMARY UMUAHIA NORTH" overflowing the card edge.
+- **Lesson:** `fitText` estimated width as 0.5 x font size per character, calibrated on one mixed-case
+  name. Bold capitals are about 0.7, so text in capitals was judged to fit when it did not. The
+  same estimate guarded the NAME line, so a member name typed in capitals had the same exposure.
+  A unit test built on the estimate cannot catch this: it checks the estimate against itself.
+- **Action:** `sansEm` measures per character from the Helvetica Bold widths (Arial is
+  metric-compatible), plus a 7% margin. It was checked by measuring all 8,797 ward names and 774
+  LGA names in Chrome: none renders wider than estimated (worst 0.998). Text-fit changes to the
+  card are verified against a real browser render, not only against the estimate.

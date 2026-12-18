@@ -1,7 +1,7 @@
 # CR-0027: Membership card prints the ward name, not a system-assigned number
 
-- **Status:** Captured <!-- Captured | Assessed | Planned | In Progress | Shipped | Rejected | Deferred -->
-- **Requested by:** Engineer, from a defect found in testing (client to confirm, see §4)
+- **Status:** In Progress <!-- Captured | Assessed | Planned | In Progress | Shipped | Rejected | Deferred -->
+- **Requested by:** Engineer, from a defect found in testing; client confirmed 2026-12-18
 - **Date requested:** 2026-12-17
 - **Channel:** Internal testing
 - **Related:** CR-0009 §3.5 (revisits), T-048, migration `0027_ward_numbers.sql`
@@ -89,7 +89,7 @@ matches no INEC document"). The client chose a number because their sample card 
 
 ## 4. Decision
 
-- **Proceed, pending client confirmation.** Recommend option 1 from CR-0009 §3.5: print the
+- **Proceed. Client confirmed 2026-12-18.** Recommend option 1 from CR-0009 §3.5: print the
   ward name. Alternatives considered:
   - *Read the number out of the name when it has one, otherwise use the ordinal.* Rejected:
     it fixes 21 wards and leaves about 8,770 printing an invented number, so the card would
@@ -102,19 +102,59 @@ matches no INEC document"). The client chose a number because their sample card 
   contradicts the name. We recommend printing the ward name instead. OK to switch?"
 - **Needs an ADR?** No. It changes no structure, and the CR-0009 decision record is enough.
 
+## 4a. Design review (2026-12-18)
+
+Two builds were rejected on sight by the engineer before the layout below was accepted:
+
+1. Each row sized on its own, the ward hung below its label: the wrapped ward was far smaller than
+   its neighbours, crowded the watermark text, and broke "URBAN / II".
+2. The same, with a long NAME shrunk to fit: "Adebayo Oluwaseun Ogunleye" came out at ~34px beside
+   62px rows, sitting on the label's baseline so it looked low, with every value starting at a
+   different x.
+
+Options rendered on real data and compared (values at 62px vs 50px; values after their own label
+vs one shared column). **Accepted layout:**
+
+- **One value size per card, 50px**, a step below the 62px labels. Rows never shrink on their own;
+  a value that doesn't fit **wraps** onto balanced lines (up to three). Only if a value can't fit
+  even then does the card's one size come down, for every row together.
+- **Every value centred on its label's capitals**, not hung from its baseline.
+- **One shared value column** just clear of the widest label (GENDER:), replacing the
+  start-after-own-label layout of the client's filled sample. Cost accepted: a wider gap after
+  "L.G:".
+- **Known limitation: the gap after "L.G:" is ~265px** against 40-150px for the other labels.
+  The labels are baked into the client's artwork ("L.G:" ends at x=898, "GENDER:" at x=1105), and
+  a shared column must clear the widest, so the shortest label always gets the widest gap. Shipped
+  as is (engineer's decision, 2026-12-18); the fix is T-114.
+- **Each row only uses the space its neighbours leave**; a wrapped ward stays 10px clear of the
+  watermark text. Breaks prefer the value's own separators, never split a numeral from its word,
+  and avoid stray short lines.
+
+Measured on real data: 906 of 909 members' cards set at 50px (3 at 44-49px), 501 names on two
+lines, nothing truncated; 8,779 of 8,797 wards give a 50px card, the rest 41-49px. Enforced by
+tests: one size per card, centred within 1.5px, one shared column, no row touching the next, every
+line inside the card edge.
+
 ## 5. Plan
 
 Tasks on the [task board](../task-board.md):
 
 
-- [ ] **T-111**: Card WARD line prints `wards.name` (CardData `wardName: string`), updating
+- [x] **T-111**: Card WARD line prints `wards.name` (CardData `wardName: string`), updating
   the card route and the organization-page preview and copy.
-- [ ] **T-113**: Card text fitting that holds for real data. Per-character width estimate
+- [x] **T-113**: Card text fitting that holds for real data. Per-character width estimate
   (shared by every row), two-line wrap for WARD with a ~40px floor, word-boundary truncation as
   the last resort. Unit tests use the longest real names as fixtures: the 58-char mixed-case,
   the 53-char capitals, a 21-char capitals worst case, and a capitals full NAME. Each must
   stay inside the card's right edge. Visual check of rendered cards before sign-off. Ships with
   or before T-111, never after: T-111 alone would put overflowing text on cards.
+  _Done together with T-111 on `feat/cr-0027-card-ward-name`. As built after the design review
+  (§4a): one value size per card, shared column, values centred and wrapped rather than shrunk. Checked in Chrome against all 8,797 ward and 774 LGA names: none
+  renders wider than estimated._
+- [ ] **T-114** *(blocked on the client)*: Request the membership card blank **without the
+  labels printed on it**. We then draw NAME/GENDER/STATE/L.G/WARD ourselves, right-aligned so the
+  colons line up, with every value one equal gap after them. Removes the wide L.G gap and stops
+  label positions being measured off the image.
 - [ ] **T-112** *(later, contract step)*: Once T-111 has shipped and nothing reads
   `wards.ward_number`, decide whether to drop the column and its `wards_assign_number` trigger
   (also referenced by the CR-0023 self-service ward add). Optional; it costs nothing to keep.
@@ -127,4 +167,4 @@ data work.
 ## 7. Outcome
 
 - **Shipped in:** —
-- **Client confirmed:** —
+- **Client confirmed:** yes, 2026-12-18
