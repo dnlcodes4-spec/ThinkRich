@@ -172,6 +172,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   cannot be moved out of the role until those members are reassigned. Enforced by a trigger.
 
 ### Changed
+- **The membership card prints the ward's name** (CR-0027). WARD showed `wards.ward_number`, a
+  number the system assigned by sorting each LGA's wards alphabetically. It matched no official
+  code and contradicted names like "Ward 12 SW9 (II)", which printed as 4 (21 of the 23 wards
+  named "Ward N" printed a different number). Confirmed with the client 2026-12-18.
 - **The architecture overview describes the app as it is, and the service role has written
   rules.** `docs/architecture/overview.md` is rewritten from the code. ADR-0020 lists the only
   reasons to use the service role, and a lint rule allows importing it only in the files that
@@ -209,6 +213,13 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Card text no longer runs off the membership card.** Widths were estimated as half the font
+  size per character, which is too narrow for capitals: long values in capitals (ward names, and
+  member names typed in capitals) overflowed the right edge. Widths are now measured per
+  character. The values were also re-laid out (CR-0027 design review): every value on a card is
+  one size, starts on one shared column, and is centred on its label; a long name or ward wraps
+  onto balanced lines instead of shrinking on its own. Checked
+  in Chrome against every ward and LGA name on record.
 - **A removed member's photo and login are always cleaned up.** Removing them happens after the
   database erasure; if that failed it was only logged. The database now records both in the
   same transaction as the erasure, and the app retries until they are gone: right after each
