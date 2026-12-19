@@ -123,8 +123,9 @@
   --color-danger:  var(--danger);  --color-danger-soft:  var(--danger-soft);
   --color-info:    var(--info);    --color-info-soft:    var(--info-soft);
 
-  --font-sans: var(--font-hanken);
-  --font-mono: var(--font-jetbrains-mono);
+  /* Extra character sets first: see app/fonts/text.ts. */
+  --font-sans: var(--font-hanken-ext), var(--font-hanken-vi), var(--font-hanken);
+  --font-mono: var(--font-jetbrains-mono-ext), var(--font-jetbrains-mono-vi), var(--font-jetbrains-mono);
   /* `font-display` uses `--font-display-face` when a surface sets it (Think-Winners
      overrides it to its serif for its subtree); otherwise it falls back to the
      ThinkRich default, Zodiak. Georgia/serif is the last-resort system fallback. */

@@ -10,7 +10,7 @@ Chosen deliberately (see [ADR-0009](../architecture/decisions/0009-type-system.m
 scaffold default and has been replaced.
 
 - **UI / body:** **Hanken Grotesk** — a warm humanist grotesque with a large x-height and honest
-  numerals, picked for legibility on low-cost phones in sunlight. Loaded via `next/font/google`.
+  numerals, picked for legibility on low-cost phones in sunlight. Files in `app/fonts/hanken-grotesk/`.
 - **Display (ThinkRich Community):** **Zodiak** — a distinctive contemporary serif (Fontshare,
   self-hosted via `next/font/local`; licence in `app/fonts/zodiak/`); its italic carries the gold
   display accents. Applied through the `--font-display-face` custom property.
@@ -21,8 +21,12 @@ scaffold default and has been replaced.
   JetBrains Mono; the intent is to fold numerals onto Hanken's `tabular-nums` and keep to **two
   families** total for PWA weight.
 
-Load fonts via `next/font` (already set up) for performance and no layout shift. Aim for no more
-than two font families total.
+Load fonts via `next/font/local` (already set up) for performance and no layout shift. **Every font
+file is in `app/fonts/`; do not use `next/font/google`**, which downloads from Google during each
+build and kept failing CI. A text font needs its `latin-ext` and `vietnamese` files as well as
+`latin`: they hold letters such as ẹ, ọ, ị and ụ (see `app/fonts/text.ts`). None of the current
+typefaces has ṣ or ₦, which show in the fallback font. Aim for no more than two font families
+total.
 
 ## Type scale
 
