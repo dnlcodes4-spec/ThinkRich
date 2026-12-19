@@ -216,7 +216,7 @@ export function SearchSelect({
                         isActive ? "bg-primary/10 text-foreground" : "text-foreground",
                       )}
                     >
-                      <span className="truncate">{opt.name}</span>
+                      <span className="min-w-0 break-words">{opt.name}</span>
                       {isSelected ? <span className="text-xs font-semibold text-primary">Selected</span> : null}
                     </li>
                   );

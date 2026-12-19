@@ -181,6 +181,12 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   fill, actions that were small text links are buttons, and buttons, filter chips, tabs, back links
   and header icons are at least 44px tall below the desktop layout. The States page is a card list
   on phones: its table hid the Activate button off the right edge.
+- **Less scrolling on a phone.** The Team page picks the level from a dropdown instead of eight
+  chips, a voter's page shows their details before the photo, and long names wrap instead of
+  being cut off.
+- **"Voter" for the people leaders register, everywhere** (CR-0020 follow-up). Screens and messages
+  that still said "member" for them now match; "member" is kept for the whole movement. Search
+  hints are short enough to read on a phone.
 - **The membership card prints the ward's name** (CR-0027). WARD showed `wards.ward_number`, a
   number the system assigned by sorting each LGA's wards alphabetically. It matched no official
   code and contradicted names like "Ward 12 SW9 (II)", which printed as 4 (21 of the 23 wards

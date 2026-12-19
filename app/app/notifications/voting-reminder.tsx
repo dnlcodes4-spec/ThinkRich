@@ -26,7 +26,7 @@ export function VotingReminderButton() {
     <div className="rounded-card border border-border bg-surface p-5">
       <p className="text-sm font-semibold text-foreground">Send a voting reminder</p>
       <p className="mt-1 text-sm text-muted">
-        Nudges every member in your scope who has a login to check their candidates. Personalised by
+        Nudges every voter in your scope who has a login to check their candidates. Personalised by
         LGA where a chairman candidate is set; links to their voting screen.
       </p>
       <form action={action} className="mt-4 flex flex-wrap gap-2">

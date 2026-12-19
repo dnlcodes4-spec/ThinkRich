@@ -507,7 +507,7 @@ async function CoordinatorHome({
           href="/app/notifications"
           icon="bell"
           label="Send announcement"
-          desc={isCommunityPartner ? "Message your members" : "Message members in your area"}
+          desc={isCommunityPartner ? "Message your members" : "Message voters in your area"}
         />
         {isCommunityPartner ? null : (
           <Tile href="/app/kym" icon="verify" label="Verify a leader" desc="Confirm a leader is genuine" />

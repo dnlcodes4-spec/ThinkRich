@@ -112,7 +112,7 @@ function IssuedPassword({ value, label }: { value?: string; label: string }) {
     <div className="flex flex-col gap-1 text-xs">
       <span className="text-muted">{label}</span>
       <TempPassword value={value} />
-      <span className="text-muted">Shown once. Give it to the member.</span>
+      <span className="text-muted">Shown once. Give it to the voter.</span>
     </div>
   );
 }

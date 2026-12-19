@@ -25,7 +25,7 @@ export default function AppNotFound() {
           href="/app/members"
           className="inline-flex min-h-11 items-center justify-center rounded-md border border-ring px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted"
         >
-          View members
+          View voters
         </Link>
       </div>
     </main>

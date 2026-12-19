@@ -21,7 +21,7 @@ export function AddMemberEmail({ memberId }: { memberId: string }) {
           <div className="mt-2 flex flex-col gap-1 text-xs text-muted">
             <span>Login created. Temp password:</span>
             <TempPassword value={state.tempPassword} />
-            <span>Shown once. Give it to the member.</span>
+            <span>Shown once. Give it to the voter.</span>
           </div>
         ) : (
           <p className="mt-1 text-xs text-muted">{state.message ?? "Email saved."}</p>

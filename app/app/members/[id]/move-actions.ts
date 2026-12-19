@@ -27,7 +27,7 @@ export async function moveMember(_prev: MoveState, formData: FormData): Promise<
   const caller = await callerForAction();
   if (!caller.ok) return { status: "error", message: caller.message };
   if (caller.profile.role !== "super_admin") {
-    return { status: "error", message: "Only a super admin can move a member between organisations." };
+    return { status: "error", message: "Only a super admin can move a voter between organisations." };
   }
 
   const supabase = await createClient();
@@ -49,10 +49,10 @@ export async function moveMember(_prev: MoveState, formData: FormData): Promise<
   if (error || !newNumber) {
     return {
       status: "error",
-      message: error?.message ?? "Could not move the member. Please try again.",
+      message: error?.message ?? "Could not move the voter. Please try again.",
     };
   }
 
   revalidatePath(`/app/members/${parsed.data.member_id}`);
-  return { status: "success", message: "Member moved.", newNumber: newNumber as string };
+  return { status: "success", message: "Voter moved.", newNumber: newNumber as string };
 }

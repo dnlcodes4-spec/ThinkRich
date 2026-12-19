@@ -49,7 +49,7 @@ describe("RegisterMemberForm", () => {
     await user.type(screen.getByLabelText("Email"), "ada@example.com");
     // Phone left blank on purpose, to trigger the error path.
 
-    await user.click(screen.getByRole("button", { name: "Register member" }));
+    await user.click(screen.getByRole("button", { name: "Register voter" }));
 
     // The action ran, and the form did not unmount to the success receipt.
     expect(register).toHaveBeenCalledTimes(1);
@@ -75,7 +75,7 @@ describe("RegisterMemberForm", () => {
     const user = userEvent.setup();
     render(<RegisterMemberForm pollingUnitId={null} leaders={[]} />);
     await user.type(screen.getByLabelText("Full name"), "Ada Obi");
-    await user.click(screen.getByRole("button", { name: "Register member" }));
+    await user.click(screen.getByRole("button", { name: "Register voter" }));
 
     expect(await screen.findByText("TWM-OY-10-000123")).toBeInTheDocument();
   });
