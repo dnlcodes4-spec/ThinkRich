@@ -228,6 +228,9 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Builds no longer depend on Google Fonts.** The three Google typefaces are kept in the project
+  instead of being downloaded during each build, which had been failing CI now and then. Nothing
+  looks different, and letters such as ẹ, ọ, ị and ụ are still covered.
 - **Card text no longer runs off the membership card.** Widths were estimated as half the font
   size per character, which is too narrow for capitals: long values in capitals (ward names, and
   member names typed in capitals) overflowed the right edge. Widths are now measured per

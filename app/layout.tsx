@@ -1,15 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Hanken_Grotesk, JetBrains_Mono } from "next/font/google";
 import localFont from "next/font/local";
+import { monoVariables, sansVariables } from "./fonts/text";
 import "./globals.css";
-
-// Body — Hanken Grotesk: warm, humanist, highly legible. Replaces Geist (the
-// create-next-app default that reads as a templated/AI build).
-const sans = Hanken_Grotesk({
-  variable: "--font-hanken",
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-});
 
 // Display — Zodiak (Fontshare, self-hosted): a distinctive contemporary serif
 // for headlines; the ThinkRich Community voice. Variable weight + true italic
@@ -22,11 +14,6 @@ const display = localFont({
     { path: "./fonts/zodiak/Zodiak-Variable.woff2", weight: "100 900", style: "normal" },
     { path: "./fonts/zodiak/Zodiak-VariableItalic.woff2", weight: "100 900", style: "italic" },
   ],
-});
-
-const mono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
@@ -50,7 +37,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${sans.variable} ${display.variable} ${mono.variable} h-full antialiased`}
+      className={`${sansVariables} ${display.variable} ${monoVariables} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {children}

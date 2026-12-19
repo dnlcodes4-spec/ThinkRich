@@ -1,14 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces } from "next/font/google";
-
-// Display serif — echoes the italic-serif tagline in the movement's own logo,
-// so it's brand-grounded, not decorative. Scoped to the marketing surface.
-const display = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-fraunces",
-  style: ["normal", "italic"],
-  weight: ["400", "500", "600", "700", "900"],
-});
+import { frauncesVariables } from "@/app/fonts/fraunces";
 
 export const metadata: Metadata = {
   title: "Think-Winners Movement: Thinking Together, Winning Together",
@@ -26,8 +17,12 @@ export default function ThinkWinnersLayout({
   return (
     <div
       data-brand="think-winners"
-      className={display.variable}
-      style={{ "--font-display-face": "var(--font-fraunces)" } as React.CSSProperties}
+      className={frauncesVariables}
+      style={
+        {
+          "--font-display-face": "var(--font-fraunces-ext), var(--font-fraunces-vi), var(--font-fraunces)",
+        } as React.CSSProperties
+      }
     >
       {children}
     </div>
