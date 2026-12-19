@@ -22,7 +22,7 @@ export function CandidateTabs({ showAreas }: { showAreas: boolean }) {
             href={t.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "-mb-px border-b-2 px-3 py-2 text-sm font-semibold transition-colors",
+              "-mb-px inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-semibold transition-colors",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               active
                 ? "border-primary text-foreground"

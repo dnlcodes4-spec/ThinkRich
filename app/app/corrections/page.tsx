@@ -6,6 +6,7 @@ import { requireCaller } from "@/lib/auth/caller";
 import { fieldLabel } from "@/app/app/members/change-request-fields";
 import { reviewChangeRequest } from "@/app/app/members/detail-actions";
 import { isNationalTier, isPartnerScoped } from "@/lib/terms";
+import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Correction requests",
@@ -41,7 +42,7 @@ export default async function CorrectionsPage() {
           Correction requests
         </h1>
         <p className="text-sm text-muted">This area is for leaders and coordinators.</p>
-        <Link href="/app" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
           Back to your area
         </Link>
       </main>
@@ -125,16 +126,16 @@ export default async function CorrectionsPage() {
                   <form action={reviewChangeRequest}>
                     <input type="hidden" name="request_id" value={r.id} />
                     <input type="hidden" name="decision" value="approve" />
-                    <button className="min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover">
+                    <Button type="submit" size="sm">
                       Approve &amp; apply
-                    </button>
+                    </Button>
                   </form>
                   <form action={reviewChangeRequest}>
                     <input type="hidden" name="request_id" value={r.id} />
                     <input type="hidden" name="decision" value="reject" />
-                    <button className="min-h-9 rounded-md border border-danger/50 px-3 text-xs font-semibold text-danger transition-colors hover:bg-danger-soft">
+                    <Button type="submit" variant="destructive" size="sm">
                       Decline
-                    </button>
+                    </Button>
                   </form>
                 </div>
               ) : null}

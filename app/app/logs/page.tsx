@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireCaller } from "@/lib/auth/caller";
 import { roleLabel } from "@/lib/terms";
 import { ACTION_META, ACTION_KEYS } from "@/lib/activity-meta";
+import { chipClasses } from "@/components/ui/chip";
 
 export const metadata: Metadata = {
   title: "Activity",
@@ -58,7 +59,7 @@ export default async function LogsPage({
           Your account isn&apos;t fully active yet, so this is hidden. Add your voter&apos;s card
           number to unlock it.
         </p>
-        <Link href="/app/account" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/app/account" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
           Go to your account
         </Link>
       </main>
@@ -70,7 +71,7 @@ export default async function LogsPage({
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-16">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Activity</h1>
         <p className="text-sm text-muted">This area is for the National Coordinator or owner.</p>
-        <Link href="/app" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
           Back to your area
         </Link>
       </main>
@@ -106,11 +107,7 @@ export default async function LogsPage({
       <div className="mt-6 flex flex-wrap gap-2">
         <Link
           href="/app/logs"
-          className={
-            action
-              ? "rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-muted hover:bg-surface-muted"
-              : "rounded-full border border-primary bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
-          }
+          className={chipClasses(!action)}
         >
           All
         </Link>
@@ -118,11 +115,7 @@ export default async function LogsPage({
           <Link
             key={key}
             href={`/app/logs?action=${encodeURIComponent(key)}`}
-            className={
-              action === key
-                ? "rounded-full border border-primary bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
-                : "rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-muted hover:bg-surface-muted"
-            }
+            className={chipClasses(action === key)}
           >
             {ACTION_META[key].label}
           </Link>

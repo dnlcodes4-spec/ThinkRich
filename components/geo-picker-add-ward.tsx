@@ -43,7 +43,7 @@ export function GeoPickerAddWard({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="self-start text-sm font-semibold text-primary underline-offset-4 hover:underline"
+        className="self-start inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0"
       >
         Can&apos;t find your ward? Add it
       </button>

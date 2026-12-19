@@ -108,13 +108,9 @@ export function VinPrompt() {
               <Button type="submit" loading={pending}>
                 Save and activate
               </Button>
-              <button
-                type="button"
-                onClick={dismiss}
-                className="text-sm font-semibold text-muted underline-offset-4 hover:text-foreground hover:underline"
-              >
+              <Button variant="secondary" onClick={dismiss}>
                 Not now
-              </button>
+              </Button>
             </div>
           </form>
         )}

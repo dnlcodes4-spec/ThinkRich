@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { changeRole, type RoleChangeState } from "@/app/app/members/role-actions";
 import { roleLabel, type Role } from "@/lib/terms";
+import { Button } from "@/components/ui/button";
 
 const initial: RoleChangeState = { status: "idle" };
 
@@ -31,13 +32,9 @@ export function ChangeRoleButton({
 
   if (!open && state.status !== "success") {
     return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="min-h-9 rounded-md border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:bg-surface-muted"
-      >
+      <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
         Change role
-      </button>
+      </Button>
     );
   }
 
@@ -57,7 +54,7 @@ export function ChangeRoleButton({
           name="new_role"
           defaultValue=""
           required
-          className="min-h-9 rounded-sm border border-border bg-surface px-2 text-xs capitalize text-foreground focus:outline-2 focus:outline-offset-1 focus:outline-ring"
+          className="min-h-11 w-full rounded-sm border border-border bg-surface px-3 text-base capitalize sm:w-auto lg:min-h-9 lg:px-2 lg:text-sm text-foreground focus:outline-2 focus:outline-offset-1 focus:outline-ring"
         >
           <option value="" disabled>
             Move {name} to&hellip;
@@ -68,20 +65,12 @@ export function ChangeRoleButton({
             </option>
           ))}
         </select>
-        <button
-          type="submit"
-          disabled={pending}
-          className="min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60"
-        >
-          {pending ? "Saving…" : "Apply"}
-        </button>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="min-h-9 rounded-md px-2 text-xs font-semibold text-muted hover:text-foreground"
-        >
+        <Button type="submit" size="sm" loading={pending}>
+          Apply
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => setOpen(false)}>
           Cancel
-        </button>
+        </Button>
       </form>
       {state.status === "error" && state.message ? (
         // Carries the database's own wording for a blocked demotion, which names

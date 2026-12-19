@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 // Shown when a staff account (any non-member role) has no membership record yet
 // (CR-0014). Everyone is a member of the movement; this nudges staff to complete
@@ -68,13 +69,9 @@ export function CompleteMembershipPrompt() {
           >
             Complete membership
           </Link>
-          <button
-            type="button"
-            onClick={dismiss}
-            className="text-sm font-semibold text-muted underline-offset-4 hover:text-foreground hover:underline"
-          >
+          <Button variant="secondary" onClick={dismiss}>
             Not now
-          </button>
+          </Button>
         </div>
       </div>
     </div>

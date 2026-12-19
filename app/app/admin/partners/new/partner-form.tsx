@@ -4,10 +4,11 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { VinInput } from "@/components/ui/vin-input";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import { NATIONWIDE_LABEL, PARTNER_KIND_LABELS, PARTNER_KINDS } from "@/lib/partners";
 import { onboardPartner, type OnboardPartnerResult } from "./actions";
+import { TempPassword } from "@/components/ui/temp-password";
 
 // The action's result has no "idle" member, so the starting state is an error
 // with no message: FormError renders nothing until a submit actually fails.
@@ -68,13 +69,13 @@ function Inner({
 
   if (state.status === "success") {
     return (
-      <div className="rounded-card border border-border bg-surface p-6">
+      <div className="rounded-card border border-border bg-surface p-4 sm:p-6">
         <p className="text-sm font-semibold text-foreground">Partner onboarded</p>
-        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+        <dl className="mt-4 grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-y-2 text-sm">
           <dt className="text-muted">Admin email</dt>
           <dd className="font-medium break-all">{state.email}</dd>
           <dt className="text-muted">Temp password</dt>
-          <dd className="font-mono font-bold">{state.tempPassword}</dd>
+          <dd><TempPassword value={state.tempPassword} /></dd>
         </dl>
         <p className="mt-4 rounded-md bg-surface-muted p-3 text-xs text-muted">
           Share these credentials with the partner&apos;s first admin. Ask them to change the
@@ -85,7 +86,7 @@ function Inner({
           {state.partnerId ? (
             <Link
               href={`/app/admin/partners/${state.partnerId}`}
-              className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+              className={buttonClasses({ variant: "secondary" })}
             >
               Open this partner
             </Link>

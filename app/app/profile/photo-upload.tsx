@@ -68,7 +68,7 @@ function Inner({ currentUrl, onReset }: { currentUrl: string | null; onReset: ()
           const f = e.target.files?.[0];
           setPreview(f ? URL.createObjectURL(f) : null);
         }}
-        className="block w-40 text-xs text-muted file:mr-3 file:rounded-md file:border-0 file:bg-surface-muted file:px-3 file:py-2 file:text-xs file:font-semibold file:text-foreground hover:file:bg-border"
+        className="block w-full text-xs text-muted sm:w-40 file:mr-3 file:min-h-11 file:rounded-md file:border file:border-solid file:border-ring file:bg-primary/8 file:px-4 file:text-sm file:font-semibold file:text-foreground hover:file:bg-primary/15"
       />
 
       <FormError message={error} />

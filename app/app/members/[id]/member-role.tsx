@@ -35,7 +35,7 @@ export function MemberRole({
 
   return (
     <details className="mt-4 rounded-card border border-border bg-surface-muted p-4">
-      <summary className="cursor-pointer text-sm font-semibold text-foreground">
+      <summary className="-m-4 cursor-pointer p-4 text-sm font-semibold text-foreground">
         {isMember ? "Promote this voter" : "Change their role"}
       </summary>
       {state.status === "success" ? (

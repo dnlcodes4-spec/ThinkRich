@@ -46,7 +46,7 @@ export default async function RegisterMemberPage({
           Register a voter
         </h1>
         <p className="text-sm text-muted">Your role cannot register voters.</p>
-        <Link href="/app" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
           Back to your area
         </Link>
       </main>
@@ -122,7 +122,7 @@ export default async function RegisterMemberPage({
           Register a voter
         </h1>
         <p className="text-sm text-muted">That polling unit could not be found.</p>
-        <Link href="/app/register" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/app/register" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
           Start again
         </Link>
       </main>

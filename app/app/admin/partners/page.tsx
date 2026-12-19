@@ -6,6 +6,7 @@ import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { NotConfigured } from "@/components/ui/not-configured";
 import { EmptyState } from "@/components/ui/empty-state";
 import { NATIONWIDE_LABEL, PARTNER_KIND_LABELS } from "@/lib/partners";
+import { buttonClasses } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Partners",
@@ -25,7 +26,7 @@ export default async function PartnersPage() {
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-16">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Partners</h1>
         <p className="text-sm text-muted">This area is for the super admin.</p>
-        <Link href="/app" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
           Back to your area
         </Link>
       </main>
@@ -76,13 +77,13 @@ export default async function PartnersPage() {
         <div className="flex flex-wrap items-center gap-3">
           <Link
             href="/app/admin/partners/requests"
-            className="min-h-11 rounded-md border border-border px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted"
+            className={buttonClasses({ variant: "secondary" })}
           >
             Requests{newRequests > 0 ? ` (${newRequests} new)` : ""}
           </Link>
           <Link
             href="/app/admin/partners/new"
-            className="min-h-11 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+            className={buttonClasses()}
           >
             Onboard a partner
           </Link>
@@ -96,7 +97,7 @@ export default async function PartnersPage() {
             action={
               <Link
                 href="/app/admin/partners/new"
-                className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                className={buttonClasses()}
               >
                 Onboard the first one
               </Link>
