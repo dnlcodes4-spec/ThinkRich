@@ -117,7 +117,7 @@ export default async function CompleteMembershipPage({
         <p className="text-sm text-muted">That polling unit could not be found.</p>
         <Link
           href="/app/account/membership"
-          className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0"
         >
           Start again
         </Link>

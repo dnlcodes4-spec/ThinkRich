@@ -322,7 +322,7 @@ async function LeaderHome({ userId, firstName }: { userId?: string; firstName: s
           </h2>
           <Link
             href="/app/members"
-            className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0"
           >
             View all
           </Link>

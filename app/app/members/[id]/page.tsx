@@ -14,6 +14,7 @@ import { MoveMember } from "./move-member";
 import { MemberRole } from "./member-role";
 import { isChangeableRole, manageableRoles, ROLE_RANK, type Role } from "@/app/app/admin/new-account/tiers";
 import { roleLabel } from "@/lib/terms";
+import { Button, buttonClasses } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Voter",
@@ -82,7 +83,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-12">
-      <Link href="/app/members" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+      <Link href="/app/members" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
         ← All members
       </Link>
 
@@ -95,7 +96,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
           {member.status === "active" ? (
             <a
               href={`/app/members/${member.id}/card`}
-              className="inline-flex min-h-11 items-center rounded-md border border-border bg-surface px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted"
+              className={buttonClasses({ variant: "secondary" })}
             >
               Download card
             </a>
@@ -192,16 +193,16 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
                     <form action={reviewChangeRequest}>
                       <input type="hidden" name="request_id" value={r.id} />
                       <input type="hidden" name="decision" value="approve" />
-                      <button className="min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary-hover">
+                      <Button type="submit" size="sm">
                         Approve &amp; apply
-                      </button>
+                      </Button>
                     </form>
                     <form action={reviewChangeRequest}>
                       <input type="hidden" name="request_id" value={r.id} />
                       <input type="hidden" name="decision" value="reject" />
-                      <button className="min-h-9 rounded-md border border-danger/50 px-3 text-xs font-semibold text-danger hover:bg-danger-soft">
+                      <Button type="submit" variant="destructive" size="sm">
                         Decline
-                      </button>
+                      </Button>
                     </form>
                   </div>
                 ) : null}

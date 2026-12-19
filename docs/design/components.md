@@ -17,13 +17,19 @@ Hierarchy is enforced by variant — **one primary action per view**.
 |---------|------|-----|
 | **Primary** | navy-700 fill, white text | the main action (Submit, Save, Register) |
 | **Accent** | gold-500 fill, **navy-900 text** | celebratory/high-emphasis (Join Now, Download Card) |
-| **Secondary** | navy outline, navy text, transparent fill | alternative actions |
+| **Secondary** | navy outline, dark text, light navy tint fill (never transparent: it read as plain text on a phone) | alternative actions |
 | **Ghost** | no border, navy text, tinted hover | low-emphasis, toolbars |
-| **Destructive** | danger fill/outline, danger text | delete, opt-out, deactivate |
+| **Destructive** | danger outline, danger text, soft danger fill | delete, opt-out, deactivate |
 | **Link** | navy text, underline on hover | inline navigation |
 
-- **Sizes:** `sm` (32px), `md` (40px, default), `lg` (48px, primary mobile CTAs). Never below the
-  44px touch target on mobile (pad the hit area even if the visual is smaller).
+- **Sizes:** `md` (44px, default), `lg` (48px, primary mobile CTAs), `sm` (44px on phones and
+  tablets, 36px from `lg` up, for dense rows), `compact` (44px tall, narrow, for a button sharing
+  a phone-width row). Nothing tappable is under 44px below `lg`.
+- **Never hand-write a button.** Use `<Button>`; for a link that looks like a button use
+  `buttonClasses()`; for a filter use `chipClasses()`. An action is never a bare text link.
+- **One-tap actions that bite** (reset a password, deactivate, remove) use `<ConfirmSubmit>`,
+  which asks on the first tap and submits on the second.
+- **Generated passwords** are shown with `<TempPassword>`, which puts a Copy button beside them.
 - **Loading:** show a spinner + keep the label (or "Saving…"); disable to prevent double-submit
   (critical for registration — avoids duplicate members).
 - **Icon buttons:** must have an `aria-label`; 44px target.

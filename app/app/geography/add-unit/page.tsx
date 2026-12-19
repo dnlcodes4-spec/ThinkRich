@@ -30,7 +30,7 @@ export default async function AddPollingUnitPage({
           Add a polling unit
         </h1>
         <p className="text-sm text-muted">Your role cannot add polling units.</p>
-        <Link href="/app" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
           Back to your area
         </Link>
       </main>

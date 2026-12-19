@@ -15,6 +15,8 @@ import { ConstituencyChooser } from "./constituency-chooser";
 import { GeoPicker } from "@/components/geo-picker";
 import { deleteCandidacy } from "./actions";
 import { CandidateTabs } from "./tabs";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 
 export const metadata: Metadata = {
   title: "Manage candidates",
@@ -59,7 +61,7 @@ export default async function ManageCandidatesPage({
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-16">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Manage candidates</h1>
         <p className="text-sm text-muted">Your role does not manage candidates.</p>
-        <Link href="/app" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
           Back to your area
         </Link>
       </main>
@@ -188,18 +190,21 @@ export default async function ManageCandidatesPage({
                 {c.party_id ? <span className="text-xs text-muted">{partyMap.get(c.party_id)?.acronym}</span> : null}
                 {c.is_endorsed ? <span className="text-xs font-semibold text-accent">Our candidate</span> : null}
                 <span className="text-xs text-muted">{c.is_published ? "Visible" : "Draft"}</span>
-                <span className="ml-auto flex items-center gap-3">
+                <span className="flex w-full flex-wrap items-start gap-2 sm:ml-auto sm:w-auto">
                   <Link
                     href={`/app/admin/candidates?office=${c.office_type_id}&edit=${c.id}`}
-                    className="text-xs font-semibold text-primary underline-offset-4 hover:underline"
+                    className={buttonClasses({ variant: "secondary", size: "sm" })}
                   >
                     Edit
                   </Link>
                   <form action={deleteCandidacy}>
                     <input type="hidden" name="id" value={c.id} />
-                    <button type="submit" className="text-xs font-semibold text-danger underline-offset-4 hover:underline">
-                      Remove
-                    </button>
+                    <ConfirmSubmit
+                      label="Remove"
+                      question={`Remove ${c.full_name}?`}
+                      confirmLabel="Yes, remove"
+                      destructive
+                    />
                   </form>
                 </span>
               </li>
@@ -227,12 +232,9 @@ export default async function ManageCandidatesPage({
               ))}
             </select>
           </label>
-          <button
-            type="submit"
-            className="min-h-11 shrink-0 rounded-sm border border-border bg-surface-muted px-4 text-sm font-semibold text-foreground hover:bg-border"
-          >
+          <Button type="submit" className="shrink-0">
             Continue
-          </button>
+          </Button>
         </form>
       </section>
 

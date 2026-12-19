@@ -8,6 +8,9 @@ import { roleLabel } from "@/lib/terms";
 import { ChangeRoleButton } from "./change-role-button";
 import { setAdminStatus } from "./actions";
 import { DeleteAccountButton } from "./delete-account";
+import { Button } from "@/components/ui/button";
+import { chipClasses } from "@/components/ui/chip";
+import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 
 export const metadata: Metadata = {
   title: "Team",
@@ -51,7 +54,7 @@ export default async function TeamPage({
           <p className="text-sm text-muted">
             A community partner has one admin and a member list; there are no sub-accounts to manage.
           </p>
-          <Link href="/app" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+          <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
             Back to your area
           </Link>
         </main>
@@ -64,7 +67,7 @@ export default async function TeamPage({
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-16">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Team</h1>
         <p className="text-sm text-muted">Your role does not manage a team.</p>
-        <Link href="/app" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
           Back to your area
         </Link>
       </main>
@@ -108,11 +111,7 @@ export default async function TeamPage({
               key={r}
               href={`/app/admin/team?level=${r}`}
               aria-current={r === shown ? "page" : undefined}
-              className={
-                r === shown
-                  ? "rounded-full border border-accent/40 bg-surface px-3 py-1.5 text-xs font-semibold capitalize text-accent"
-                  : "rounded-full border border-border bg-surface-muted px-3 py-1.5 text-xs font-semibold capitalize text-muted hover:text-foreground"
-              }
+              className={chipClasses(r === shown, "capitalize")}
             >
               {roleLabel(r)}s
             </Link>
@@ -127,7 +126,7 @@ export default async function TeamPage({
             action={
               <Link
                 href="/app/admin/new-account"
-                className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0"
               >
                 Create one
               </Link>
@@ -141,35 +140,38 @@ export default async function TeamPage({
             return (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 {/* The delete panel expands to full width below the row. */}
-                <div className="min-w-0">
+                <div className="flex min-w-0 flex-1 basis-full items-start justify-between gap-3 lg:basis-0 lg:items-center">
+                  <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-foreground">{r.full_name}</p>
                   <p className="truncate text-xs text-muted">
                     {geo ? (nameById.get(r[geo.col] ?? "") ?? "No area set") : "Whole country"}
                   </p>
                 </div>
-                <div className="flex items-center gap-3">
                   <span
                     className={
                       inactive
-                        ? "rounded-full border border-border bg-surface-muted px-2.5 py-1 text-xs font-bold text-muted"
-                        : "rounded-full border border-success/30 bg-success-soft px-2.5 py-1 text-xs font-bold text-success"
+                        ? "shrink-0 rounded-full border border-border bg-surface-muted px-2.5 py-1 text-xs font-bold text-muted"
+                        : "shrink-0 rounded-full border border-success/30 bg-success-soft px-2.5 py-1 text-xs font-bold text-success"
                     }
                   >
                     {inactive ? "Inactive" : "Active"}
                   </span>
-                  <form action={setAdminStatus}>
+                </div>
+                <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
+                                    <form action={setAdminStatus}>
                     <input type="hidden" name="profile_id" value={r.id} />
                     <input type="hidden" name="active" value={inactive ? "true" : "false"} />
-                    <button
-                      type="submit"
-                      className={
-                        inactive
-                          ? "min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
-                          : "min-h-9 rounded-md border border-danger/50 px-3 text-xs font-semibold text-danger transition-colors hover:bg-danger-soft"
-                      }
-                    >
-                      {inactive ? "Reactivate" : "Deactivate"}
-                    </button>
+                    {inactive ? (
+                      <Button type="submit" size="sm">
+                        Reactivate
+                      </Button>
+                    ) : (
+                      <ConfirmSubmit
+                        label="Deactivate"
+                        question={`Deactivate ${r.full_name}? They can no longer sign in.`}
+                        confirmLabel="Yes, deactivate"
+                      />
+                    )}
                   </form>
                   <ChangeRoleButton
                     id={r.id}

@@ -19,7 +19,7 @@ export function AppHeader({
 }) {
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-border bg-surface/95 px-4 backdrop-blur sm:px-6">
-      <Link href="/app" className="flex items-center gap-2 lg:hidden" aria-label="Think-Winners home">
+      <Link href="/app" className="flex min-h-11 items-center gap-2 lg:hidden" aria-label="Think-Winners home">
         <Image
           src="/think-winners/logo-mark-light.png"
           alt=""
@@ -38,7 +38,7 @@ export function AppHeader({
         <Link
           href="/app/notifications"
           aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
-          className="relative grid size-9 place-items-center rounded-full border border-border bg-surface text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="relative grid size-11 lg:size-9 place-items-center rounded-full border border-border bg-surface text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <Icon name="bell" className="size-5" />
           {unread > 0 ? (

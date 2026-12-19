@@ -2,6 +2,8 @@
 
 import { useActionState } from "react";
 import { addMemberEmailAction, type ProvisionState } from "../provision-login";
+import { Button } from "@/components/ui/button";
+import { TempPassword } from "@/components/ui/temp-password";
 
 const initial: ProvisionState = { status: "idle" };
 
@@ -16,11 +18,11 @@ export function AddMemberEmail({ memberId }: { memberId: string }) {
       <div className="mt-1 text-sm">
         <p className="font-medium text-foreground break-all">{state.email}</p>
         {state.tempPassword ? (
-          <p className="mt-1 text-xs text-muted">
-            Login created. Temp password{" "}
-            <span className="font-mono font-bold text-foreground break-all">{state.tempPassword}</span> — shown
-            once, give it to the member.
-          </p>
+          <div className="mt-2 flex flex-col gap-1 text-xs text-muted">
+            <span>Login created. Temp password:</span>
+            <TempPassword value={state.tempPassword} />
+            <span>Shown once. Give it to the member.</span>
+          </div>
         ) : (
           <p className="mt-1 text-xs text-muted">{state.message ?? "Email saved."}</p>
         )}
@@ -38,15 +40,11 @@ export function AddMemberEmail({ memberId }: { memberId: string }) {
           required
           aria-label="Voter email"
           placeholder="name@example.com"
-          className="min-h-9 w-56 rounded-md border border-border bg-surface px-2.5 text-sm text-foreground placeholder:text-muted focus:outline-2 focus:outline-offset-1 focus:outline-ring"
+          className="min-h-11 w-56 rounded-md border border-border bg-surface px-3 text-base lg:min-h-9 lg:text-sm text-foreground placeholder:text-muted focus:outline-2 focus:outline-offset-1 focus:outline-ring"
         />
-        <button
-          type="submit"
-          disabled={pending}
-          className="min-h-9 rounded-md border border-ring px-3 text-xs font-semibold text-foreground transition-colors hover:bg-surface-muted disabled:opacity-60"
-        >
-          {pending ? "Saving…" : "Add & provision login"}
-        </button>
+        <Button type="submit" variant="secondary" size="sm" loading={pending}>
+          Add & provision login
+        </Button>
       </span>
       {state.status === "error" && state.message ? (
         <span className="text-xs text-danger">{state.message}</span>

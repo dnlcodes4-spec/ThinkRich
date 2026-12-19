@@ -19,13 +19,9 @@ export function ComposeAnnouncement() {
 
   if (!open) {
     return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
-      >
+      <Button onClick={() => setOpen(true)}>
         Send an announcement
-      </button>
+      </Button>
     );
   }
 

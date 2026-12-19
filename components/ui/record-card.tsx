@@ -42,7 +42,7 @@ export function RecordCard({
         {status && <StatusPill status={status} />}
       </div>
       {facts && <div className="text-sm text-muted">{facts}</div>}
-      {actions && <div className="flex gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-start gap-2">{actions}</div>}
     </div>
   );
 }

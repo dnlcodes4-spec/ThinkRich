@@ -11,7 +11,7 @@ export function NotConfigured({ title }: { title: string }) {
         <p className="text-sm font-semibold text-foreground">This page is unavailable</p>
         <p className="mt-1 text-sm text-muted">{ADMIN_NOT_CONFIGURED}</p>
       </div>
-      <Link href="/app" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+      <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
         Back to your area
       </Link>
     </main>

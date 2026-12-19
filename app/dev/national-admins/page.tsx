@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { deleteNationalAdmin } from "./actions";
 import { CreateNationalAdminForm } from "./create-form";
+import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Dev · National admins",
@@ -67,12 +68,9 @@ export default async function NationalAdminsDevPage() {
                 </div>
                 <form action={deleteNationalAdmin}>
                   <input type="hidden" name="id" value={a.id} />
-                  <button
-                    type="submit"
-                    className="min-h-9 rounded-md border border-danger/40 px-3 text-xs font-semibold text-danger transition-colors hover:bg-danger/10"
-                  >
+                  <Button type="submit" variant="destructive" size="sm">
                     Delete
-                  </button>
+                  </Button>
                 </form>
               </li>
             ))}

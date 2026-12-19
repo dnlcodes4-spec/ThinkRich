@@ -6,6 +6,7 @@ import { VinInput } from "@/components/ui/vin-input";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import { createAccount, type CreateAccountState } from "./actions";
+import { TempPassword } from "@/components/ui/temp-password";
 
 const initial: CreateAccountState = { status: "idle" };
 
@@ -29,15 +30,15 @@ function Inner({ onReset, targetRole, targetRoleLabel, scope }: Props & { onRese
 
   if (state.status === "success") {
     return (
-      <div className="rounded-card border border-border bg-surface p-6">
+      <div className="rounded-card border border-border bg-surface p-4 sm:p-6">
         <p className="text-sm font-semibold text-foreground">Account created</p>
-        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+        <dl className="mt-4 grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-y-2 text-sm">
           <dt className="text-muted">Role</dt>
           <dd className="font-medium capitalize">{state.role?.replace(/_/g, " ")}</dd>
           <dt className="text-muted">Email</dt>
-          <dd className="font-medium">{state.email}</dd>
+          <dd className="font-medium break-all">{state.email}</dd>
           <dt className="text-muted">Temp password</dt>
-          <dd className="font-mono font-bold">{state.tempPassword}</dd>
+          <dd><TempPassword value={state.tempPassword} /></dd>
         </dl>
         <p className="mt-4 rounded-md bg-surface-muted p-3 text-xs text-muted">
           Share these credentials with the new user. Ask them to change the password after their

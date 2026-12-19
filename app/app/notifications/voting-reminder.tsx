@@ -16,13 +16,9 @@ export function VotingReminderButton() {
 
   if (!open) {
     return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="inline-flex min-h-11 items-center justify-center rounded-md border border-ring px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted"
-      >
+      <Button variant="secondary" onClick={() => setOpen(true)}>
         Send a voting reminder
-      </button>
+      </Button>
     );
   }
 

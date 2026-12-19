@@ -22,13 +22,9 @@ export function ChangeRequestForm() {
 
   if (!open) {
     return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
-      >
+      <Button variant="secondary" onClick={() => setOpen(true)}>
         Request a correction
-      </button>
+      </Button>
     );
   }
 
@@ -36,13 +32,9 @@ export function ChangeRequestForm() {
     return (
       <div className="rounded-card border border-border bg-surface p-5">
         <p className="text-sm text-foreground">{state.message}</p>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="mt-3 text-sm font-semibold text-primary underline-offset-4 hover:underline"
-        >
+        <Button variant="secondary" className="mt-3" onClick={() => setOpen(false)}>
           Done
-        </button>
+        </Button>
       </div>
     );
   }

@@ -54,7 +54,7 @@ export default async function NewAccountPage({
           <p className="text-sm text-muted">
             A community partner has one admin and a member list; there are no sub-accounts to manage.
           </p>
-          <Link href="/app" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+          <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
             Back to your area
           </Link>
         </main>
@@ -69,7 +69,7 @@ export default async function NewAccountPage({
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-16">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Create an account</h1>
         <p className="text-sm text-muted">Your role cannot create accounts.</p>
-        <Link href="/app" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
           Back to your area
         </Link>
       </main>
