@@ -60,5 +60,11 @@ Revert the branch's squash-merge commit. Copy-only, so no data considerations.
 
 ## 7. Outcome
 
+- **Follow-up sweep (2026-12-19):** copy added or missed since the first pass now follows the
+  vocabulary (roster, register form, announcements, states, team, not-found, server messages).
+- **Still "member", on purpose:** the map and the coordinator home count everyone in the movement,
+  staff included (changed later by CR-0015); partner screens (CR-0026); and the voting and
+  candidate pages, which every member sees.
+
 - **Shipped in:** _pending_
 - **Client confirmed:** _pending_

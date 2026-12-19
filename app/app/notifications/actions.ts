@@ -42,7 +42,7 @@ export async function sendAnnouncement(_prev: AnnounceState, formData: FormData)
     .neq("status", "deleted");
   const ids = (members ?? []).map((m) => m.user_id).filter((v): v is string => !!v);
   if (ids.length === 0) {
-    return { status: "error", message: "No members with a login in your scope yet." };
+    return { status: "error", message: "No voters with a login in your scope yet." };
   }
 
   const sent = await notify(ids, {
@@ -58,7 +58,7 @@ export async function sendAnnouncement(_prev: AnnounceState, formData: FormData)
   });
   revalidatePath("/app/notifications");
   revalidatePath("/app");
-  return { status: "success", message: `Sent to ${sent} member${sent === 1 ? "" : "s"}.` };
+  return { status: "success", message: `Sent to ${sent} voter${sent === 1 ? "" : "s"}.` };
 }
 
 export async function markRead(formData: FormData): Promise<void> {
@@ -124,7 +124,7 @@ export async function sendVotingReminder(_prev: ReminderState, _formData: FormDa
     arr.push(m.user_id);
     byLga.set(m.lga_id, arr);
   }
-  if (byLga.size === 0) return { status: "error", message: "No members with a login in your scope yet." };
+  if (byLga.size === 0) return { status: "error", message: "No voters with a login in your scope yet." };
 
   // Published LG Chairman candidacies for the members' LGAs. This used to read
   // `candidates`, which 0016 dropped in favour of `candidacies`, so the query
@@ -163,5 +163,5 @@ export async function sendVotingReminder(_prev: ReminderState, _formData: FormDa
     subjectType: "announcement",
   });
   revalidatePath("/app/notifications");
-  return { status: "success", message: `Reminder sent to ${total} member${total === 1 ? "" : "s"}.` };
+  return { status: "success", message: `Reminder sent to ${total} voter${total === 1 ? "" : "s"}.` };
 }

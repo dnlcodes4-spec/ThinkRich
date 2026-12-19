@@ -11,6 +11,7 @@ import { DeleteAccountButton } from "./delete-account";
 import { Button } from "@/components/ui/button";
 import { chipClasses } from "@/components/ui/chip";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
+import { LevelSelect } from "./level-select";
 
 export const metadata: Metadata = {
   title: "Team",
@@ -105,18 +106,23 @@ export default async function TeamPage({
       </p>
 
       {roles.length > 1 ? (
-        <nav className="mt-5 flex flex-wrap gap-2" aria-label="Leadership level">
-          {roles.map((r) => (
-            <Link
-              key={r}
-              href={`/app/admin/team?level=${r}`}
-              aria-current={r === shown ? "page" : undefined}
-              className={chipClasses(r === shown, "capitalize")}
-            >
-              {roleLabel(r)}s
-            </Link>
-          ))}
-        </nav>
+        <>
+          <div className="mt-5 lg:hidden">
+            <LevelSelect current={shown} levels={roles.map((r) => ({ value: r, label: `${roleLabel(r)}s` }))} />
+          </div>
+          <nav className="mt-5 hidden flex-wrap gap-2 lg:flex" aria-label="Leadership level">
+            {roles.map((r) => (
+              <Link
+                key={r}
+                href={`/app/admin/team?level=${r}`}
+                aria-current={r === shown ? "page" : undefined}
+                className={chipClasses(r === shown, "capitalize")}
+              >
+                {roleLabel(r)}s
+              </Link>
+            ))}
+          </nav>
+        </>
       ) : null}
 
       {rows.length === 0 ? (
@@ -142,11 +148,11 @@ export default async function TeamPage({
                 {/* The delete panel expands to full width below the row. */}
                 <div className="flex min-w-0 flex-1 basis-full items-start justify-between gap-3 lg:basis-0 lg:items-center">
                   <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-foreground">{r.full_name}</p>
-                  <p className="truncate text-xs text-muted">
-                    {geo ? (nameById.get(r[geo.col] ?? "") ?? "No area set") : "Whole country"}
-                  </p>
-                </div>
+                    <p className="text-sm font-medium break-words text-foreground">{r.full_name}</p>
+                    <p className="text-xs break-words text-muted">
+                      {geo ? (nameById.get(r[geo.col] ?? "") ?? "No area set") : "Whole country"}
+                    </p>
+                  </div>
                   <span
                     className={
                       inactive
@@ -158,7 +164,7 @@ export default async function TeamPage({
                   </span>
                 </div>
                 <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
-                                    <form action={setAdminStatus}>
+                  <form action={setAdminStatus}>
                     <input type="hidden" name="profile_id" value={r.id} />
                     <input type="hidden" name="active" value={inactive ? "true" : "false"} />
                     {inactive ? (

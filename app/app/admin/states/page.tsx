@@ -59,7 +59,7 @@ export default async function StatesPage() {
     <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-12">
       <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">States</h1>
       <p className="mt-1 text-sm text-muted">
-        {activeCount} of {states.length} active. Active means open for member registration. A state
+        {activeCount} of {states.length} active. Active means open for voter registration. A state
         opens when it gets a State Coordinator, and closes on its own when it no longer has one.
       </p>
 

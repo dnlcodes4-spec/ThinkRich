@@ -36,10 +36,14 @@ export function RecordCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="truncate font-bold">{name}</div>
+          <div className="font-bold break-words">{name}</div>
           <div className="font-mono text-sm text-muted">{identifier}</div>
         </div>
-        {status && <StatusPill status={status} />}
+        {status && (
+          <div className="shrink-0">
+            <StatusPill status={status} />
+          </div>
+        )}
       </div>
       {facts && <div className="text-sm text-muted">{facts}</div>}
       {actions && <div className="flex flex-wrap items-start gap-2">{actions}</div>}

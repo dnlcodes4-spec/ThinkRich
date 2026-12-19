@@ -38,7 +38,7 @@ export async function provisionMemberLogin(memberId: string): Promise<ProvisionR
     .eq("id", memberId)
     .maybeSingle();
   if (!member) return { ok: false, error: "Voter not found." };
-  if (member.user_id) return { ok: false, error: "This member already has a login." };
+  if (member.user_id) return { ok: false, error: "This voter already has a login." };
   if (!member.email) return { ok: false, error: "Add an email for this voter first." };
   if (member.status === "deleted") return { ok: false, error: "This voter is not active." };
 
@@ -117,7 +117,7 @@ export async function resetMemberLoginPassword(memberId: string): Promise<Provis
     .eq("id", memberId)
     .maybeSingle();
   if (!member) return { ok: false, error: "Voter not found." };
-  if (!member.user_id) return { ok: false, error: "This member has no login yet." };
+  if (!member.user_id) return { ok: false, error: "This voter has no login yet." };
   if (member.status === "deleted") return { ok: false, error: "This voter is not active." };
 
   const admin = createAdminClient();

@@ -166,7 +166,7 @@ export default async function GeographyPage({ searchParams }: { searchParams: Pr
           type="search"
           name="q"
           defaultValue={q}
-          placeholder={`Search ${childNoun}s by name`}
+          placeholder="Search by name"
           aria-label={`Search ${childNoun}s`}
           className="min-h-11 flex-1 rounded-md border border-border bg-surface px-3 text-base text-foreground placeholder:text-muted focus:outline-2 focus:outline-offset-1 focus:outline-ring"
         />
@@ -195,7 +195,7 @@ export default async function GeographyPage({ searchParams }: { searchParams: Pr
                       {r.code}
                     </span>
                   ) : null}
-                  <span className="truncate text-sm font-medium text-foreground">{r.name}</span>
+                  <span className="min-w-0 text-sm font-medium break-words text-foreground">{r.name}</span>
                   {r.active ? (
                     <span className="shrink-0 rounded-full border border-success/30 bg-success-soft px-2 py-0.5 text-xs font-bold text-success">
                       Active

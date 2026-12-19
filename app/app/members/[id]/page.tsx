@@ -84,7 +84,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-12">
       <Link href="/app/members" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
-        ← All members
+        ← All voters
       </Link>
 
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
@@ -106,10 +106,6 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
       </div>
 
       <div className="mt-10 grid gap-10 sm:grid-cols-[10rem_1fr]">
-        <div>
-          <h2 className="mb-3 text-sm font-semibold text-foreground">Passport photo</h2>
-          <LeaderPhotoUpload memberId={member.id} currentUrl={photoUrl} />
-        </div>
         <div>
           <h2 className="mb-3 text-sm font-semibold text-foreground">Details</h2>
           <dl className="grid grid-cols-1 gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
@@ -134,6 +130,11 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
               <Fact label="Area" value={geography || "Not set"} />
             </div>
           </dl>
+        </div>
+        {/* After the details on a phone, where it filled the first screen; left column from `sm`. */}
+        <div className="sm:order-first">
+          <h2 className="mb-3 text-sm font-semibold text-foreground">Passport photo</h2>
+          <LeaderPhotoUpload memberId={member.id} currentUrl={photoUrl} />
         </div>
       </div>
 
