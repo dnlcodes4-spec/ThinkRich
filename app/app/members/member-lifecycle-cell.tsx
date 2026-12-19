@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { MemberStatus } from "@/components/ui/status-pill";
 import { reactivateMember, deleteMember } from "./lifecycle-actions";
+import { Button } from "@/components/ui/button";
 
 // Lifecycle actions for a FROZEN member on the roster: reactivate any time, or
 // permanently delete once the retention window has elapsed. Delete is a
@@ -32,20 +33,22 @@ export function MemberLifecycleCell({
         <div className="flex gap-2">
           <form action={deleteMember}>
             <input type="hidden" name="member_id" value={id} />
-            <button
+            <Button
               type="submit"
-              className="min-h-8 rounded-md border border-danger/50 px-2.5 font-semibold text-danger transition-colors hover:bg-danger-soft"
+              variant="destructive"
+              size="sm"
             >
               Delete
-            </button>
+            </Button>
           </form>
-          <button
+          <Button
             type="button"
             onClick={() => setConfirming(false)}
-            className="min-h-8 rounded-md border border-ring px-2.5 font-semibold text-foreground transition-colors hover:bg-surface-muted"
+            variant="secondary"
+            size="sm"
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -55,21 +58,23 @@ export function MemberLifecycleCell({
     <div className="flex flex-wrap items-center gap-2 text-xs">
       <form action={reactivateMember}>
         <input type="hidden" name="member_id" value={id} />
-        <button
+        <Button
           type="submit"
-          className="min-h-8 rounded-md border border-ring px-2.5 font-semibold text-foreground transition-colors hover:bg-surface-muted"
+          variant="secondary"
+          size="sm"
         >
           Reactivate
-        </button>
+        </Button>
       </form>
       {canDelete ? (
-        <button
+        <Button
           type="button"
           onClick={() => setConfirming(true)}
-          className="min-h-8 rounded-md border border-danger/50 px-2.5 font-semibold text-danger transition-colors hover:bg-danger-soft"
+          variant="destructive"
+          size="sm"
         >
           Delete
-        </button>
+        </Button>
       ) : (
         <span className="text-muted">Deletable {until}</span>
       )}

@@ -23,7 +23,7 @@ function WhatsAppIcon() {
 }
 
 const pill =
-  "inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "inline-flex items-center gap-1.5 rounded-full border border-border bg-surface min-h-11 px-4 py-1 text-sm lg:min-h-0 lg:px-3 lg:text-xs font-semibold text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export function CommunityLinks({ className }: { className?: string }) {
   return (

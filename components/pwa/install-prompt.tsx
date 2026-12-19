@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { Button } from "@/components/ui/button";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -65,24 +66,15 @@ export function InstallPrompt() {
             experience.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setDismissed(true)}
-          aria-label="Dismiss"
-          className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-muted transition-colors hover:bg-surface-muted"
-        >
+        <Button variant="secondary" size="sm" className="shrink-0" onClick={() => setDismissed(true)}>
           Not now
-        </button>
+        </Button>
       </div>
 
       {deferred ? (
-        <button
-          type="button"
-          onClick={install}
-          className="mt-3 inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
-        >
+        <Button className="mt-3" onClick={install}>
           Add to home screen
-        </button>
+        </Button>
       ) : isIOS ? (
         <p className="mt-3 text-xs text-muted">
           On iPhone or iPad: tap the <span aria-hidden="true">⎋</span> Share button, then{" "}

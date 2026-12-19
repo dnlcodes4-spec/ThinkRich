@@ -83,7 +83,7 @@ export default async function AccountPage() {
         {profile.role === "member" ? (
           <Link
             href="/app/profile"
-            className="mt-4 inline-flex text-sm font-semibold text-primary underline-offset-4 hover:underline"
+            className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0"
           >
             View my membership details
           </Link>
@@ -109,7 +109,7 @@ export default async function AccountPage() {
               {myMember.status === "active" ? (
                 <a
                   href={`/app/members/${myMember.id}/card`}
-                  className="inline-flex self-start text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                  className="self-start inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0"
                 >
                   Download your membership card
                 </a>

@@ -33,7 +33,7 @@ export function MoveMember({
     <section className="mt-12 border-t border-border pt-8">
       <h2 className="text-sm font-semibold text-foreground">Move to another organisation</h2>
       <details className="mt-4 rounded-card border border-border bg-surface-muted p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-foreground">
+        <summary className="-m-4 cursor-pointer p-4 text-sm font-semibold text-foreground">
           Move this voter
         </summary>
         <form action={action} className="mt-4 grid gap-4 sm:max-w-md">

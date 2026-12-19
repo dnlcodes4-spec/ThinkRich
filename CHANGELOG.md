@@ -14,6 +14,11 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   applied yet; CI runs it on pull requests from this repository (ADR-0019), behind the `production-sql`
   environment. The runner refuses files that could end its transaction and prints errors terse.
   Needs GitHub Actions enabled and the `SUPABASE_DB_PASSWORD` secret in that environment.
+- **Copy button beside every generated password.** Creating an account, resetting a password,
+  provisioning a login and onboarding a partner all show the password with a Copy button. If the
+  browser refuses, the password is selected and the person is told to copy it by hand.
+- **A confirm step on one-tap actions**: resetting a password, removing a candidate, and
+  deactivating a coordinator or a state.
 - **Promote a member from their record** (CR-0009 §3.3). A voter's detail page now has a
   **Role** section showing the role their account holds, with a control to promote them to any role
   below the viewer's own. Upgrading a member was already allowed by `profiles_update` and the
@@ -172,6 +177,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   cannot be moved out of the role until those members are reassigned. Enforced by a trigger.
 
 ### Changed
+- **Buttons are visible and tappable on a phone.** Secondary and destructive buttons have a tinted
+  fill, actions that were small text links are buttons, and buttons, filter chips, tabs, back links
+  and header icons are at least 44px tall below the desktop layout. The States page is a card list
+  on phones: its table hid the Activate button off the right edge.
 - **The membership card prints the ward's name** (CR-0027). WARD showed `wards.ward_number`, a
   number the system assigned by sorting each LGA's wards alphabetically. It matched no official
   code and contradicted names like "Ward 12 SW9 (II)", which printed as 4 (21 of the 23 wards

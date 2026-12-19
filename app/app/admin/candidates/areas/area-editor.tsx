@@ -130,7 +130,7 @@ export function AreaEditor({
                   type="button"
                   onClick={() => toggleOpen(l.id)}
                   aria-expanded={isOpen}
-                  className="flex items-center gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="flex min-h-11 items-center gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <span
                     aria-hidden="true"
@@ -144,20 +144,12 @@ export function AreaEditor({
                   </span>
                 </button>
                 <span className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setLga(l, true)}
-                    className="rounded-md px-2 py-1 text-xs font-semibold text-primary hover:bg-primary/10"
-                  >
+                  <Button variant="secondary" size="sm" onClick={() => setLga(l, true)}>
                     Select all
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLga(l, false)}
-                    className="rounded-md px-2 py-1 text-xs font-semibold text-muted hover:bg-surface-muted"
-                  >
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => setLga(l, false)}>
                     Clear
-                  </button>
+                  </Button>
                 </span>
               </div>
               {isOpen ? (

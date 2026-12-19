@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireCaller } from "@/lib/auth/caller";
 import { Icon } from "@/components/app-shell/icons";
 import { isNationalTier } from "@/lib/terms";
+import { buttonClasses } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Geography",
@@ -29,7 +30,7 @@ export default async function GeographyPage({ searchParams }: { searchParams: Pr
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-16">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Geography</h1>
         <p className="text-sm text-muted">This area is for the National Coordinator.</p>
-        <Link href="/app" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
           Back to your area
         </Link>
       </main>
@@ -169,11 +170,11 @@ export default async function GeographyPage({ searchParams }: { searchParams: Pr
           aria-label={`Search ${childNoun}s`}
           className="min-h-11 flex-1 rounded-md border border-border bg-surface px-3 text-base text-foreground placeholder:text-muted focus:outline-2 focus:outline-offset-1 focus:outline-ring"
         />
-        <button type="submit" className="min-h-11 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover">
+        <button type="submit" className={buttonClasses()}>
           Search
         </button>
         {q ? (
-          <Link href={href({ state, lga, ward })} className="inline-flex min-h-11 items-center justify-center rounded-md border border-ring px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted">
+          <Link href={href({ state, lga, ward })} className={buttonClasses({ variant: "secondary" })}>
             Clear
           </Link>
         ) : null}

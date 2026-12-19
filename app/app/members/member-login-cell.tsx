@@ -7,6 +7,9 @@ import {
   resetMemberLoginPasswordAction,
   type ProvisionState,
 } from "./provision-login";
+import { Button } from "@/components/ui/button";
+import { TempPassword } from "@/components/ui/temp-password";
+import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 
 const initial: ProvisionState = { status: "idle" };
 
@@ -32,19 +35,19 @@ export function MemberLoginCell({
 
   if (hasLogin) {
     if (resetState.status === "success") {
-      return <TempPassword value={resetState.tempPassword} label="New temp password" />;
+      return <IssuedPassword value={resetState.tempPassword} label="New temp password" />;
     }
     return (
       <form action={resetAction} className="flex flex-col items-start gap-1">
         <input type="hidden" name="member_id" value={id} />
-        <span className="text-xs font-medium text-muted">Enabled</span>
-        <button
-          type="submit"
-          disabled={resetPending}
-          className="text-xs font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-60"
-        >
-          {resetPending ? "Resetting…" : "Reset password"}
-        </button>
+        {/* The roster table has a Login column to label this; a card does not. */}
+        <span className="hidden text-xs font-medium text-muted lg:inline">Enabled</span>
+        <ConfirmSubmit
+          label="Reset password"
+          question="Reset? Their current password stops working."
+          confirmLabel="Yes, reset"
+          loading={resetPending}
+        />
         {resetState.status === "error" && resetState.message ? (
           <span className="text-xs text-danger">{resetState.message}</span>
         ) : null}
@@ -53,7 +56,7 @@ export function MemberLoginCell({
   }
 
   if (provState.status === "success") {
-    return <TempPassword value={provState.tempPassword} label="Temp password" />;
+    return <IssuedPassword value={provState.tempPassword} label="Temp password" />;
   }
 
   // A member registered before CR-0025 may have no email. Let a leader/admin add
@@ -62,31 +65,27 @@ export function MemberLoginCell({
   if (!hasEmail) {
     if (emailState.status === "success") {
       return emailState.tempPassword ? (
-        <TempPassword value={emailState.tempPassword} label="Temp password" />
+        <IssuedPassword value={emailState.tempPassword} label="Temp password" />
       ) : (
         <span className="text-xs text-muted">{emailState.message ?? "Email saved."}</span>
       );
     }
     return (
-      <form action={emailAction} className="flex flex-col items-start gap-1">
+      <form action={emailAction} className="flex w-full flex-col items-start gap-1">
         <input type="hidden" name="member_id" value={id} />
         <span className="text-xs font-medium text-muted">No email</span>
-        <span className="flex flex-wrap items-center gap-1">
+        <span className="flex flex-wrap items-center gap-2">
           <input
             type="email"
             name="email"
             required
             aria-label="Voter email"
             placeholder="name@example.com"
-            className="min-h-8 w-44 rounded-md border border-border bg-surface px-2 text-xs text-foreground placeholder:text-muted focus:outline-2 focus:outline-offset-1 focus:outline-ring"
+            className="min-h-11 w-full rounded-md border border-border bg-surface px-3 text-base sm:w-56 lg:min-h-9 lg:w-44 lg:px-2 lg:text-xs text-foreground placeholder:text-muted focus:outline-2 focus:outline-offset-1 focus:outline-ring"
           />
-          <button
-            type="submit"
-            disabled={emailPending}
-            className="min-h-8 rounded-md border border-ring px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-muted disabled:opacity-60"
-          >
-            {emailPending ? "Saving…" : "Add & provision"}
-          </button>
+          <Button type="submit" variant="secondary" size="sm" loading={emailPending}>
+            Add & provision
+          </Button>
         </span>
         {emailState.status === "error" && emailState.message ? (
           <span className="text-xs text-danger">{emailState.message}</span>
@@ -98,13 +97,9 @@ export function MemberLoginCell({
   return (
     <form action={provAction}>
       <input type="hidden" name="member_id" value={id} />
-      <button
-        type="submit"
-        disabled={provPending}
-        className="min-h-8 rounded-md border border-ring px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-surface-muted disabled:opacity-60"
-      >
-        {provPending ? "Creating…" : "Provision login"}
-      </button>
+      <Button type="submit" variant="secondary" size="sm" loading={provPending}>
+        Provision login
+      </Button>
       {provState.status === "error" && provState.message ? (
         <p className="mt-1 text-xs text-danger">{provState.message}</p>
       ) : null}
@@ -112,12 +107,12 @@ export function MemberLoginCell({
   );
 }
 
-function TempPassword({ value, label }: { value?: string; label: string }) {
+function IssuedPassword({ value, label }: { value?: string; label: string }) {
   return (
-    <span className="flex flex-col gap-0.5 text-xs">
+    <div className="flex flex-col gap-1 text-xs">
       <span className="text-muted">{label}</span>
-      <span className="font-mono font-bold break-all text-foreground">{value}</span>
+      <TempPassword value={value} />
       <span className="text-muted">Shown once. Give it to the member.</span>
-    </span>
+    </div>
   );
 }

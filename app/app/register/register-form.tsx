@@ -7,6 +7,7 @@ import { VinInput } from "@/components/ui/vin-input";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import { registerMember, type RegisterState } from "./actions";
+import { TempPassword } from "@/components/ui/temp-password";
 
 const initial: RegisterState = { status: "idle" };
 
@@ -43,7 +44,7 @@ function Inner({ onReset, pollingUnitId, leaders }: RegisterFormProps & { onRese
 
   if (state.status === "success" && state.membershipNumber) {
     return (
-      <div className="rounded-card border border-border bg-surface p-6">
+      <div className="rounded-card border border-border bg-surface p-4 sm:p-6">
         <div className="text-center">
           <p className="text-sm text-muted">Member registered. Membership number:</p>
           <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-foreground">
@@ -54,11 +55,11 @@ function Inner({ onReset, pollingUnitId, leaders }: RegisterFormProps & { onRese
         {state.loginTempPassword ? (
           <div className="mt-6 border-t border-border pt-5">
             <p className="text-sm font-semibold text-foreground">Login created</p>
-            <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+            <dl className="mt-3 grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-y-2 text-sm">
               <dt className="text-muted">Email</dt>
               <dd className="font-medium break-all">{state.loginEmail}</dd>
               <dt className="text-muted">Temp password</dt>
-              <dd className="font-mono font-bold break-all">{state.loginTempPassword}</dd>
+              <dd><TempPassword value={state.loginTempPassword} /></dd>
             </dl>
             <p className="mt-3 rounded-md bg-surface-muted p-3 text-xs text-muted">
               Give these to the member. Ask them to change the password after their first sign-in.

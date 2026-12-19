@@ -43,7 +43,7 @@ export default async function CandidatesPage({
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-16">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Who to vote for</h1>
         <p className="text-sm text-muted">This area is for members.</p>
-        <Link href="/app" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
           Back to your area
         </Link>
       </main>
@@ -95,14 +95,14 @@ export default async function CandidatesPage({
           <span className="font-semibold">{where}</span>
         </p>
         {browsing ? (
-          <Link href="/app/vote" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+          <Link href="/app/vote" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
             Back to my area
           </Link>
         ) : null}
       </div>
 
       <details className="mt-6 rounded-card border border-border bg-surface-muted p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-foreground">Look at another area</summary>
+        <summary className="-m-4 cursor-pointer p-4 text-sm font-semibold text-foreground">Look at another area</summary>
         <div className="mt-4">
           <GeoPicker
             action="/app/vote"

@@ -8,6 +8,8 @@ import { RecordCard } from "@/components/ui/record-card";
 import { StatusPill, type MemberStatus } from "@/components/ui/status-pill";
 import { MemberLoginCell } from "./member-login-cell";
 import { MemberLifecycleCell } from "./member-lifecycle-cell";
+import { buttonClasses } from "@/components/ui/button";
+import { chipClasses } from "@/components/ui/chip";
 
 export const metadata: Metadata = {
   title: "Registered voters",
@@ -130,7 +132,7 @@ export default async function MembersPage({
         {isLeader ? (
           <Link
             href="/app/register"
-            className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+            className={buttonClasses()}
           >
             Register a voter
           </Link>
@@ -149,14 +151,14 @@ export default async function MembersPage({
         />
         <button
           type="submit"
-          className="min-h-11 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+          className={buttonClasses()}
         >
           Search
         </button>
         {q || noEmailOnly ? (
           <Link
             href="/app/members"
-            className="inline-flex min-h-11 items-center justify-center rounded-md border border-ring px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted"
+            className={buttonClasses({ variant: "secondary" })}
           >
             Clear
           </Link>
@@ -168,11 +170,7 @@ export default async function MembersPage({
           <Link
             href={noEmailOnly ? { pathname: "/app/members", query: q ? { q } : {} } : { pathname: "/app/members", query: { filter: "no-email" } }}
             aria-current={noEmailOnly ? "true" : undefined}
-            className={`inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold transition-colors ${
-              noEmailOnly
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border text-foreground hover:bg-surface-muted"
-            }`}
+            className={chipClasses(noEmailOnly)}
           >
             {noEmailOnly ? "Showing voters with no email" : "Filter: no email on file"}
             {!noEmailOnly && noEmailCount ? (
@@ -198,7 +196,7 @@ export default async function MembersPage({
               action={
                 <Link
                   href="/app/register"
-                  className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                  className={buttonClasses()}
                 >
                   Register your first voter
                 </Link>
@@ -232,7 +230,7 @@ export default async function MembersPage({
                     <>
                       <Link
                         href={`/app/members/${r.id}`}
-                        className="text-xs font-semibold text-primary underline-offset-4 hover:underline"
+                        className={buttonClasses({ size: "sm" })}
                       >
                         Details
                       </Link>

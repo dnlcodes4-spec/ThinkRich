@@ -7,6 +7,7 @@ import { markRead, markAllRead } from "./actions";
 import { ComposeAnnouncement } from "./compose";
 import { VotingReminderButton } from "./voting-reminder";
 import { PushToggle } from "./push-toggle";
+import { Button, buttonClasses } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Notifications",
@@ -41,12 +42,9 @@ export default async function NotificationsPage() {
         </div>
         {unread > 0 ? (
           <form action={markAllRead}>
-            <button
-              type="submit"
-              className="min-h-9 rounded-md border border-ring px-3 text-xs font-semibold text-foreground transition-colors hover:bg-surface-muted"
-            >
+            <Button type="submit" variant="secondary" size="sm">
               Mark all read
-            </button>
+            </Button>
           </form>
         ) : null}
       </div>
@@ -90,19 +88,19 @@ export default async function NotificationsPage() {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-foreground">{n.title}</p>
                     {n.body ? <p className="mt-0.5 text-sm text-muted">{n.body}</p> : null}
-                    <div className="mt-1 flex items-center gap-3">
-                      <span className="text-xs text-muted">{when(n.created_at)}</span>
+                    <p className="mt-1 text-xs text-muted">{when(n.created_at)}</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2 empty:hidden">
                       {n.link ? (
-                        <Link href={n.link} className="text-xs font-semibold text-primary underline-offset-4 hover:underline">
+                        <Link href={n.link} className={buttonClasses({ size: "sm" })}>
                           View
                         </Link>
                       ) : null}
                       {isUnread ? (
                         <form action={markRead}>
                           <input type="hidden" name="id" value={n.id} />
-                          <button type="submit" className="text-xs font-semibold text-muted hover:text-foreground">
+                          <Button type="submit" variant="secondary" size="sm">
                             Mark read
-                          </button>
+                          </Button>
                         </form>
                       ) : null}
                     </div>

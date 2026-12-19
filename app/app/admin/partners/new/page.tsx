@@ -30,7 +30,7 @@ export default async function NewPartnerPage({
           Onboard a partner
         </h1>
         <p className="text-sm text-muted">This area is for the super admin.</p>
-        <Link href="/app" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
           Back to your area
         </Link>
       </main>
@@ -61,7 +61,7 @@ export default async function NewPartnerPage({
     <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-12">
       <Link
         href="/app/admin/partners"
-        className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+        className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0"
       >
         Back to partners
       </Link>

@@ -35,7 +35,7 @@ export default async function ConstituencyAreasPage({
           Constituency areas
         </h1>
         <p className="text-sm text-muted">Only the national admin can set constituency areas.</p>
-        <Link href="/app/admin/candidates" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/app/admin/candidates" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
           Back to candidates
         </Link>
       </main>

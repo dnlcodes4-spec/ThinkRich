@@ -13,6 +13,8 @@ import {
   resetPartnerAdminPassword,
   type PartnerActionState,
 } from "./actions";
+import { TempPassword } from "@/components/ui/temp-password";
+import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 
 const initial: PartnerActionState = { status: "idle" };
 
@@ -22,11 +24,11 @@ type Admin = { id: string; full_name: string; status: string };
 function Credentials({ email, tempPassword }: { email?: string; tempPassword?: string }) {
   return (
     <div className="mt-4 rounded-card border border-border bg-surface p-4">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+      <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-y-2 text-sm">
         <dt className="text-muted">Email</dt>
         <dd className="font-medium break-all">{email}</dd>
         <dt className="text-muted">Temp password</dt>
-        <dd className="font-mono font-bold">{tempPassword}</dd>
+        <dd><TempPassword value={tempPassword} /></dd>
       </dl>
       <p className="mt-3 text-xs text-muted">
         Share these with the admin. They must change the password at first sign-in. It will not be
@@ -112,9 +114,12 @@ export function PartnerAdmins({
               </div>
               <form action={resetAction}>
                 <input type="hidden" name="profile_id" value={a.id} />
-                <Button type="submit" variant="secondary" size="sm" loading={resetting}>
-                  Reset password
-                </Button>
+                <ConfirmSubmit
+                  label="Reset password"
+                  question="Reset? Their current password stops working."
+                  confirmLabel="Yes, reset"
+                  loading={resetting}
+                />
               </form>
             </li>
           ))}
@@ -131,7 +136,7 @@ export function PartnerAdmins({
       ) : null}
 
       <details className="mt-6 rounded-card border border-border bg-surface-muted p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-foreground">
+        <summary className="-m-4 cursor-pointer p-4 text-sm font-semibold text-foreground">
           Add another admin
         </summary>
         <form action={addAction} className="mt-4 grid gap-4 sm:max-w-md">

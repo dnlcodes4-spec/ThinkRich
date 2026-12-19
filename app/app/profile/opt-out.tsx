@@ -58,13 +58,9 @@ function OptOutPanel() {
 
   if (!open) {
     return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="text-sm font-semibold text-danger underline-offset-4 hover:underline"
-      >
+      <Button variant="destructive" onClick={() => setOpen(true)}>
         Opt out of the movement
-      </button>
+      </Button>
     );
   }
 

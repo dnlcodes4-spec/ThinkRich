@@ -18,13 +18,9 @@ export function DeleteAccountButton({ id, name }: { id: string; name: string }) 
 
   if (!open) {
     return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="min-h-9 rounded-md px-3 text-xs font-semibold text-muted transition-colors hover:bg-danger-soft hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
+      <Button variant="destructive" size="sm" onClick={() => setOpen(true)}>
         Delete
-      </button>
+      </Button>
     );
   }
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { subscribeUser, unsubscribeUser } from "./push-actions";
+import { Button } from "@/components/ui/button";
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -88,18 +89,14 @@ export function PushToggle() {
           {subscribed ? "On for this device." : "Get alerts even when the app is closed."}
         </p>
       </div>
-      <button
-        type="button"
+      <Button
+        variant={subscribed ? "secondary" : "primary"}
+        size="sm"
         onClick={subscribed ? disable : enable}
         disabled={busy || subscribed === null}
-        className={
-          subscribed
-            ? "min-h-9 rounded-md border border-ring px-3 text-xs font-semibold text-foreground transition-colors hover:bg-surface-muted disabled:opacity-60"
-            : "min-h-9 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60"
-        }
       >
         {busy ? "…" : subscribed ? "Turn off" : "Turn on"}
-      </button>
+      </Button>
     </div>
   );
 }

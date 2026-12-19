@@ -8,6 +8,7 @@ import { NotConfigured } from "@/components/ui/not-configured";
 import { NATIONWIDE_LABEL, PARTNER_KIND_LABELS } from "@/lib/partners";
 import { setPartnerActive } from "./actions";
 import { EditPartnerDetails, PartnerAdmins } from "./manage";
+import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Partner",
@@ -28,7 +29,7 @@ export default async function PartnerDetailPage({ params }: { params: Promise<{ 
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-16">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Partner</h1>
         <p className="text-sm text-muted">This area is for the super admin.</p>
-        <Link href="/app" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
           Back to your area
         </Link>
       </main>
@@ -68,7 +69,7 @@ export default async function PartnerDetailPage({ params }: { params: Promise<{ 
     <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-12">
       <Link
         href="/app/admin/partners"
-        className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+        className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0"
       >
         Back to partners
       </Link>
@@ -140,16 +141,9 @@ export default async function PartnerDetailPage({ params }: { params: Promise<{ 
         <form action={setPartnerActive} className="mt-4">
           <input type="hidden" name="partner_id" value={partner.id} />
           <input type="hidden" name="active" value={isActive ? "false" : "true"} />
-          <button
-            type="submit"
-            className={
-              isActive
-                ? "min-h-11 rounded-md border border-danger/50 px-4 text-sm font-semibold text-danger transition-colors hover:bg-danger-soft"
-                : "min-h-11 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
-            }
-          >
+          <Button type="submit" variant={isActive ? "destructive" : "primary"}>
             {isActive ? "Deactivate" : "Reactivate"}
-          </button>
+          </Button>
         </form>
       </section>
     </main>

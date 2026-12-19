@@ -9,6 +9,7 @@ import {
   type PartnershipRequestStatus,
 } from "@/lib/partners";
 import { setRequestStatus } from "./actions";
+import { Button, buttonClasses } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Partnership requests",
@@ -35,7 +36,7 @@ export default async function PartnershipRequestsPage() {
           Partnership requests
         </h1>
         <p className="text-sm text-muted">This area is for the super admin.</p>
-        <Link href="/app" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
           Back to your area
         </Link>
       </main>
@@ -54,7 +55,7 @@ export default async function PartnershipRequestsPage() {
     <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-12">
       <Link
         href="/app/admin/partners"
-        className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+        className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0"
       >
         Back to partners
       </Link>
@@ -131,7 +132,7 @@ export default async function PartnershipRequestsPage() {
                   <>
                     <Link
                       href={`/app/admin/partners/new?request=${r.id}`}
-                      className="min-h-11 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+                      className={buttonClasses()}
                     >
                       Onboard
                     </Link>
@@ -150,12 +151,9 @@ export default async function PartnershipRequestsPage() {
                         <option value="contacted">Contacted</option>
                         <option value="declined">Declined</option>
                       </select>
-                      <button
-                        type="submit"
-                        className="min-h-11 rounded-md border border-border px-3 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted"
-                      >
+                      <Button type="submit" variant="secondary">
                         Update
-                      </button>
+                      </Button>
                     </form>
                   </>
                 )}
