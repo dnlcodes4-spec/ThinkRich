@@ -14,6 +14,15 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   applied yet; CI runs it on pull requests from this repository (ADR-0019), behind the `production-sql`
   environment. The runner refuses files that could end its transaction and prints errors terse.
   Needs GitHub Actions enabled and the `SUPABASE_DB_PASSWORD` secret in that environment.
+- **Promote a member from their record** (CR-0009 §3.3). A voter's detail page now has a
+  **Role** section showing the role their account holds, with a control to promote them to any role
+  below the viewer's own. Upgrading a member was already allowed by `profiles_update` and the
+  `changeRole` action, but nothing offered it: the Team page lists only people who already hold
+  a role above Member. The page says why promotion isn't possible when the voter has no sign-in
+  account or no VIN. No schema change.
+  Both role pickers (this one and the Team page's) now draw from one list, `CHANGEABLE_ROLES`,
+  shared with the action's schema: a super admin was offered Super Admin, Partner Admin and
+  National Coordinator, which `changeRole` always refused.
 - **Move a voter between organisations** (CR-0026 Chunk B). The super admin can move one
   rank-and-file member between the core movement and a partner, or between partners, from the
   voter's detail page. A new membership number is issued in the destination, the voter's login is
@@ -163,6 +172,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   cannot be moved out of the role until those members are reassigned. Enforced by a trigger.
 
 ### Changed
+- **The membership card prints the ward's name** (CR-0027). WARD showed `wards.ward_number`, a
+  number the system assigned by sorting each LGA's wards alphabetically. It matched no official
+  code and contradicted names like "Ward 12 SW9 (II)", which printed as 4 (21 of the 23 wards
+  named "Ward N" printed a different number). Confirmed with the client 2026-12-18.
 - **The architecture overview describes the app as it is, and the service role has written
   rules.** `docs/architecture/overview.md` is rewritten from the code. ADR-0020 lists the only
   reasons to use the service role, and a lint rule allows importing it only in the files that
@@ -200,6 +213,13 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Card text no longer runs off the membership card.** Widths were estimated as half the font
+  size per character, which is too narrow for capitals: long values in capitals (ward names, and
+  member names typed in capitals) overflowed the right edge. Widths are now measured per
+  character. The values were also re-laid out (CR-0027 design review): every value on a card is
+  one size, starts on one shared column, and is centred on its label; a long name or ward wraps
+  onto balanced lines instead of shrinking on its own. Checked
+  in Chrome against every ward and LGA name on record.
 - **A removed member's photo and login are always cleaned up.** Removing them happens after the
   database erasure; if that failed it was only logged. The database now records both in the
   same transaction as the erasure, and the app retries until they are gone: right after each

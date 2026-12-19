@@ -6,6 +6,24 @@ export type GeoLevel = "state" | "lga" | "ward" | "polling_unit" | null;
 // The rank table and the role order come from lib/roles.ts (review F7 item 5).
 export { ROLE_RANK, ROLE_ORDER } from "@/lib/roles";
 
+// Roles `changeRole` may move someone into (T-046). The unscoped tiers above a
+// State Coordinator (super, partner, national admin) are appointed by
+// provisioning, never by promoting an existing account, so a picker built from
+// `manageableRoles` must be narrowed by this or it offers choices the action
+// refuses. One list, read by the action's schema and by every picker.
+export const CHANGEABLE_ROLES = [
+  "state_admin",
+  "lg_admin",
+  "ward_admin",
+  "unit_coordinator",
+  "leader",
+  "member",
+] as const satisfies readonly Role[];
+
+export function isChangeableRole(role: Role): role is (typeof CHANGEABLE_ROLES)[number] {
+  return (CHANGEABLE_ROLES as readonly Role[]).includes(role);
+}
+
 // How deep a geographic path a role needs. A leader sits at a polling unit, the
 // same as their coordinator.
 export const ROLE_LEVEL: Record<Role, GeoLevel> = {

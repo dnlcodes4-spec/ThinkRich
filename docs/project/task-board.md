@@ -82,6 +82,19 @@ _Refined, unblocked, ready to pull._
 ## 🟠 In Progress
 _One person, one task at a time. Keep this column small._
 
+- **T-111 / T-113** — Membership card prints the ward name, and card text fits real data
+  (CR-0027), on `feat/cr-0027-card-ward-name`.
+  _Done: WARD prints `wards.name`; per-character width estimate (`sansEm`) replaces the flat 0.5
+  ratio for every row; values re-laid out to one size per card on a shared column, centred on
+  their labels, wrapping instead of shrinking (CR-0027 §4a); truncation at a word only past any
+  real name. Verified in Chrome against all 8,797 ward and 774 LGA names._
+  _Outstanding: visual sign-off, PR._
+- **T-114** — _(blocked on client)_ Request the membership card blank without printed labels, then
+  draw the labels ourselves right-aligned so every value sits one equal gap after its label
+  (CR-0027 §4a known limitation: the wide gap after "L.G:").
+- **T-112** — _(later, optional)_ Retire `wards.ward_number` and its trigger once nothing reads it
+  (CR-0027). Still written by the CR-0023 ward add; costs nothing to keep.
+
 - **T-050 … T-053** — Leadership section on both landings + the President's profile page
   (CR-0010), on `feat/leadership-section-and-president-profile`.
   _Done: `lib/leadership.ts` content module with 13 tests; the `Leadership` section component,

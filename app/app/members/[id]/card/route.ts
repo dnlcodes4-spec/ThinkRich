@@ -45,7 +45,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ id: string
   const [{ data: state }, { data: lga }, { data: ward }] = await Promise.all([
     supabase.from("states").select("name").eq("id", member.state_id).maybeSingle(),
     supabase.from("lgas").select("name").eq("id", member.lga_id).maybeSingle(),
-    supabase.from("wards").select("ward_number").eq("id", member.ward_id).maybeSingle(),
+    supabase.from("wards").select("name").eq("id", member.ward_id).maybeSingle(),
   ]);
 
   const svg = await buildMembershipCard({
@@ -53,8 +53,9 @@ export async function GET(_request: Request, ctx: { params: Promise<{ id: string
     gender: member.gender,
     stateName: state?.name ?? "",
     lgaName: lga?.name ?? "",
-    // System-assigned ordinal within the LGA, not an INEC code. See migration 0027.
-    wardNumber: ward?.ward_number ?? 0,
+    // The ward's name, as the member chose it (CR-0027). wards.ward_number is a
+    // system-assigned ordinal that contradicted names like "Ward 12 …".
+    wardName: ward?.name ?? "",
     membershipNumber: member.membership_number,
   });
 
