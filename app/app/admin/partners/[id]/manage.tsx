@@ -109,7 +109,7 @@ export function PartnerAdmins({
           {admins.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-foreground">{a.full_name}</p>
+                <p className="text-sm font-medium break-words text-foreground">{a.full_name}</p>
                 <p className="text-xs text-muted">{a.status === "active" ? "Active" : "Inactive"}</p>
               </div>
               <form action={resetAction}>

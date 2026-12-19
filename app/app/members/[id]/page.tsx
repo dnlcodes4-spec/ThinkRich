@@ -107,10 +107,6 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
 
       <div className="mt-10 grid gap-10 sm:grid-cols-[10rem_1fr]">
         <div>
-          <h2 className="mb-3 text-sm font-semibold text-foreground">Passport photo</h2>
-          <LeaderPhotoUpload memberId={member.id} currentUrl={photoUrl} />
-        </div>
-        <div>
           <h2 className="mb-3 text-sm font-semibold text-foreground">Details</h2>
           <dl className="grid grid-cols-1 gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
             <Fact label="Date of birth" value={member.date_of_birth ? fmtDate(member.date_of_birth) : "Not provided"} />
@@ -134,6 +130,11 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
               <Fact label="Area" value={geography || "Not set"} />
             </div>
           </dl>
+        </div>
+        {/* After the details on a phone, where it filled the first screen; left column from `sm`. */}
+        <div className="sm:order-first">
+          <h2 className="mb-3 text-sm font-semibold text-foreground">Passport photo</h2>
+          <LeaderPhotoUpload memberId={member.id} currentUrl={photoUrl} />
         </div>
       </div>
 
