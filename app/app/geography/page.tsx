@@ -166,7 +166,7 @@ export default async function GeographyPage({ searchParams }: { searchParams: Pr
           type="search"
           name="q"
           defaultValue={q}
-          placeholder={`Search ${childNoun}s by name`}
+          placeholder="Search by name"
           aria-label={`Search ${childNoun}s`}
           className="min-h-11 flex-1 rounded-md border border-border bg-surface px-3 text-base text-foreground placeholder:text-muted focus:outline-2 focus:outline-offset-1 focus:outline-ring"
         />

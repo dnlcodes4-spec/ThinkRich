@@ -30,7 +30,7 @@ export function DeleteAccountButton({ id, name }: { id: string; name: string }) 
       <p className="text-sm font-semibold text-foreground">Delete {name} permanently?</p>
       <p className="mt-1 text-sm text-muted">
         This removes their account and sign-in for good. It cannot be undone. Their past activity
-        stays on record. If they still have members, reassign those first.
+        stays on record. If they still have voters, reassign those first.
       </p>
 
       <div className="mt-3 max-w-xs">

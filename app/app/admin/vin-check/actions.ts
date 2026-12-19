@@ -69,7 +69,7 @@ export async function deleteTestVin(_prev: VinCheckState, formData: FormData): P
     admin.from("profiles").select("id", { count: "exact", head: true }).eq("vin_id", vin),
   ]);
   if ((memberRefs ?? 0) > 0 || (profileRefs ?? 0) > 0) {
-    return fail("This VIN is attached to a real member or profile — not deleting it.");
+    return fail("This VIN belongs to a registered voter or an account, so it was not deleted.");
   }
 
   const { error } = await admin.from("voter_ids").delete().eq("vin", vin);

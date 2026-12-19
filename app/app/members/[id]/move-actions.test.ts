@@ -67,7 +67,7 @@ describe("moveMember", () => {
   it("omits p_target_partner for a move to the core movement", async () => {
     const res = await moveMember({ status: "idle" }, form({ member_id: MEMBER, target: "core" }));
     expect(rpc).toHaveBeenCalledWith("move_member_to_partition", { p_member: MEMBER });
-    expect(res).toEqual({ status: "success", message: "Member moved.", newNumber: "TWM-LA-IKJ-000007" });
+    expect(res).toEqual({ status: "success", message: "Voter moved.", newNumber: "TWM-LA-IKJ-000007" });
   });
 
   it("passes the partner id for a move to a partner", async () => {

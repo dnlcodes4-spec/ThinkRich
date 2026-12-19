@@ -83,7 +83,7 @@ export default async function MembersPage({
   const columns: Column<Row>[] = [
     {
       key: "name",
-      header: "Member",
+      header: "Voter",
       render: (r) => (
         <Link href={`/app/members/${r.id}`} className="font-medium text-primary underline-offset-4 hover:underline">
           {r.full_name}
@@ -126,7 +126,7 @@ export default async function MembersPage({
                 ? `${rows.length} ${rows.length === 1 ? "match" : "matches"} for “${q}”.`
                 : isLeader
                   ? `${activeCount} of 10 active${rows.length > activeCount ? ` · ${rows.length - activeCount} paused` : ""}.`
-                  : `${rows.length}${rows.length === 200 ? "+" : ""} ${rows.length === 1 ? "member" : "members"} in your scope.`}
+                  : `${rows.length}${rows.length === 200 ? "+" : ""} ${rows.length === 1 ? "voter" : "voters"} in your scope.`}
           </p>
         </div>
         {isLeader ? (
@@ -145,8 +145,8 @@ export default async function MembersPage({
           type="search"
           name="q"
           defaultValue={q}
-          placeholder="Search name or membership number"
-          aria-label="Search voters"
+          placeholder="Name or number"
+          aria-label="Search voters by name or membership number"
           className="min-h-11 flex-1 rounded-md border border-border bg-surface px-3 text-base text-foreground placeholder:text-muted focus:outline-2 focus:outline-offset-1 focus:outline-ring"
         />
         <button

@@ -60,7 +60,7 @@ export default async function RegisterMemberPage({
           Register a voter
         </h1>
         <p className="text-sm text-muted">
-          Your account has no polling unit set, so you cannot register members yet. Contact your
+          Your account has no polling unit set, so you cannot register voters yet. Contact your
           coordinator.
         </p>
       </main>
@@ -83,7 +83,7 @@ export default async function RegisterMemberPage({
           Register a voter
         </h1>
         <p className="mt-2 text-sm text-muted">
-          Choose the polling unit this member belongs to, within your area.
+          Choose the polling unit this voter belongs to, within your area.
         </p>
         <div className="mt-6">
           <GeoPicker

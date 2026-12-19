@@ -84,7 +84,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-12">
       <Link href="/app/members" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
-        ← All members
+        ← All voters
       </Link>
 
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">

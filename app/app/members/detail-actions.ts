@@ -31,7 +31,7 @@ export async function uploadMemberPhotoByLeader(
   if (!caller.ok) return { status: "error", message: caller.message };
   const { profile: me } = caller;
   const supabase = await createClient();
-  if (me.role === "member") return { status: "error", message: "You cannot manage member photos." };
+  if (me.role === "member") return { status: "error", message: "You cannot manage voter photos." };
 
   const memberId = z.string().uuid().safeParse(formData.get("member_id"));
   if (!memberId.success) return { status: "error", message: "Invalid voter." };

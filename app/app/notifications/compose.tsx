@@ -28,7 +28,7 @@ export function ComposeAnnouncement() {
   return (
     <div className="rounded-card border border-border bg-surface p-5">
       <p className="text-sm font-semibold text-foreground">Send an announcement</p>
-      <p className="mt-1 text-sm text-muted">Goes to every member in your scope who has a login.</p>
+      <p className="mt-1 text-sm text-muted">Goes to every voter in your scope who has a login.</p>
       <form action={action} className="mt-4 flex flex-col gap-4">
         <Input label="Headline" name="title" required error={fe.title} />
         <Textarea label="Message (optional)" name="body" rows={3} maxLength={1000} />

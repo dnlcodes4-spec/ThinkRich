@@ -107,7 +107,7 @@ export async function deleteAdminAccount(
   if (count && count > 0) {
     return {
       status: "error",
-      message: `${target.full_name} still has ${count} member${count === 1 ? "" : "s"}. Reassign or remove them first, then delete this account.`,
+      message: `${target.full_name} still has ${count} voter${count === 1 ? "" : "s"}. Reassign or remove them first, then delete this account.`,
     };
   }
 

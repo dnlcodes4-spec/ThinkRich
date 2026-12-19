@@ -154,7 +154,7 @@ export default async function CorrectionsPage() {
                 className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface-muted px-3 py-2 text-xs"
               >
                 <span className="text-muted">
-                  <span className="font-medium text-foreground">{r.members?.full_name ?? "Member"}</span>{" "}
+                  <span className="font-medium text-foreground">{r.members?.full_name ?? "Voter"}</span>{" "}
                   {fieldLabel(r.field)} to {r.new_value}
                 </span>
                 <span className={r.status === "approved" ? "font-semibold text-success" : "font-semibold text-danger"}>

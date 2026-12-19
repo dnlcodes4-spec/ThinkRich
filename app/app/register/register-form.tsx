@@ -46,7 +46,7 @@ function Inner({ onReset, pollingUnitId, leaders }: RegisterFormProps & { onRese
     return (
       <div className="rounded-card border border-border bg-surface p-4 sm:p-6">
         <div className="text-center">
-          <p className="text-sm text-muted">Member registered. Membership number:</p>
+          <p className="text-sm text-muted">Voter registered. Membership number:</p>
           <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-foreground">
             {state.membershipNumber}
           </p>
@@ -62,21 +62,21 @@ function Inner({ onReset, pollingUnitId, leaders }: RegisterFormProps & { onRese
               <dd><TempPassword value={state.loginTempPassword} /></dd>
             </dl>
             <p className="mt-3 rounded-md bg-surface-muted p-3 text-xs text-muted">
-              Give these to the member. Ask them to change the password after their first sign-in.
+              Give these to the voter. Ask them to change the password after their first sign-in.
               This password will not be shown again.
             </p>
           </div>
         ) : state.loginNote ? (
           <div className="mt-6 border-t border-border pt-5">
             <p className="text-sm text-muted">
-              Member saved, but their login was not created: {state.loginNote} You can provision it
-              later from the members list.
+              Voter saved, but their login was not created: {state.loginNote} You can provision it
+              later from the voters list.
             </p>
           </div>
         ) : null}
 
         <Button className="mt-6" onClick={onReset}>
-          Register another member
+          Register another voter
         </Button>
       </div>
     );
@@ -189,7 +189,7 @@ function Inner({ onReset, pollingUnitId, leaders }: RegisterFormProps & { onRese
       <FormError message={error} />
 
       <Button type="submit" loading={pending} className="sm:self-start">
-        Register member
+        Register voter
       </Button>
     </form>
   );

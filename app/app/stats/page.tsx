@@ -127,13 +127,13 @@ export default async function StatsPage() {
       <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">Statistics</h1>
       <p className="mt-1 text-sm text-muted">
         {isLeader
-          ? "Your members, and how your registrations are growing."
+          ? "Your voters, and how your registrations are growing."
           : "Everyone in your movement, how it is growing, and how it breaks down."}
       </p>
 
       {/* KPI row */}
       <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KpiCard label={isLeader ? "Your members" : "Total movement"} value={total.toLocaleString()}>
+        <KpiCard label={isLeader ? "Your voters" : "Total movement"} value={total.toLocaleString()}>
           <Sparkline data={cumSeries} color="var(--color-navy-600)" id="total" />
         </KpiCard>
         <KpiCard label="Active" value={activeCount.toLocaleString()}>
