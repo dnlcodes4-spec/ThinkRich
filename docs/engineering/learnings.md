@@ -353,3 +353,13 @@ history, or an existing doc.
   metric-compatible), plus a 7% margin. It was checked by measuring all 8,797 ward names and 774
   LGA names in Chrome: none renders wider than estimated (worst 0.998). Text-fit changes to the
   card are verified against a real browser render, not only against the estimate.
+
+### 2026-12-19 - Builds that download fonts fail at random
+- **Context:** CI failed on code that had just passed, with "Can't resolve
+  '@vercel/turbopack-next/internal/font/google/font'". `next/font/google` fetches from Google during
+  every build, and one dropped request fails the whole build.
+- **Lesson:** that error is the network, not the code. Re-running hides it until next time. When
+  bringing fonts in, the `latin` file alone is not enough here: ẹ, ọ, ị and ụ are in Google's
+  `vietnamese` file. Check claims like this in a browser (CDP `CSS.getPlatformFontsForNode`): the
+  `latin-ext` range lists ṣ and ₦, but these typefaces have no glyph for either.
+- **Action:** all fonts are in `app/fonts/` and load with `next/font/local`.
