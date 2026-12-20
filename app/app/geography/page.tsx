@@ -6,6 +6,7 @@ import { requireCaller } from "@/lib/auth/caller";
 import { Icon } from "@/components/app-shell/icons";
 import { isNationalTier } from "@/lib/terms";
 import { buttonClasses } from "@/components/ui/button";
+import { sortWards } from "@/lib/geo/ward-order";
 
 export const metadata: Metadata = {
   title: "Geography",
@@ -77,7 +78,7 @@ export default async function GeographyPage({ searchParams }: { searchParams: Pr
     let qy = supabase.from("wards").select("id, name").eq("lga_id", lga);
     if (q) qy = qy.ilike("name", `%${q}%`);
     const { data } = await qy.order("name").limit(2000);
-    const wards = data ?? [];
+    const wards = sortWards(data ?? []);
     const { data: pu } = wards.length
       ? await supabase.from("polling_units").select("ward_id").in("ward_id", wards.map((w) => w.id))
       : { data: [] };
