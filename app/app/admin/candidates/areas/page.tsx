@@ -7,6 +7,7 @@ import { isNationalTier } from "@/lib/terms";
 import { CandidateTabs } from "../tabs";
 import { SeatPicker } from "./seat-picker";
 import { AreaEditor } from "./area-editor";
+import { sortWards } from "@/lib/geo/ward-order";
 
 export const metadata: Metadata = {
   title: "Constituency areas",
@@ -98,7 +99,7 @@ async function SelectedArea({
   const lgas = (lgaRows ?? []).map((l) => ({
     id: l.id,
     name: l.name,
-    wards: ((l.wards as { id: string; name: string }[]) ?? []).sort((a, b) => a.name.localeCompare(b.name)),
+    wards: sortWards((l.wards as { id: string; name: string }[]) ?? []),
   }));
   const initialWardIds = (directRows ?? []).map((r) => r.ward_id);
   const coveredLgaIds = new Set((lgaMembership ?? []).map((r) => r.lga_id));

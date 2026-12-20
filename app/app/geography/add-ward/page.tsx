@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireCaller } from "@/lib/auth/caller";
 import { GeoPicker } from "@/components/geo-picker";
 import { AddWardPanel } from "./add-ward-panel";
+import { sortWards } from "@/lib/geo/ward-order";
 
 export const metadata: Metadata = {
   title: "Add a ward",
@@ -91,8 +92,7 @@ async function renderLga(lgaId: string, lgaLocked: boolean) {
   const { data: wards } = await supabase
     .from("wards")
     .select("id, name")
-    .eq("lga_id", lga.id)
-    .order("name");
+    .eq("lga_id", lga.id);
 
   return (
     <>
@@ -107,7 +107,7 @@ async function renderLga(lgaId: string, lgaLocked: boolean) {
           </>
         ) : null}
       </p>
-      <AddWardPanel lgaId={lga.id} lgaLabel={lga.name} wards={wards ?? []} />
+      <AddWardPanel lgaId={lga.id} lgaLabel={lga.name} wards={sortWards(wards ?? [])} />
     </>
   );
 }
