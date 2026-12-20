@@ -228,6 +228,9 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Numbered wards are listed in number order.** Ward lists sorted by spelling, so "Ward 10" came
+  before "Ward 2", "IX" before "V" and "Eight (8)" before "One (1)". Every ward list now sorts
+  numbers by value; place names stay alphabetical.
 - **Builds no longer depend on Google Fonts.** The three Google typefaces are kept in the project
   instead of being downloaded during each build, which had been failing CI now and then. Nothing
   looks different, and letters such as ẹ, ọ, ị and ụ are still covered.

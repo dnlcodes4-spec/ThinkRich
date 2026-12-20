@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import { GeoPickerAddUnit } from "./geo-picker-add-unit";
 import { GeoPickerAddWard } from "./geo-picker-add-ward";
+import { sortWards } from "@/lib/geo/ward-order";
 
 export type GeoDepth = "state" | "lga" | "ward" | "polling_unit";
 export type GeoSelection = { stateId?: string; lgaId?: string; wardId?: string; pollingUnitId?: string };
@@ -55,7 +56,7 @@ export async function GeoPicker({
       ? supabase.from("lgas").select("id, name").eq("state_id", stateId).order("name").then((r) => r.data ?? [])
       : null,
     reaches(depth, "ward") && lgaId && !locked.wardId
-      ? supabase.from("wards").select("id, name").eq("lga_id", lgaId).order("name").then((r) => r.data ?? [])
+      ? supabase.from("wards").select("id, name").eq("lga_id", lgaId).then((r) => sortWards(r.data ?? []))
       : null,
     reaches(depth, "polling_unit") && wardId && !locked.pollingUnitId
       ? supabase.from("polling_units").select("id, name").eq("ward_id", wardId).order("name").then((r) => r.data ?? [])
