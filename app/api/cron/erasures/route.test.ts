@@ -42,4 +42,11 @@ describe("GET /api/cron/erasures", () => {
     expect(await res.json()).toEqual({ done: 1, failed: 0, gaveUp: 0, snapshotsPurged: 2 });
     expect(rpc).toHaveBeenCalledWith("purge_expired_erasure_snapshots");
   });
+
+  it("fails closed with a 5xx when the snapshot purge errors", async () => {
+    env.mockReturnValue({ CRON_SECRET: SECRET });
+    rpc.mockResolvedValue({ data: null, error: { code: "XX000" } });
+    const res = await call(`Bearer ${SECRET}`);
+    expect(res.status).toBe(500);
+  });
 });
