@@ -39,6 +39,20 @@ export async function GET(request: Request) {
   }
 
   const supabase = await createClient();
+
+  // Fail closed on a suspended partner, matching the /app layout's suspension
+  // wall (a route handler bypasses that layout, so the check must be repeated).
+  if (profile.partner_id) {
+    const { data: partner, error: partnerErr } = await supabase
+      .from("partners")
+      .select("status")
+      .eq("id", profile.partner_id)
+      .maybeSingle();
+    if (partnerErr || partner?.status !== "active") {
+      return new Response("Your organisation is suspended.", { status: 403 });
+    }
+  }
+
   const url = new URL(request.url);
   const sp = Object.fromEntries(url.searchParams.entries());
 
@@ -58,6 +72,10 @@ export async function GET(request: Request) {
       ),
     filters,
   )
+    // Never export anonymised tombstones: their name is "(deleted)" and email is
+    // nulled, but a bulk export must not surface any residual PII (e.g. a phone
+    // that older anonymisation left behind). A status=deleted filter yields none.
+    .neq("status", "deleted")
     .order("membership_number", { ascending: true })
     .limit(EXPORT_MAX);
 

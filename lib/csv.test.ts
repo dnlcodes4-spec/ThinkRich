@@ -13,6 +13,16 @@ describe("csvCell", () => {
     expect(csvCell("a,b")).toBe('"a,b"');
     expect(csvCell("line1\nline2")).toBe('"line1\nline2"');
   });
+  it("neutralises spreadsheet formula triggers with a leading apostrophe", () => {
+    expect(csvCell("=HYPERLINK(1)")).toBe(`"'=HYPERLINK(1)"`);
+    expect(csvCell("+1+cmd")).toBe(`"'+1+cmd"`); // has non-digits, not a phone
+    expect(csvCell("-2")).toBe(`"'-2"`);
+    expect(csvCell("@x")).toBe(`"'@x"`);
+    expect(csvCell("\ty")).toBe(`"'\ty"`);
+  });
+  it("leaves a plain international phone number untouched", () => {
+    expect(csvCell("+2348012345678")).toBe('"+2348012345678"');
+  });
 });
 
 describe("toCsv", () => {
