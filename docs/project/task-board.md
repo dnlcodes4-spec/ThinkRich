@@ -16,6 +16,47 @@ only when it meets the [Definition of Done](../engineering/definition-of-done.md
 ## 🔵 Backlog
 _Not yet refined / not yet Ready._
 
+### Admin search/filter audit (CR-0028 … CR-0033) — from owner platform testing, 2026-12-23
+
+**CR-0028 — Admin list filtering, search & pagination (P1):**
+- **T-115** — Reusable `AdminList` shell: filter bar + results + keyset pagination (no silent caps). _(CR-0028)_
+- **T-116** — Geographic scope filter on the roster (reuse `GeoPicker`; state → LGA → ward → PU), constrained to the caller's RLS scope. _(CR-0028)_
+- **T-117** — Expand roster search beyond name/number to email, phone, NIN, VIN (coordinate index needs with T-137). _(CR-0028)_
+- **T-118** — Status filter on the roster (active / frozen / deleted) + sortable columns. _(CR-0028)_
+- **T-119** — Apply the pattern to Team (name search, geographic filter, pagination; remove the unbounded query). _(CR-0028)_
+- **T-120** — Apply the pattern to Correction requests (status + geographic filter + pagination). _(CR-0028)_
+
+**CR-0029 — Export filtered admin lists to CSV (P2, after CR-0028):**
+- **T-121** — CSV export action for the roster: streams the caller's current filtered, RLS-scoped query. _(CR-0029)_
+- **T-122** — "Export CSV" control on the roster (exports the active filter/scope, not just the visible page). _(CR-0029)_
+- **T-123** — Log an `export` activity entry (actor + scope/filters + row count; never the PII itself). _(CR-0029)_
+- **T-124** — Confirm exported-column policy with client (include/mask NIN & VIN?) and enforce it. _(CR-0029)_
+
+**CR-0030 — Activity log search, date range & pagination (P2):**
+- **T-125** — Pagination on the activity log (replace the 100-row cap with keyset paging). _(CR-0030)_
+- **T-126** — Date-range filter (from/to) on the log. _(CR-0030)_
+- **T-127** — Search by actor name / filter by actor; "activity for this subject" view. _(CR-0030)_
+- **T-128** — Indexes to support log search/paging if query plans need them. _(CR-0030)_
+
+**CR-0031 — Bulk actions on admin lists (P3, after CR-0028):**
+- **T-129** — Multi-select on the roster (select filtered rows / "select all in scope"). _(CR-0031)_
+- **T-130** — Bulk provision logins (reuse `provisionMemberLogin`; per-item result + one activity summary). _(CR-0031)_
+- **T-131** — Bulk notify a filtered cohort (reuse the notification path; respects RLS scope). _(CR-0031)_
+- **T-132** — Decide execution model (inline vs background) for large selections; ADR if background. _(CR-0031)_
+
+**CR-0032 — Person lookup & complete erasure (P2, security-sensitive; ADR-0021):**
+- **T-133** — Finalise [ADR-0021](../architecture/decisions/0021-data-subject-erasure-vs-anonymisation.md): erasure vs anonymisation policy, authorization, audit, retention (needs client sign-off). _(CR-0032)_
+- **T-134** — Person lookup: find by name / membership number / email / phone / NIN / VIN, showing all linked records. _(CR-0032)_
+- **T-135** — `erase_person` security-definer RPC: atomic multi-table purge, top-tier only, name-free audit entry, holds-members guard, pre-delete snapshot. _(CR-0032)_
+- **T-136** — Admin erasure UI with explicit confirmation + "what will be removed" preview. _(CR-0032)_
+- **T-137** — Supporting indexes for identifier lookup (shared with T-117). _(CR-0032)_
+
+**CR-0033 — Data-quality views (P3):**
+- **T-138** — "Data health" view scaffold (checks with counts + drill-in to affected rows). _(CR-0033)_
+- **T-139** — Check: profile vs member geography mismatch (the Oyo/Ekiti case). _(CR-0033)_
+- **T-140** — Check: active staff missing VIN / members missing phone; fold in the existing no-email view. _(CR-0033)_
+- **T-141** — Check: frozen members past retention awaiting erasure (links to CR-0032). _(CR-0033)_
+
 - **T-108** — End a suspended partner's live staff sessions. Today, deactivating a partner
   (T-106) blocks new writes and shows a suspension screen, but a partner staffer already signed in
   keeps a valid session until it expires; they only hit the wall on their next navigation and their

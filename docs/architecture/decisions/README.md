@@ -51,3 +51,4 @@ Small, local, easily-reversed choices do **not** need an ADR.
 | [0018](0018-partner-organisations-and-tenancy.md) | Partner organisations and the `partner_id` tenancy model | Accepted |
 | [0019](0019-sql-suites-against-production.md) | Run the SQL suites against production, rolled back | Accepted |
 | [0020](0020-service-role-only-for-listed-reasons.md) | The service role is used only for listed reasons | Accepted |
+| [0021](0021-data-subject-erasure-vs-anonymisation.md) | Data-subject erasure vs anonymisation (default anonymise + audited erasure) | Proposed |
