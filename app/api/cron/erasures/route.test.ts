@@ -2,9 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const env = vi.fn();
 const drain = vi.fn();
+const rpc = vi.fn();
 vi.mock("@/lib/env.server", () => ({ serverEnv: () => env() }));
 vi.mock("@/lib/erasure", () => ({ drainErasures: (...a: unknown[]) => drain(...a) }));
-vi.mock("@/lib/supabase/admin", () => ({ isAdminConfigured: () => true, createAdminClient: () => ({}) }));
+vi.mock("@/lib/supabase/admin", () => ({
+  isAdminConfigured: () => true,
+  createAdminClient: () => ({ rpc: (...a: unknown[]) => rpc(...a) }),
+}));
 const { GET } = await import("./route");
 
 const SECRET = "a-very-long-cron-secret";
@@ -14,6 +18,7 @@ const call = (auth?: string) =>
 beforeEach(() => {
   vi.clearAllMocks();
   drain.mockResolvedValue({ done: 1, failed: 0, gaveUp: 0 });
+  rpc.mockResolvedValue({ data: 2 });
 });
 
 describe("GET /api/cron/erasures", () => {
@@ -34,6 +39,14 @@ describe("GET /api/cron/erasures", () => {
     env.mockReturnValue({ CRON_SECRET: SECRET });
     const res = await call(`Bearer ${SECRET}`);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ done: 1, failed: 0, gaveUp: 0 });
+    expect(await res.json()).toEqual({ done: 1, failed: 0, gaveUp: 0, snapshotsPurged: 2 });
+    expect(rpc).toHaveBeenCalledWith("purge_expired_erasure_snapshots");
+  });
+
+  it("fails closed with a 5xx when the snapshot purge errors", async () => {
+    env.mockReturnValue({ CRON_SECRET: SECRET });
+    rpc.mockResolvedValue({ data: null, error: { code: "XX000" } });
+    const res = await call(`Bearer ${SECRET}`);
+    expect(res.status).toBe(500);
   });
 });

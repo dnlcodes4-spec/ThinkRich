@@ -1295,6 +1295,14 @@ export type Database = {
           passport_photo_url: string | null
         }[]
       }
+      erase_person: {
+        Args: { p_member: string }
+        Returns: string
+      }
+      purge_expired_erasure_snapshots: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       erasure_result: {
         Args: { p_error?: string; p_id: number }
         Returns: number
