@@ -22,6 +22,7 @@ export type ActivityAction =
   | "account.role_changed"
   | "correction.approved"
   | "correction.declined"
+  | "roster.exported"
   | "state.activated"
   | "state.deactivated"
   | "candidate.saved"
@@ -55,6 +56,7 @@ export const ACTION_META: Record<ActivityAction, { label: string; tone: ActionTo
   "account.role_changed": { label: "Role changed", tone: "neutral" },
   "correction.approved": { label: "Correction applied", tone: "good" },
   "correction.declined": { label: "Correction declined", tone: "warn" },
+  "roster.exported": { label: "Roster exported", tone: "neutral" },
   "state.activated": { label: "State activated", tone: "good" },
   "state.deactivated": { label: "State deactivated", tone: "warn" },
   "candidate.saved": { label: "Candidate updated", tone: "neutral" },
