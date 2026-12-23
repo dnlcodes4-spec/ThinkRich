@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { requireCaller } from "@/lib/auth/caller";
 import { roleLabel } from "@/lib/terms";
 import { ACTION_META, ACTION_KEYS } from "@/lib/activity-meta";
+import { Pager } from "@/components/admin/pager";
+import { PAGE_SIZE, takePage, buildQuery, sanitizeQuery } from "@/lib/admin-list";
 import { chipClasses } from "@/components/ui/chip";
 
 export const metadata: Metadata = {
@@ -34,12 +36,20 @@ const TONE_CLASS: Record<string, string> = {
 // National and super admins see the whole log; a partner admin sees only their own
 // partition. RLS enforces this too (activity_log_select_scoped, CR-0026), so this
 // guard is the courtesy, not the control.
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const asDate = (v: string | undefined) => (v && DATE_RE.test(v) ? v : undefined);
+
 export default async function LogsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ action?: string }>;
+  searchParams: Promise<{ action?: string; q?: string; from?: string; to?: string; page?: string }>;
 }) {
-  const { action } = await searchParams;
+  const sp = await searchParams;
+  const action = sp.action;
+  const q = sanitizeQuery(sp.q);
+  const from = asDate(sp.from);
+  const to = asDate(sp.to);
+  const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
   const supabase = await createClient();
   const { profile: me } = await requireCaller();
 
@@ -78,14 +88,21 @@ export default async function LogsPage({
     );
   }
 
+  // Filters (CR-0030): action type, actor-name search, date range, pagination.
+  const offset = (page - 1) * PAGE_SIZE;
   let query = supabase
     .from("activity_log")
     .select("id, created_at, actor_name, actor_role, action, summary")
-    .order("created_at", { ascending: false })
-    .limit(100);
+    .order("created_at", { ascending: false });
   if (action) query = query.eq("action", action);
-  const { data } = await query;
-  const rows = (data ?? []) as LogRow[];
+  if (q) query = query.ilike("actor_name", `%${q}%`);
+  if (from) query = query.gte("created_at", from);
+  if (to) query = query.lte("created_at", `${to}T23:59:59.999Z`);
+  const { data } = await query.range(offset, offset + PAGE_SIZE);
+  const { page: rows, hasMore } = takePage((data ?? []) as LogRow[]);
+
+  const anyFilter = Boolean(action || q || from || to);
+  const pagerParams = buildQuery({ action, q, from, to });
 
   const when = (iso: string) =>
     new Date(iso).toLocaleString("en-NG", {
@@ -101,20 +118,52 @@ export default async function LogsPage({
     <main className="app-fade-in mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
       <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">Activity</h1>
       <p className="mt-1 text-sm text-muted">
-        What has been happening across the platform. Newest first, last 100 entries.
+        What has been happening across the platform. Newest first.
       </p>
 
-      <div className="mt-6 flex flex-wrap gap-2">
-        <Link
-          href="/app/logs"
-          className={chipClasses(!action)}
-        >
+      <form method="get" className="mt-6 flex flex-col gap-3">
+        {action ? <input type="hidden" name="action" value={action} /> : null}
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="flex min-w-0 flex-[2] basis-56 flex-col gap-1.5">
+            <span className="text-sm font-semibold text-foreground">Search by person</span>
+            <input
+              type="search"
+              name="q"
+              defaultValue={q}
+              placeholder="Who did it (actor name)"
+              aria-label="Search activity by actor name"
+              className="min-h-11 w-full rounded-md border border-border bg-surface px-3 text-base text-foreground placeholder:text-muted focus:outline-2 focus:outline-offset-1 focus:outline-ring"
+            />
+          </label>
+          <label className="flex min-w-0 flex-1 basis-36 flex-col gap-1.5">
+            <span className="text-sm font-semibold text-foreground">From</span>
+            <input type="date" name="from" defaultValue={from ?? ""} className="min-h-11 w-full rounded-sm border border-border bg-surface px-3 text-base text-foreground focus:outline-2 focus:outline-offset-1 focus:outline-ring" />
+          </label>
+          <label className="flex min-w-0 flex-1 basis-36 flex-col gap-1.5">
+            <span className="text-sm font-semibold text-foreground">To</span>
+            <input type="date" name="to" defaultValue={to ?? ""} className="min-h-11 w-full rounded-sm border border-border bg-surface px-3 text-base text-foreground focus:outline-2 focus:outline-offset-1 focus:outline-ring" />
+          </label>
+        </div>
+        <div className="flex gap-2">
+          <button type="submit" className="min-h-11 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover">
+            Apply
+          </button>
+          {anyFilter ? (
+            <a href="/app/logs" className="inline-flex min-h-11 items-center justify-center rounded-md border border-ring px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted">
+              Clear
+            </a>
+          ) : null}
+        </div>
+      </form>
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link href={{ pathname: "/app/logs", query: buildQuery({ q, from, to }) }} className={chipClasses(!action)}>
           All
         </Link>
         {filters.map((key) => (
           <Link
             key={key}
-            href={`/app/logs?action=${encodeURIComponent(key)}`}
+            href={{ pathname: "/app/logs", query: buildQuery({ action: key, q, from, to }) }}
             className={chipClasses(action === key)}
           >
             {ACTION_META[key].label}
@@ -125,10 +174,10 @@ export default async function LogsPage({
       {rows.length === 0 ? (
         <div className="mt-10">
           <EmptyState
-            title="Nothing recorded yet"
+            title={anyFilter ? "No activity matches your filters" : "Nothing recorded yet"}
             description={
-              action
-                ? "Nothing recorded for this kind of activity yet."
+              anyFilter
+                ? "Adjust or clear the search, dates, or type above."
                 : "Activity appears here as people use the platform."
             }
           />
@@ -162,6 +211,8 @@ export default async function LogsPage({
           })}
         </ul>
       )}
+
+      {rows.length > 0 ? <Pager basePath="/app/logs" params={pagerParams} page={page} hasMore={hasMore} /> : null}
     </main>
   );
 }
