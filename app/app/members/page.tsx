@@ -3,11 +3,8 @@ import Link from "next/link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createClient } from "@/lib/supabase/server";
 import { requireCaller } from "@/lib/auth/caller";
-import { DataTable, type Column } from "@/components/ui/data-table";
-import { RecordCard } from "@/components/ui/record-card";
-import { StatusPill, type MemberStatus } from "@/components/ui/status-pill";
-import { MemberLoginCell } from "./member-login-cell";
-import { MemberLifecycleCell } from "./member-lifecycle-cell";
+import { type MemberStatus } from "@/components/ui/status-pill";
+import { BulkRoster } from "./bulk-roster";
 import { buttonClasses } from "@/components/ui/button";
 import { chipClasses } from "@/components/ui/chip";
 import { AdminFilterBar } from "@/components/admin/admin-filter-bar";
@@ -109,38 +106,6 @@ export default async function MembersPage({
     for (const req of reqs ?? []) retentionByMember.set(req.member_id, req.retention_until);
   }
 
-  const registered = (r: Row) =>
-    new Date(r.created_at).toLocaleDateString("en-NG", { year: "numeric", month: "short", day: "numeric" });
-
-  const columns: Column<Row>[] = [
-    {
-      key: "name",
-      header: "Voter",
-      render: (r) => (
-        <Link href={`/app/members/${r.id}`} className="font-medium text-primary underline-offset-4 hover:underline">
-          {r.full_name}
-        </Link>
-      ),
-    },
-    { key: "number", header: "Number", className: "font-mono", render: (r) => r.membership_number },
-    { key: "registered", header: "Registered", render: (r) => registered(r) },
-    { key: "status", header: "Status", render: (r) => <StatusPill status={r.status} /> },
-    {
-      key: "login",
-      header: "Login",
-      render: (r) => <MemberLoginCell id={r.id} hasLogin={!!r.user_id} hasEmail={!!r.email} />,
-    },
-  ];
-
-  if (rows.some((r) => r.status === "frozen")) {
-    columns.push({
-      key: "actions",
-      header: "Actions",
-      render: (r) => (
-        <MemberLifecycleCell id={r.id} status={r.status} retentionUntil={retentionByMember.get(r.id) ?? null} />
-      ),
-    });
-  }
 
   // Params to preserve across the pager links and the export (same filters).
   const pagerParams = buildQuery({
@@ -237,41 +202,7 @@ export default async function MembersPage({
         </div>
       ) : (
         <>
-          <DataTable
-            className="mt-8 hidden lg:block"
-            columns={columns}
-            rows={rows}
-            getRowKey={(r) => r.id}
-            caption="Registered voters in your scope"
-          />
-          <ul className="mt-8 flex flex-col gap-3 lg:hidden">
-            {rows.map((r) => (
-              <li key={r.id}>
-                <RecordCard
-                  name={r.full_name}
-                  identifier={r.membership_number}
-                  facts={`Registered ${registered(r)}`}
-                  status={r.status}
-                  actions={
-                    <>
-                      <Link href={`/app/members/${r.id}`} className={buttonClasses({ size: "sm" })}>
-                        Details
-                      </Link>
-                      {r.status === "frozen" ? (
-                        <MemberLifecycleCell
-                          id={r.id}
-                          status={r.status}
-                          retentionUntil={retentionByMember.get(r.id) ?? null}
-                        />
-                      ) : (
-                        <MemberLoginCell id={r.id} hasLogin={!!r.user_id} hasEmail={!!r.email} />
-                      )}
-                    </>
-                  }
-                />
-              </li>
-            ))}
-          </ul>
+          <BulkRoster rows={rows} retention={Object.fromEntries(retentionByMember)} />
           <Pager basePath="/app/members" params={pagerParams} page={page} hasMore={hasMore} />
         </>
       )}
