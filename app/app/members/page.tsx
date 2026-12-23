@@ -10,6 +10,18 @@ import { MemberLoginCell } from "./member-login-cell";
 import { MemberLifecycleCell } from "./member-lifecycle-cell";
 import { buttonClasses } from "@/components/ui/button";
 import { chipClasses } from "@/components/ui/chip";
+import { AdminFilterBar } from "@/components/admin/admin-filter-bar";
+import { Pager } from "@/components/admin/pager";
+import {
+  PAGE_SIZE,
+  sanitizeQuery,
+  buildSearchOr,
+  takePage,
+  resolveGeoFilter,
+  parseMemberStatus,
+  buildQuery,
+  type GeoFilter,
+} from "@/lib/admin-list";
 
 export const metadata: Metadata = {
   title: "Registered voters",
@@ -26,39 +38,95 @@ type Row = {
   user_id: string | null;
 };
 
+// The columns searched when the admin types a query. NAME + NUMBER ONLY: the
+// filter bar is a GET form, so `q` lands in the URL and the server/Vercel logs.
+// Name is already displayed and the membership number is an internal id, so both
+// are safe there; government identifiers (NIN, VIN) and contact details (email,
+// phone) are NOT, and must never travel in a query string (security-model.md
+// privacy rule). Lookup by those identifiers belongs in CR-0032's person lookup
+// as a POST action that redirects to the member, keeping the value out of the URL.
+const SEARCH_COLUMNS = ["full_name", "membership_number"] as const;
+
 // The list is scoped by RLS: a leader sees the members they registered; admins
-// see the members within their geography. No scope logic in the app. An optional
-// `q` searches name + membership number within that scope.
+// see the members within their geography. The filters below only *narrow* within
+// that scope; authorization stays in the database (CR-0028).
 export default async function MembersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; filter?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    filter?: string;
+    status?: string;
+    state?: string;
+    lga?: string;
+    ward?: string;
+    pu?: string;
+    page?: string;
+  }>;
 }) {
   const supabase = await createClient();
   const { profile } = await requireCaller();
   const isLeader = profile.role === "leader";
 
   const sp = await searchParams;
-  const rawQ = (sp.q ?? "").trim();
-  // Strip characters that would break the PostgREST `or()` filter syntax.
-  const q = rawQ.replace(/[,()*%\\]/g, "").slice(0, 60);
-  // "No email on file" — members registered before CR-0025 made email mandatory.
-  // A leader/admin uses this to find and fill the gap from the roster.
+  const q = sanitizeQuery(sp.q);
   const noEmailOnly = sp.filter === "no-email";
+  const status = parseMemberStatus(sp.status);
+  const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
 
-  let query = supabase
+  // The caller's own scope is the ceiling; a filter can never widen it. Levels the
+  // caller is locked to are not shown as pickable; below them they may filter.
+  const locked: GeoFilter = {
+    state_id: profile.state_id ?? undefined,
+    lga_id: profile.lga_id ?? undefined,
+    ward_id: profile.ward_id ?? undefined,
+    polling_unit_id: profile.polling_unit_id ?? undefined,
+  };
+  const geo = resolveGeoFilter(locked, {
+    state_id: sp.state,
+    lga_id: sp.lga,
+    ward_id: sp.ward,
+    polling_unit_id: sp.pu,
+  });
+  // A caller locked all the way to a polling unit (leader, unit coordinator) has
+  // nothing geographic left to choose.
+  const showGeo = !profile.polling_unit_id;
+
+  const searchOr = buildSearchOr(q, SEARCH_COLUMNS);
+  const offset = (page - 1) * PAGE_SIZE;
+
+  // List query. The filters below only narrow within the RLS-scoped rows.
+  let listQuery = supabase
     .from("members")
     .select("id, membership_number, full_name, status, created_at, email, user_id");
-  if (q) query = query.or(`full_name.ilike.%${q}%,membership_number.ilike.%${q}%`);
-  // A deleted member's email is nulled by anonymisation, not a real gap — leave
-  // them out of the missing-email view.
-  if (noEmailOnly) query = query.is("email", null).neq("status", "deleted");
-  const { data } = await query.order("membership_number", { ascending: true }).limit(200);
-  const rows = (data ?? []) as Row[];
-  const activeCount = rows.filter((r) => r.status === "active").length;
+  if (searchOr) listQuery = listQuery.or(searchOr);
+  if (geo.state_id) listQuery = listQuery.eq("state_id", geo.state_id);
+  if (geo.lga_id) listQuery = listQuery.eq("lga_id", geo.lga_id);
+  if (geo.ward_id) listQuery = listQuery.eq("ward_id", geo.ward_id);
+  if (geo.polling_unit_id) listQuery = listQuery.eq("polling_unit_id", geo.polling_unit_id);
+  // The no-email quick filter wins over a status choice (deleted rows excluded:
+  // their email is nulled by anonymisation, not a real gap).
+  if (noEmailOnly) listQuery = listQuery.is("email", null).neq("status", "deleted");
+  else if (status) listQuery = listQuery.eq("status", status);
+  const { data } = await listQuery
+    .order("membership_number", { ascending: true })
+    .range(offset, offset + PAGE_SIZE); // one extra row to detect a next page
+  const { page: rows, hasMore } = takePage((data ?? []) as Row[]);
 
-  // Standing count of in-scope members with no email, for the filter toggle. RLS
-  // scopes it the same way as the list.
+  // Exact count of the same filtered set, for an honest total in the header.
+  let countQuery = supabase.from("members").select("id", { count: "exact", head: true });
+  if (searchOr) countQuery = countQuery.or(searchOr);
+  if (geo.state_id) countQuery = countQuery.eq("state_id", geo.state_id);
+  if (geo.lga_id) countQuery = countQuery.eq("lga_id", geo.lga_id);
+  if (geo.ward_id) countQuery = countQuery.eq("ward_id", geo.ward_id);
+  if (geo.polling_unit_id) countQuery = countQuery.eq("polling_unit_id", geo.polling_unit_id);
+  if (noEmailOnly) countQuery = countQuery.is("email", null).neq("status", "deleted");
+  else if (status) countQuery = countQuery.eq("status", status);
+  const { count: total } = await countQuery;
+  const activeCount = rows.filter((r) => r.status === "active").length;
+  const anyFilter = Boolean(q || status || noEmailOnly || geo.state_id || geo.lga_id || geo.ward_id || geo.polling_unit_id);
+
+  // Standing count of in-scope members with no email, for the quick-filter toggle.
   const { count: noEmailCount } = await supabase
     .from("members")
     .select("id", { count: "exact", head: true })
@@ -74,7 +142,7 @@ export default async function MembersPage({
       .select("member_id, retention_until")
       .eq("status", "frozen")
       .in("member_id", frozenIds);
-    for (const q of reqs ?? []) retentionByMember.set(q.member_id, q.retention_until);
+    for (const req of reqs ?? []) retentionByMember.set(req.member_id, req.retention_until);
   }
 
   const registered = (r: Row) =>
@@ -100,8 +168,6 @@ export default async function MembersPage({
     },
   ];
 
-  // Lifecycle controls only exist for a paused member, so the column is added
-  // only when someone is paused. Otherwise the roster showed an empty "Actions".
   if (rows.some((r) => r.status === "frozen")) {
     columns.push({
       key: "actions",
@@ -112,6 +178,21 @@ export default async function MembersPage({
     });
   }
 
+  // Params to preserve across the pager links.
+  const pagerParams = buildQuery({
+    q,
+    status,
+    filter: noEmailOnly ? "no-email" : undefined,
+    state: geo.state_id,
+    lga: geo.lga_id,
+    ward: geo.ward_id,
+    pu: geo.polling_unit_id,
+  });
+
+  const summary = isLeader && !anyFilter
+    ? `${activeCount} of 10 active${(total ?? 0) > activeCount ? ` · ${(total ?? 0) - activeCount} paused` : ""}.`
+    : `${total ?? 0} ${total === 1 ? "voter" : "voters"}${anyFilter ? " match your filters" : " in your scope"}.`;
+
   return (
     <main className="app-fade-in mx-auto w-full max-w-4xl flex-1 px-6 py-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -119,56 +200,33 @@ export default async function MembersPage({
           <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">
             {isLeader ? "Your voters" : "Registered voters"}
           </h1>
-          <p className="mt-1 text-sm text-muted">
-            {noEmailOnly
-              ? `${rows.length}${rows.length === 200 ? "+" : ""} ${rows.length === 1 ? "voter" : "voters"} with no email on file${q ? ` matching “${q}”` : ""}.`
-              : q
-                ? `${rows.length} ${rows.length === 1 ? "match" : "matches"} for “${q}”.`
-                : isLeader
-                  ? `${activeCount} of 10 active${rows.length > activeCount ? ` · ${rows.length - activeCount} paused` : ""}.`
-                  : `${rows.length}${rows.length === 200 ? "+" : ""} ${rows.length === 1 ? "voter" : "voters"} in your scope.`}
-          </p>
+          <p className="mt-1 text-sm text-muted">{summary}</p>
         </div>
         {isLeader ? (
-          <Link
-            href="/app/register"
-            className={buttonClasses()}
-          >
+          <Link href="/app/register" className={buttonClasses()}>
             Register a voter
           </Link>
         ) : null}
       </div>
 
-      <form method="get" className="mt-6 flex flex-wrap gap-2">
-        {noEmailOnly ? <input type="hidden" name="filter" value="no-email" /> : null}
-        <input
-          type="search"
-          name="q"
-          defaultValue={q}
-          placeholder="Name or number"
-          aria-label="Search voters by name or membership number"
-          className="min-h-11 flex-1 rounded-md border border-border bg-surface px-3 text-base text-foreground placeholder:text-muted focus:outline-2 focus:outline-offset-1 focus:outline-ring"
-        />
-        <button
-          type="submit"
-          className={buttonClasses()}
-        >
-          Search
-        </button>
-        {q || noEmailOnly ? (
-          <Link
-            href="/app/members"
-            className={buttonClasses({ variant: "secondary" })}
-          >
-            Clear
-          </Link>
-        ) : null}
-      </form>
+      <AdminFilterBar
+        basePath="/app/members"
+        current={{ q, status, ...geo }}
+        locked={locked}
+        searchPlaceholder="Name or membership number"
+        showGeo={showGeo}
+        statusOptions={[
+          { value: "active", label: "Active" },
+          { value: "frozen", label: "Paused" },
+          { value: "deleted", label: "Removed" },
+        ]}
+        hasActiveFilters={anyFilter}
+      />
 
       {noEmailOnly || (noEmailCount ?? 0) > 0 ? (
         <div className="mt-3">
           <Link
-            href={noEmailOnly ? { pathname: "/app/members", query: q ? { q } : {} } : { pathname: "/app/members", query: { filter: "no-email" } }}
+            href={noEmailOnly ? { pathname: "/app/members", query: buildQuery({ q }) } : { pathname: "/app/members", query: { filter: "no-email" } }}
             aria-current={noEmailOnly ? "true" : undefined}
             className={chipClasses(noEmailOnly)}
           >
@@ -182,22 +240,17 @@ export default async function MembersPage({
 
       {rows.length === 0 ? (
         <div className="mt-10">
-          {noEmailOnly ? (
+          {anyFilter ? (
             <EmptyState
-              title="Every voter has an email"
-              description={q ? `No voters without an email match “${q}”.` : "Nobody in your scope is missing an email on file."}
+              title="No voters match your filters"
+              description="Adjust or clear the search, area, or status above."
             />
-          ) : q ? (
-            <EmptyState title={`No voters match “${q}”`} />
           ) : isLeader ? (
             <EmptyState
               title="No voters yet"
               description="Register your first voter and they will appear here."
               action={
-                <Link
-                  href="/app/register"
-                  className={buttonClasses()}
-                >
+                <Link href="/app/register" className={buttonClasses()}>
                   Register your first voter
                 </Link>
               }
@@ -228,10 +281,7 @@ export default async function MembersPage({
                   status={r.status}
                   actions={
                     <>
-                      <Link
-                        href={`/app/members/${r.id}`}
-                        className={buttonClasses({ size: "sm" })}
-                      >
+                      <Link href={`/app/members/${r.id}`} className={buttonClasses({ size: "sm" })}>
                         Details
                       </Link>
                       {r.status === "frozen" ? (
@@ -249,6 +299,7 @@ export default async function MembersPage({
               </li>
             ))}
           </ul>
+          <Pager basePath="/app/members" params={pagerParams} page={page} hasMore={hasMore} />
         </>
       )}
     </main>
