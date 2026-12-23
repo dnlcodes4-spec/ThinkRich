@@ -49,6 +49,12 @@ reviewable, impact-assessed, trackable unit of work.
 | [0025](0025-email-required-everywhere.md) | Email required everywhere + admin tooling to find & fill members missing an email | Client | 2026-09-05 | Shipped | T-089 … T-093 | — |
 | [0026](0026-partner-organisations-and-tenancy.md) | Partner organisations — affiliated tenancy above the geographic hierarchy (political + community partners) | Client | 2026-09-05 | Assessed | T-094 … T-105 | ADR-0018 |
 | [0027](0027-membership-card-ward-name.md) | Membership card prints the ward name, not a system-assigned number (revisits CR-0009 §3.5) | Engineer (testing), client confirmed | 2026-12-17 | In Progress | T-111 … T-114 | — |
+| [0028](0028-admin-list-filtering-search-pagination.md) | Admin list filtering, search & pagination (geographic scope, wider search, status, real paging) — **P1** | Owner / engineer (testing) | 2026-12-23 | Captured | T-115 … T-120 | — |
+| [0029](0029-export-admin-lists-to-csv.md) | Export filtered admin lists to CSV — **P2** | Owner / engineer (testing) | 2026-12-23 | Captured | T-121 … T-124 | — |
+| [0030](0030-activity-log-search-date-range-pagination.md) | Activity log search, date range & pagination — **P2** | Owner / engineer (testing) | 2026-12-23 | Captured | T-125 … T-128 | — |
+| [0031](0031-bulk-actions-on-admin-lists.md) | Bulk actions on admin lists (bulk provision logins / notify) — **P3** | Owner / engineer (testing) | 2026-12-23 | Captured | T-129 … T-132 | — |
+| [0032](0032-person-lookup-and-full-erasure.md) | Person lookup & complete data-subject erasure (security-sensitive) — **P2** | Owner / engineer (testing) | 2026-12-23 | Captured | T-133 … T-137 | [ADR-0021](../../architecture/decisions/0021-data-subject-erasure-vs-anonymisation.md) |
+| [0033](0033-data-quality-views.md) | Data-quality views (geo mismatches, gaps, orphans) — **P3** | Owner / engineer (testing) | 2026-12-23 | Captured | T-138 … T-141 | — |
 
 <!--
 Example row once CRs exist:
