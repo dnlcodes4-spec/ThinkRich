@@ -32,6 +32,22 @@ export async function bulkNotify(_prev: BulkNotifyState, formData: FormData): Pr
   if (!ids.success || ids.data.length === 0) return { status: "error", message: "Select at least one voter." };
 
   const supabase = await createClient();
+
+  // Fail closed on a suspended partner (the /app suspension wall is a layout, which
+  // a server action bypasses), and on an inactive caller. Same guard as the export
+  // route handler.
+  if (profile.status !== "active") return { status: "error", message: "Your account is not active." };
+  if (profile.partner_id) {
+    const { data: partner, error: partnerErr } = await supabase
+      .from("partners")
+      .select("status")
+      .eq("id", profile.partner_id)
+      .maybeSingle();
+    if (partnerErr || partner?.status !== "active") {
+      return { status: "error", message: "Your organisation is suspended." };
+    }
+  }
+
   // RLS scopes this read: only voters the caller may see come back, and of those
   // only the ones with a login can receive an in-app notification.
   const { data: visible, error } = await supabase
