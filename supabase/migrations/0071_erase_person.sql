@@ -26,9 +26,15 @@ create table if not exists private.erased_persons (
   erased_by  uuid,
   snapshot   jsonb not null
 );
+-- Bounded retention: the snapshot exists only to undo a mistake. After the window
+-- it is purged, so the erasure becomes truly complete and PII is not retained
+-- indefinitely (security review). Added separately so re-running is a no-op.
+alter table private.erased_persons
+  add column if not exists expires_at timestamptz not null default (now() + interval '30 days');
 comment on table private.erased_persons is
   'Pre-delete snapshots of people removed by erase_person() (CR-0032/ADR-0021), kept so an '
-  'accidental erasure can be restored. Private schema: service role only, never exposed via the API.';
+  'accidental erasure can be restored, then purged after expires_at (30 days). Private schema: '
+  'service role only, never exposed via the API.';
 
 create or replace function public.erase_person(p_member uuid)
 returns text -- the erased person's name, for the operator's confirmation only
@@ -37,6 +43,7 @@ declare
   m public.members%rowtype;
   p public.profiles%rowtype;
   v_vin text;
+  v_snapshot uuid;
 begin
   -- Super admin only (ADR-0021).
   if (select private.current_user_role()) <> 'super_admin' then
@@ -47,9 +54,20 @@ begin
   -- unscoped) and that the caller may manage memberships.
   m := private.lock_member_for_staff(p_member);
 
+  -- Never erase yourself: it would delete the account running this call.
+  if m.user_id is not null and m.user_id = (select auth.uid()) then
+    raise exception 'you cannot erase your own account' using errcode = 'P0001';
+  end if;
+
   -- The person's staff profile + login, if they have one.
   if m.user_id is not null then
     select * into p from public.profiles where id = m.user_id;
+  end if;
+
+  -- Never erase another owner directly: a super admin is too privileged to remove
+  -- in one irreversible step. Demote them through role management first, then erase.
+  if p.role = 'super_admin' then
+    raise exception 'cannot erase a super admin; demote them first' using errcode = 'P0001';
   end if;
 
   -- Refuse while they still lead other voters.
@@ -78,7 +96,8 @@ begin
       ),
       'auth_email', (select u.email from auth.users u where u.id = m.user_id)
     )
-  );
+  )
+  returning id into v_snapshot;
 
   -- Queue the out-of-Postgres deletions for the app to drain (0070).
   if m.passport_photo_url is not null then
@@ -115,8 +134,8 @@ begin
     (select private.current_user_role()),
     'account.deleted',
     'Permanently erased a person and all their records',
-    'person',
-    null,
+    'erasure',
+    v_snapshot, -- links the audit to the recovery snapshot without naming the person
     m.state_id
   );
 
@@ -126,3 +145,16 @@ $$;
 
 revoke execute on function public.erase_person(uuid) from public, anon;
 grant execute on function public.erase_person(uuid) to authenticated;
+
+-- Purge expired recovery snapshots. Called by the daily erasure cron (service role).
+create or replace function public.purge_expired_erasure_snapshots()
+returns integer language plpgsql security definer set search_path = '' as $$
+declare n integer;
+begin
+  delete from private.erased_persons where expires_at < now();
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
+revoke execute on function public.purge_expired_erasure_snapshots() from public, anon, authenticated;
+grant execute on function public.purge_expired_erasure_snapshots() to service_role;

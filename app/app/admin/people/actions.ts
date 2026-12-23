@@ -113,5 +113,8 @@ export async function erasePerson(_prev: EraseState, formData: FormData): Promis
   // Finish the Storage photo + Auth login deletion the RPC queued (0070).
   await drainErasures(createAdminClient());
 
-  return { status: "success", message: `Erased ${name ?? "the person"}. Every record of them was removed.` };
+  return {
+    status: "success",
+    message: `Erased ${name ?? "the person"}. Every record of them was removed. A recovery snapshot is kept for 30 days.`,
+  };
 }

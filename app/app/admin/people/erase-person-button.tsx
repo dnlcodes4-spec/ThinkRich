@@ -31,7 +31,7 @@ export function ErasePersonButton({ memberId, name }: { memberId: string; name: 
       <input type="hidden" name="expected" value={name} />
       <p className="text-xs text-danger">
         This permanently removes <span className="font-semibold">{name}</span> and every record of them.
-        It cannot be undone. Type their full name to confirm.
+        A recovery snapshot is kept for 30 days; after that it cannot be undone. Type their full name to confirm.
       </p>
       <label htmlFor={inputId} className="sr-only">
         Type the full name to confirm

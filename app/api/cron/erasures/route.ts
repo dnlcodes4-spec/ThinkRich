@@ -20,6 +20,10 @@ export async function GET(request: Request): Promise<Response> {
   }
   if (!isAdminConfigured()) return new Response("Service role not configured", { status: 503 });
 
-  const result = await drainErasures(createAdminClient(), 100);
-  return Response.json(result);
+  const admin = createAdminClient();
+  const result = await drainErasures(admin, 100);
+  // Purge expired person-erasure recovery snapshots (CR-0032): the snapshot is a
+  // 30-day undo window, after which the erasure is truly complete.
+  const { data: purged } = await admin.rpc("purge_expired_erasure_snapshots");
+  return Response.json({ ...result, snapshotsPurged: purged ?? 0 });
 }
