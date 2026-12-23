@@ -46,7 +46,7 @@ declare
   v_snapshot uuid;
 begin
   -- Super admin only (ADR-0021).
-  if (select private.current_user_role()) <> 'super_admin' then
+  if (select private.current_user_role()) is distinct from 'super_admin' then
     raise exception 'only a super admin may erase a person' using errcode = '42501';
   end if;
 
