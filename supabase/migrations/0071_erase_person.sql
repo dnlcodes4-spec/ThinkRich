@@ -19,7 +19,7 @@
 --     private.pending_erasures (0070) and drained by the app (lib/erasure.ts), the
 --     same backstop delete_member uses.
 
-create table private.erased_persons (
+create table if not exists private.erased_persons (
   id         uuid primary key default gen_random_uuid(),
   member_id  uuid not null,
   erased_at  timestamptz not null default now(),
@@ -30,7 +30,7 @@ comment on table private.erased_persons is
   'Pre-delete snapshots of people removed by erase_person() (CR-0032/ADR-0021), kept so an '
   'accidental erasure can be restored. Private schema: service role only, never exposed via the API.';
 
-create function public.erase_person(p_member uuid)
+create or replace function public.erase_person(p_member uuid)
 returns text -- the erased person's name, for the operator's confirmation only
 language plpgsql security definer set search_path = '' as $$
 declare
