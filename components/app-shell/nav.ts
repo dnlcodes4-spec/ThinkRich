@@ -61,6 +61,9 @@ const REGISTER: NavItem = {
 };
 // National only: the platform-wide activity log (RLS restricts reads to them).
 const LOGS: NavItem = { href: "/app/logs", label: "Activity", icon: "inbox", short: "Activity" };
+// National only: data-quality checks (CR-0033). RLS scopes the reads; this only
+// hides the destination for lower tiers.
+const DATA_HEALTH: NavItem = { href: "/app/admin/data-health", label: "Data health", icon: "verify", short: "Health" };
 // National only: browse the geography data (states / LGAs / wards / polling units).
 const GEOGRAPHY: NavItem = { href: "/app/geography", label: "Geography", icon: "layers", short: "Geography" };
 // LGA-level and up: add wards the seed missed, scoped to the caller's area
@@ -97,9 +100,9 @@ export function navForRole(
     // Only the super admin onboards partner organisations, so PARTNERS splits
     // the two national tiers that otherwise share a list.
     case "super_admin":
-      return [...COORDINATOR_BASE, ADD_WARD, REGISTER, CANDIDATES, STATES, GEOGRAPHY, PARTNERS, LOGS];
+      return [...COORDINATOR_BASE, ADD_WARD, REGISTER, CANDIDATES, STATES, GEOGRAPHY, PARTNERS, LOGS, DATA_HEALTH];
     case "national_admin":
-      return [...COORDINATOR_BASE, ADD_WARD, REGISTER, CANDIDATES, STATES, GEOGRAPHY, LOGS];
+      return [...COORDINATOR_BASE, ADD_WARD, REGISTER, CANDIDATES, STATES, GEOGRAPHY, LOGS, DATA_HEALTH];
     // State and LGA coordinators can add wards within their scope; ward admins
     // cannot (they own one ward, not the creation of siblings).
     case "state_admin":
