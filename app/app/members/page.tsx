@@ -12,16 +12,12 @@ import { buttonClasses } from "@/components/ui/button";
 import { chipClasses } from "@/components/ui/chip";
 import { AdminFilterBar } from "@/components/admin/admin-filter-bar";
 import { Pager } from "@/components/admin/pager";
+import { PAGE_SIZE, takePage, buildQuery, type GeoFilter } from "@/lib/admin-list";
 import {
-  PAGE_SIZE,
-  sanitizeQuery,
-  buildSearchOr,
-  takePage,
-  resolveGeoFilter,
-  parseMemberStatus,
-  buildQuery,
-  type GeoFilter,
-} from "@/lib/admin-list";
+  parseMemberListFilters,
+  applyMemberListFilters,
+  hasActiveMemberFilters,
+} from "@/lib/members-filter";
 
 export const metadata: Metadata = {
   title: "Registered voters",
@@ -37,15 +33,6 @@ type Row = {
   email: string | null;
   user_id: string | null;
 };
-
-// The columns searched when the admin types a query. NAME + NUMBER ONLY: the
-// filter bar is a GET form, so `q` lands in the URL and the server/Vercel logs.
-// Name is already displayed and the membership number is an internal id, so both
-// are safe there; government identifiers (NIN, VIN) and contact details (email,
-// phone) are NOT, and must never travel in a query string (security-model.md
-// privacy rule). Lookup by those identifiers belongs in CR-0032's person lookup
-// as a POST action that redirects to the member, keeping the value out of the URL.
-const SEARCH_COLUMNS = ["full_name", "membership_number"] as const;
 
 // The list is scoped by RLS: a leader sees the members they registered; admins
 // see the members within their geography. The filters below only *narrow* within
@@ -69,9 +56,6 @@ export default async function MembersPage({
   const isLeader = profile.role === "leader";
 
   const sp = await searchParams;
-  const q = sanitizeQuery(sp.q);
-  const noEmailOnly = sp.filter === "no-email";
-  const status = parseMemberStatus(sp.status);
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
 
   // The caller's own scope is the ceiling; a filter can never widen it. Levels the
@@ -82,49 +66,29 @@ export default async function MembersPage({
     ward_id: profile.ward_id ?? undefined,
     polling_unit_id: profile.polling_unit_id ?? undefined,
   };
-  const geo = resolveGeoFilter(locked, {
-    state_id: sp.state,
-    lga_id: sp.lga,
-    ward_id: sp.ward,
-    polling_unit_id: sp.pu,
-  });
+  const filters = parseMemberListFilters(sp, locked);
+  const { q, geo, status, noEmailOnly } = filters;
   // A caller locked all the way to a polling unit (leader, unit coordinator) has
   // nothing geographic left to choose.
   const showGeo = !profile.polling_unit_id;
 
-  const searchOr = buildSearchOr(q, SEARCH_COLUMNS);
   const offset = (page - 1) * PAGE_SIZE;
-
-  // List query. The filters below only narrow within the RLS-scoped rows.
-  let listQuery = supabase
-    .from("members")
-    .select("id, membership_number, full_name, status, created_at, email, user_id");
-  if (searchOr) listQuery = listQuery.or(searchOr);
-  if (geo.state_id) listQuery = listQuery.eq("state_id", geo.state_id);
-  if (geo.lga_id) listQuery = listQuery.eq("lga_id", geo.lga_id);
-  if (geo.ward_id) listQuery = listQuery.eq("ward_id", geo.ward_id);
-  if (geo.polling_unit_id) listQuery = listQuery.eq("polling_unit_id", geo.polling_unit_id);
-  // The no-email quick filter wins over a status choice (deleted rows excluded:
-  // their email is nulled by anonymisation, not a real gap).
-  if (noEmailOnly) listQuery = listQuery.is("email", null).neq("status", "deleted");
-  else if (status) listQuery = listQuery.eq("status", status);
-  const { data } = await listQuery
+  // The same filters drive the list, the count, and the CSV export (members-filter).
+  const { data } = await applyMemberListFilters(
+    supabase.from("members").select("id, membership_number, full_name, status, created_at, email, user_id"),
+    filters,
+  )
     .order("membership_number", { ascending: true })
     .range(offset, offset + PAGE_SIZE); // one extra row to detect a next page
   const { page: rows, hasMore } = takePage((data ?? []) as Row[]);
 
   // Exact count of the same filtered set, for an honest total in the header.
-  let countQuery = supabase.from("members").select("id", { count: "exact", head: true });
-  if (searchOr) countQuery = countQuery.or(searchOr);
-  if (geo.state_id) countQuery = countQuery.eq("state_id", geo.state_id);
-  if (geo.lga_id) countQuery = countQuery.eq("lga_id", geo.lga_id);
-  if (geo.ward_id) countQuery = countQuery.eq("ward_id", geo.ward_id);
-  if (geo.polling_unit_id) countQuery = countQuery.eq("polling_unit_id", geo.polling_unit_id);
-  if (noEmailOnly) countQuery = countQuery.is("email", null).neq("status", "deleted");
-  else if (status) countQuery = countQuery.eq("status", status);
-  const { count: total } = await countQuery;
+  const { count: total } = await applyMemberListFilters(
+    supabase.from("members").select("id", { count: "exact", head: true }),
+    filters,
+  );
   const activeCount = rows.filter((r) => r.status === "active").length;
-  const anyFilter = Boolean(q || status || noEmailOnly || geo.state_id || geo.lga_id || geo.ward_id || geo.polling_unit_id);
+  const anyFilter = hasActiveMemberFilters(filters);
 
   // Standing count of in-scope members with no email, for the quick-filter toggle.
   const { count: noEmailCount } = await supabase
@@ -178,7 +142,7 @@ export default async function MembersPage({
     });
   }
 
-  // Params to preserve across the pager links.
+  // Params to preserve across the pager links and the export (same filters).
   const pagerParams = buildQuery({
     q,
     status,
@@ -188,6 +152,8 @@ export default async function MembersPage({
     ward: geo.ward_id,
     pu: geo.polling_unit_id,
   });
+  const exportQs = new URLSearchParams(pagerParams).toString();
+  const exportHref = exportQs ? `/app/members/export?${exportQs}` : "/app/members/export";
 
   const summary = isLeader && !anyFilter
     ? `${activeCount} of 10 active${(total ?? 0) > activeCount ? ` · ${(total ?? 0) - activeCount} paused` : ""}.`
@@ -202,11 +168,18 @@ export default async function MembersPage({
           </h1>
           <p className="mt-1 text-sm text-muted">{summary}</p>
         </div>
-        {isLeader ? (
-          <Link href="/app/register" className={buttonClasses()}>
-            Register a voter
-          </Link>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {(total ?? 0) > 0 ? (
+            <a href={exportHref} className={buttonClasses({ variant: "secondary" })}>
+              Export CSV
+            </a>
+          ) : null}
+          {isLeader ? (
+            <Link href="/app/register" className={buttonClasses()}>
+              Register a voter
+            </Link>
+          ) : null}
+        </div>
       </div>
 
       <AdminFilterBar
