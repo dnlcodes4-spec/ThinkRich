@@ -57,6 +57,7 @@ const eslintConfig = defineConfig([
       "app/app/account/membership-actions.ts",
       "app/app/admin/candidates/actions.ts",
       "app/app/admin/new-account/actions.ts",
+      "app/app/admin/people/actions.ts",
       "app/app/admin/partners/\\[id\\]/actions.ts",
       "app/app/admin/partners/\\[id\\]/page.tsx",
       "app/app/admin/partners/new/actions.ts",
