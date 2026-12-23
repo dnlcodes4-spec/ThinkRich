@@ -12,6 +12,17 @@ import { Button } from "@/components/ui/button";
 import { chipClasses } from "@/components/ui/chip";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { LevelSelect } from "./level-select";
+import { AdminFilterBar } from "@/components/admin/admin-filter-bar";
+import { Pager } from "@/components/admin/pager";
+import {
+  PAGE_SIZE,
+  sanitizeQuery,
+  buildSearchOr,
+  takePage,
+  resolveGeoFilter,
+  buildQuery,
+  type GeoFilter,
+} from "@/lib/admin-list";
 
 export const metadata: Metadata = {
   title: "Team",
@@ -30,10 +41,28 @@ const GEO: Partial<Record<Role, { col: "state_id" | "lga_id" | "ward_id" | "poll
 // An admin views + deactivates the tier directly below them, within their scope.
 // The NATIONAL ADMIN is not scoped: they manage every level, so they get a level
 // picker instead of a single fixed tier.
+const DEPTH: Record<"state_id" | "lga_id" | "ward_id" | "polling_unit_id", "state" | "lga" | "ward" | "polling_unit"> = {
+  state_id: "state",
+  lga_id: "lga",
+  ward_id: "ward",
+  polling_unit_id: "polling_unit",
+};
+const GEO_RANK = { state: 0, lga: 1, ward: 2, polling_unit: 3 } as const;
+const depthReaches = (max: keyof typeof GEO_RANK, level: keyof typeof GEO_RANK) =>
+  GEO_RANK[level] <= GEO_RANK[max];
+
 export default async function TeamPage({
   searchParams,
 }: {
-  searchParams: Promise<{ level?: string }>;
+  searchParams: Promise<{
+    level?: string;
+    q?: string;
+    state?: string;
+    lga?: string;
+    ward?: string;
+    pu?: string;
+    page?: string;
+  }>;
 }) {
   const sp = await searchParams;
   const supabase = await createClient();
@@ -79,13 +108,42 @@ export default async function TeamPage({
   // super_admin and national_admin are unscoped (no geography), so a managed tier
   // may have no GEO entry; those rows render without an area column.
   const geo = GEO[shown];
+
+  // Filters (CR-0028): name search, geographic scope (capped at the shown tier's
+  // own level, since that is as deep as those rows reach), and pagination.
+  const q = sanitizeQuery(sp.q);
+  const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
+  const locked: GeoFilter = {
+    state_id: me.state_id ?? undefined,
+    lga_id: me.lga_id ?? undefined,
+    ward_id: me.ward_id ?? undefined,
+    polling_unit_id: me.polling_unit_id ?? undefined,
+  };
+  const geoChosen = resolveGeoFilter(locked, {
+    state_id: sp.state,
+    lga_id: sp.lga,
+    ward_id: sp.ward,
+    polling_unit_id: sp.pu,
+  });
+  const maxDepth = geo ? DEPTH[geo.col] : undefined; // unscoped tiers have no geo to filter
+  const showGeo = Boolean(maxDepth) && !me.polling_unit_id;
+
   // RLS scopes this to the caller's own scope; filter to the level being viewed.
-  const { data: team } = await supabase
+  const offset = (page - 1) * PAGE_SIZE;
+  let teamQuery = supabase
     .from("profiles")
     .select("id, full_name, status, state_id, lga_id, ward_id, polling_unit_id")
-    .eq("role", shown)
-    .order("full_name");
-  const rows = team ?? [];
+    .eq("role", shown);
+  const searchOr = buildSearchOr(q, ["full_name"]);
+  if (searchOr) teamQuery = teamQuery.or(searchOr);
+  // Apply geo filters only to the levels this tier actually populates.
+  if (geo && geoChosen.state_id && DEPTH.state_id) teamQuery = teamQuery.eq("state_id", geoChosen.state_id);
+  if (geo && geoChosen.lga_id && depthReaches(DEPTH[geo.col], "lga")) teamQuery = teamQuery.eq("lga_id", geoChosen.lga_id);
+  if (geo && geoChosen.ward_id && depthReaches(DEPTH[geo.col], "ward")) teamQuery = teamQuery.eq("ward_id", geoChosen.ward_id);
+  if (geo && geoChosen.polling_unit_id && depthReaches(DEPTH[geo.col], "polling_unit"))
+    teamQuery = teamQuery.eq("polling_unit_id", geoChosen.polling_unit_id);
+  const { data: team } = await teamQuery.order("full_name").range(offset, offset + PAGE_SIZE);
+  const { page: rows, hasMore } = takePage(team ?? []);
 
   const ids = geo ? [...new Set(rows.map((r) => r[geo.col]).filter((v): v is string => !!v))] : [];
   const { data: names } = geo && ids.length
@@ -94,7 +152,15 @@ export default async function TeamPage({
   const nameById = new Map((names ?? []).map((n) => [n.id, n.name]));
 
   const label = roleLabel(shown);
-  const activeCount = rows.filter((r) => r.status === "active").length;
+  const anyFilter = Boolean(q || geoChosen.state_id || geoChosen.lga_id || geoChosen.ward_id || geoChosen.polling_unit_id);
+  const pagerParams = buildQuery({
+    level: shown,
+    q,
+    state: geoChosen.state_id,
+    lga: geoChosen.lga_id,
+    ward: geoChosen.ward_id,
+    pu: geoChosen.polling_unit_id,
+  });
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-12">
@@ -102,7 +168,7 @@ export default async function TeamPage({
         Your <span className="capitalize">{label}s</span>
       </h1>
       <p className="mt-1 text-sm text-muted">
-        {activeCount} active. Deactivating one blocks their sign-in immediately.
+        Deactivating one blocks their sign-in immediately.
       </p>
 
       {roles.length > 1 ? (
@@ -125,19 +191,34 @@ export default async function TeamPage({
         </>
       ) : null}
 
+      <AdminFilterBar
+        basePath="/app/admin/team"
+        current={{ q, ...geoChosen }}
+        locked={locked}
+        searchPlaceholder={`Search ${label}s by name`}
+        showGeo={showGeo}
+        maxDepth={maxDepth}
+        hiddenFields={{ level: shown }}
+        hasActiveFilters={anyFilter}
+      />
+
       {rows.length === 0 ? (
         <div className="mt-10">
-          <EmptyState
-            title={`No ${label}s yet`}
-            action={
-              <Link
-                href="/app/admin/new-account"
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0"
-              >
-                Create one
-              </Link>
-            }
-          />
+          {anyFilter ? (
+            <EmptyState title={`No ${label}s match your filters`} description="Adjust or clear the search or area above." />
+          ) : (
+            <EmptyState
+              title={`No ${label}s yet`}
+              action={
+                <Link
+                  href="/app/admin/new-account"
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0"
+                >
+                  Create one
+                </Link>
+              }
+            />
+          )}
         </div>
       ) : (
         <ul className="mt-8 divide-y divide-border rounded-card border border-border">
@@ -192,6 +273,10 @@ export default async function TeamPage({
           })}
         </ul>
       )}
+
+      {rows.length > 0 ? (
+        <Pager basePath="/app/admin/team" params={pagerParams} page={page} hasMore={hasMore} />
+      ) : null}
     </main>
   );
 }
