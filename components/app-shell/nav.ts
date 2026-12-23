@@ -72,6 +72,9 @@ const ADD_WARD: NavItem = { href: "/app/geography/add-ward", label: "Add ward", 
 // Super admin only (CR-0026): onboard and oversee partner organisations. RLS
 // (partners_super_all) is the actual boundary; this only hides the destination.
 const PARTNERS: NavItem = { href: "/app/admin/partners", label: "Partners", icon: "team", short: "Partners" };
+// Super admin only (CR-0032): find a person across all their records and, for a
+// deletion request, erase them completely. The erase_person RPC is the control.
+const PEOPLE: NavItem = { href: "/app/admin/people", label: "People", icon: "members", short: "People" };
 
 export type { PartnerKind };
 
@@ -100,7 +103,7 @@ export function navForRole(
     // Only the super admin onboards partner organisations, so PARTNERS splits
     // the two national tiers that otherwise share a list.
     case "super_admin":
-      return [...COORDINATOR_BASE, ADD_WARD, REGISTER, CANDIDATES, STATES, GEOGRAPHY, PARTNERS, LOGS, DATA_HEALTH];
+      return [...COORDINATOR_BASE, ADD_WARD, REGISTER, CANDIDATES, STATES, GEOGRAPHY, PARTNERS, PEOPLE, LOGS, DATA_HEALTH];
     case "national_admin":
       return [...COORDINATOR_BASE, ADD_WARD, REGISTER, CANDIDATES, STATES, GEOGRAPHY, LOGS, DATA_HEALTH];
     // State and LGA coordinators can add wards within their scope; ward admins

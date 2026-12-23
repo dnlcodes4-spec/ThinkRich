@@ -1,8 +1,8 @@
 # ADR-0021: Data-subject erasure vs anonymisation
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-23
-- **Deciders:** Owner / engineer (pending client sign-off)
+- **Deciders:** Owner / engineer. Decided: erasure is **super-admin only**, **hard delete with a pre-delete snapshot** into `private.erased_persons`, and a **name-free audit** entry. Implemented in migration 0071 (`erase_person`) under CR-0032.
 - **Supersedes / Superseded by:** none (extends ADR-0015 voter_ids identity model)
 
 ## Context
