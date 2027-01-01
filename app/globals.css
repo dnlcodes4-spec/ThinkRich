@@ -29,6 +29,11 @@
 
   --ring: #45454b;               /* ink-500 */
 
+  --border-strong: #c7c7cc;      /* ink-200: outlined buttons */
+  --selected: #f5f5f7;           /* ink-50: hover and selected rows */
+  --control: #6b6b72;            /* ink-400: input edges */
+  --nav-active: #e5e5e8;         /* ink-100: current menu item */
+
   --success: #15803d; --success-soft: #f0fdf4;
   --warning: #c2410c; --warning-soft: #fff7ed;
   --danger:  #b91c1c; --danger-soft:  #fef2f2;
@@ -99,6 +104,46 @@
   --accent-foreground: #ffffff;
 
   --ring: #2c4867;               /* navy-500 */
+  --border-strong: #cbd5e1;
+  --selected: #f0f6fd;
+}
+
+/*
+  The signed-in app and the sign-in page (ADR-0022, approved 2027-01-01). Sits on
+  top of the Think-Winners palette: navy only, no gold in the interface, and
+  Inter for every voice. Public pages keep the palette and typefaces above.
+
+  Pages ask for three typefaces (font-sans, font-display, font-mono). Pointing
+  all three at Inter here changes every screen at once and leaves public pages
+  alone. Membership numbers keep equal-width digits through `.font-mono` below.
+*/
+[data-surface="dashboard"] {
+  --muted: #475569;
+  --primary-hover: #133b6b;
+  --accent: #2d65aa;
+  --accent-hover: #1e4f89;
+  --accent-foreground: #ffffff;
+  --ring: #2d65aa;
+  --control: #64748b;            /* input edges: 4.8:1 on white */
+  --nav-active: #dfebfb;
+
+  /* Major-second type scale; 13px is the smallest text. Overriding the sizes here
+     moves every text-* class in the app onto it without touching public pages. */
+  --text-xs: 0.8125rem;   --text-xs--line-height: 1.25rem;
+  --text-2xl: 1.4375rem;  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.8125rem;  --text-3xl--line-height: 2.25rem;
+
+  --font-hanken: var(--font-inter);
+  --font-hanken-ext: var(--font-inter-ext);
+  --font-hanken-vi: var(--font-inter-ext);
+  --font-jetbrains-mono: var(--font-inter);
+  --font-jetbrains-mono-ext: var(--font-inter-ext);
+  --font-jetbrains-mono-vi: var(--font-inter-ext);
+  --font-display-face: var(--font-inter-ext), var(--font-inter);
+  font-family: var(--font-inter-ext), var(--font-inter), system-ui, sans-serif;
+}
+[data-surface="dashboard"] .font-mono {
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---- Semantic tokens → Tailwind utilities (theme-reactive) ---- */
@@ -117,6 +162,10 @@
   --color-accent-hover: var(--accent-hover);
   --color-accent-foreground: var(--accent-foreground);
   --color-ring: var(--ring);
+  --color-border-strong: var(--border-strong);
+  --color-selected: var(--selected);
+  --color-control: var(--control);
+  --color-nav-active: var(--nav-active);
 
   --color-success: var(--success); --color-success-soft: var(--success-soft);
   --color-warning: var(--warning); --color-warning-soft: var(--warning-soft);

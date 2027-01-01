@@ -65,8 +65,8 @@ Rare. If unavoidable (e.g. a financial breakdown), put it in an `overflow-x-auto
 ### App shell / navigation
 | Device | Navigation pattern |
 |--------|--------------------|
-| Mobile (`< lg`) | **Bottom tab bar** (3–5 primary destinations) and/or a **hamburger drawer** for the rest. Top bar shows title + one contextual action. |
-| Desktop (`lg+`) | **Persistent left sidebar** (collapsible), top bar for search/profile/notifications. |
+| Mobile (`< lg`) | **Bottom tabs**, five at most. With more destinations, four tabs and a **More** page (`/app/more`). Top bar: logo mark, person search, notifications, account. |
+| Desktop (`lg+`) | **Grouped side menu**; top bar with page name, person search, the main action, notifications, account. Members have a **top bar only**. |
 
 - Keep **primary destinations to 3–5**; deeper items go in a drawer/"More".
 - The current location is always obvious (active state + page title/breadcrumb).
@@ -93,7 +93,7 @@ Rare. If unavoidable (e.g. a financial breakdown), put it in an `overflow-x-auto
 | Desktop pattern | Mobile equivalent |
 |-----------------|-------------------|
 | Data table | Card list (necessary fields + CTA) |
-| Left sidebar nav | Bottom tabs + hamburger drawer |
+| Side menu (members: top bar) | Bottom tabs + More page |
 | Multi-column form | Single-column, stacked |
 | Hover actions/tooltips | Always-visible controls / tap to reveal (no hover on touch) |
 | Side panel detail | Full-screen detail page |

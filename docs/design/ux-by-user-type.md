@@ -46,7 +46,7 @@ Scope widens up the hierarchy (unit → national), so **information density and 
 the interaction patterns stay consistent.
 
 **Shared admin UX**
-- **Dashboard shell:** sidebar (desktop) / bottom-nav + drawer (mobile); search prominent.
+- **Dashboard shell:** grouped side menu (desktop) / bottom tabs + More page (mobile); person search in the header.
 - **Member management:** search by membership number or name; **table on desktop, card list on
   mobile**; detail view; card print/download; review change requests (approve/reject with reason).
 - **Stats/reports:** KPI tiles + charts (follow the `dataviz` guidance); scannable, not decorative.

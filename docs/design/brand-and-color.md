@@ -16,6 +16,9 @@ The brand is **per surface** (ADR-0010) — each has its own dark colour *and* a
   from the ThinkRich Community logo).
 - **Think-Winners** → **navy + gold**: navy `#0A2A4E` + gold `#C9A227` (grounded in its own logo).
 
+- **Signed-in app and sign-in page** → **navy only** (ADR-0022): gold stays in the logo and the member card number.
+  Set by `data-surface="dashboard"` on top of `data-brand="think-winners"`.
+
 Black + green reads *stark and on-brand* for the umbrella; navy + gold stays *trustworthy and
 established* for the movement. (History: navy → green → navy [ADR-0008] → ThinkRich black + green [ADR-0010].)
 

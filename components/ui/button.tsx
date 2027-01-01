@@ -11,12 +11,12 @@ type Variant =
 type Size = "compact" | "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center rounded-md font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex items-center justify-center rounded-md font-semibold in-data-[surface=dashboard]:font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50";
 
 const variantClasses: Record<Variant, string> = {
   primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
   accent: "bg-accent text-accent-foreground hover:bg-accent-hover",
-  secondary: "border border-ring bg-primary/8 text-foreground hover:bg-primary/15",
+  secondary: "border border-border-strong bg-surface text-foreground hover:bg-selected",
   ghost: "bg-transparent text-primary hover:bg-primary/10",
   destructive: "border border-danger bg-danger-soft text-danger hover:bg-danger/15",
   link: "bg-transparent text-primary underline-offset-4 hover:underline",

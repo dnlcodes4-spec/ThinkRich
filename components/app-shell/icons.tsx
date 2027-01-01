@@ -20,7 +20,15 @@ export type IconName =
   | "layers"
   | "more"
   | "signout"
-  | "chevron";
+  | "chevron"
+  | "search"
+  | "plus"
+  | "close"
+  | "add-place"
+  | "partners"
+  | "find"
+  | "log"
+  | "health";
 
 const paths: Record<IconName, React.ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5" />,
@@ -98,6 +106,30 @@ const paths: Record<IconName, React.ReactNode> = {
   ),
   signout: <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 12H3m0 0 3.5-3.5M3 12l3.5 3.5" />,
   chevron: <path d="m6 9 6 6 6-6" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m20 20-4.3-4.3" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  close: <path d="M6 6l12 12M18 6 6 18" />,
+  "add-place": <path d="M12 3 3 8l9 5 9-5-9-5ZM3 13l6 3.3M18 14v7M14.5 17.5h7" />,
+  partners: <path d="M4 21V5h10v16M14 10h6v11M2 21h20M8 9h2M8 13h2M8 17h2" />,
+  find: (
+    <>
+      <circle cx="10" cy="8" r="3.5" />
+      <path d="M4 20a6 6 0 0 1 8-5.7M20.5 20.5 19 19" />
+      <circle cx="17" cy="17" r="2.7" />
+    </>
+  ),
+  log: (
+    <>
+      <path d="M12 7v5l3 2" />
+      <circle cx="12" cy="12" r="8.5" />
+    </>
+  ),
+  health: <path d="M3 12h4l2.5-6 4 12 2.5-6h5" />,
 };
 
 export function Icon({

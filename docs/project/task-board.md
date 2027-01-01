@@ -51,6 +51,14 @@ _Not yet refined / not yet Ready._
 - **T-136** — Admin erasure UI with explicit confirmation + "what will be removed" preview. _(CR-0032)_
 - **T-137** — Supporting indexes for identifier lookup (shared with T-117). _(CR-0032)_
 
+**CR-0034: Dashboard redesign (P1), in waves. [Design notes](../design/dashboard-shell-redesign.md):**
+- **T-142**: Shell, person search, phone More page, sign-in page. Built and approved, in review. _(CR-0034)_
+- **T-143**: Shared parts and pop-ups: labels, form fields, one modal style, offline, failed and not-found pages. _(CR-0034)_
+- **T-144**: Homes, voters, requests, team, and app access on one page. _(CR-0034)_
+- **T-145**: Statistics and map, navy renumbering, 30-day count migration. _(CR-0034)_
+- **T-146**: Account, member, national and partner screens. _(CR-0034)_
+- **T-147**: Stop preloading the public fonts on dashboard pages. _(CR-0034, ADR-0022)_
+
 **CR-0033 — Data-quality views (P3):**
 - **T-138** — "Data health" view scaffold (checks with counts + drill-in to affected rows). _(CR-0033)_
 - **T-139** — Check: profile vs member geography mismatch (the Oyo/Ekiti case). _(CR-0033)_

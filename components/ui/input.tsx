@@ -46,8 +46,8 @@ export function Input({
           aria-describedby={describedBy}
           className={cn(
             "min-h-11 rounded-sm border bg-surface px-3 text-base text-foreground placeholder:text-muted focus:outline-2 focus:outline-offset-1 focus:outline-ring",
-            error ? "border-danger" : "border-border",
-            trailing ? "pr-12" : undefined,
+            error ? "border-danger" : "border-border in-data-[surface=dashboard]:border-control",
+            trailing && !className?.includes("pr-") ? "pr-12" : undefined,
             className,
           )}
           {...props}

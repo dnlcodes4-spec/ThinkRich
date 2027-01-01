@@ -52,3 +52,4 @@ Small, local, easily-reversed choices do **not** need an ADR.
 | [0019](0019-sql-suites-against-production.md) | Run the SQL suites against production, rolled back | Accepted |
 | [0020](0020-service-role-only-for-listed-reasons.md) | The service role is used only for listed reasons | Accepted |
 | [0021](0021-data-subject-erasure-vs-anonymisation.md) | Data-subject erasure vs anonymisation (default anonymise + audited erasure) | Proposed |
+| [0022](0022-dashboard-surface-inter-and-navy-only.md) | Dashboard surface: Inter and navy only | Accepted |

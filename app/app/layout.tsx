@@ -1,13 +1,15 @@
 import { Suspense } from "react";
-import type { PartnerKind } from "@/lib/partners";
 import { createClient } from "@/lib/supabase/server";
 import { getCaller } from "@/lib/auth/caller";
-import { roleLabel } from "@/lib/terms";
+import { getCallerPartner } from "@/lib/auth/partner";
+import { isCoordinator, roleLabel } from "@/lib/terms";
+import { interVariables } from "@/app/fonts/inter";
+import { cn } from "@/lib/cn";
 import { AppHeader } from "@/components/app-shell/app-header";
 import { BottomNav } from "@/components/app-shell/bottom-nav";
 import { Sidebar } from "@/components/app-shell/sidebar";
 import { NavProgress } from "@/components/app-shell/nav-progress";
-import { navForRole } from "@/components/app-shell/nav";
+import { navForRole, phoneTabs } from "@/components/app-shell/nav";
 import { ServiceWorkerRegistrar } from "@/components/pwa/service-worker-registrar";
 import { ChangePasswordPrompt } from "@/components/account/change-password-prompt";
 import { needsPasswordChange } from "@/lib/must-change-password";
@@ -29,33 +31,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const user = caller.status === "ok" || caller.status === "no_profile" ? caller.user : null;
   const profile = caller.status === "ok" ? caller.profile : null;
 
-  // A partner admin's nav depends on the partner's kind: a community partner is
-  // trimmed (no Team, no "Give app access"). And any partner staff account is
-  // walled off entirely while the partner is inactive (T-106). One extra query,
-  // only for someone who carries a partner_id.
-  let partnerKind: PartnerKind | undefined;
-  let partnerSuspended = false;
-  // A failed or empty read is not "active". It hides the nav (fail closed)
-  // without claiming the organisation is suspended. Writes are blocked in the
-  // database either way (block_inactive_partner_write); this is the shell.
-  let partnerUnknown = false;
-  // Only partner STAFF need this: `partnerKind` drives nav for a partner_admin,
-  // and the suspension wall is for staff (members keep their login and card when
-  // their partner is deactivated, CR-0026). A partner member pays no query.
-  if (profile?.partner_id && profile.role !== "member") {
-    const { data: partner, error: partnerErr } = await supabase
-      .from("partners")
-      .select("kind, status")
-      .eq("id", profile.partner_id)
-      .maybeSingle();
-    if (partnerErr || !partner) {
-      if (partnerErr) console.error(`[layout] partner read failed: ${partnerErr.code}`);
-      partnerUnknown = true;
-    } else {
-      partnerKind = partner.kind;
-      partnerSuspended = partner.status === "inactive";
-    }
-  }
+  // A partner admin's nav depends on the partner's kind, and partner staff are
+  // walled off while the partner is inactive (T-106). "unknown" hides the nav
+  // without claiming a suspension. See lib/auth/partner.ts.
+  const partner = await getCallerPartner();
+  const partnerKind = partner.state === "active" || partner.state === "suspended" ? partner.kind : undefined;
+  const partnerSuspended = partner.state === "suspended";
+  const blocked = partnerSuspended || partner.state === "unknown";
 
   // A staff account (any non-member role) with no voter's card can't be `active`
   // (CR-0009), which silently blocks every RLS check gated on active status.
@@ -82,13 +64,32 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     : { count: 0, error: null };
   if (unreadErr) console.error(`[layout] unread count failed: ${unreadErr.code}`);
 
-  const items = navForRole(profile?.role, partnerKind);
+  const items = blocked ? [] : navForRole(profile?.role, partnerKind);
+
+  // How many corrections are waiting, for whoever has that menu item. RLS limits
+  // the count to the caller's area, the same rows the page lists.
+  const { count: pending, error: pendingErr } = items.some((i) => i.href === "/app/corrections")
+    ? await supabase
+        .from("change_requests")
+        .select("*", { count: "exact", head: true })
+        .eq("status", "pending")
+    : { count: 0, error: null };
+  if (pendingErr) console.error(`[layout] pending corrections count failed: ${pendingErr.code}`);
+
+  const isMember = profile?.role === "member";
+  // Roles whose tabs all fit have no More page, so phones show the community
+  // links under the page. Members have no side menu, so they get them on a
+  // computer too.
+  const communityFooter = !blocked && phoneTabs(items).overflow.length === 0;
 
   return (
-    // Think-Winners brand tokens (navy + gold, ADR-0008). Without this the whole
-    // dashboard inherits the ThinkRich umbrella's ink + green from :root, which
-    // is what it was doing after CR-0008 moved these screens to their own origin.
-    <div data-brand="think-winners" className="flex min-h-svh flex-1">
+    // Think-Winners palette (ADR-0008), then the dashboard surface on top of it:
+    // navy only, Inter throughout (ADR-0022).
+    <div
+      data-brand="think-winners"
+      data-surface="dashboard"
+      className={cn(interVariables, "flex min-h-svh flex-1 bg-background text-foreground")}
+    >
       {/* Suspense: NavProgress reads useSearchParams, which otherwise opts the
           whole shell into client rendering. */}
       <Suspense fallback={null}>
@@ -102,15 +103,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       >
         Skip to content
       </a>
-      {partnerSuspended || partnerUnknown ? null : (
-        <Sidebar items={items} name={profile?.full_name ?? ""} roleLabel={roleLabel(profile?.role)} />
-      )}
+      {blocked || isMember || !items.length ? null : <Sidebar items={items} pending={pending ?? 0} />}
       <div className="flex min-w-0 flex-1 flex-col">
         <AppHeader
+          items={items}
           name={profile?.full_name ?? ""}
           roleLabel={roleLabel(profile?.role)}
           email={user?.email ?? ""}
           unread={unread ?? 0}
+          canSearch={!blocked && isCoordinator(profile?.role)}
+          variant={isMember ? "bar" : "side"}
         />
         <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
           {partnerSuspended ? (
@@ -128,15 +130,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             children
           )}
         </div>
-        {/* Promote the movement's social pages on every dashboard and the members
-            app (CR-0012). Desktop shows these in the sidebar; this slim footer is
-            the mobile equivalent, where the sidebar is hidden. */}
-        {partnerSuspended ? null : (
-          <footer className="border-t border-border px-4 py-3 sm:px-6 lg:hidden">
-            <CommunityLinks />
+        {/* The movement's community links (CR-0012). Coordinators have them in
+            the side menu and on the More page instead. */}
+        {communityFooter ? (
+          <footer className={cn("border-t border-border px-4 py-4 sm:px-6", !isMember && "lg:hidden")}>
+            <CommunityLinks className="mx-auto w-full max-w-2xl" />
           </footer>
-        )}
-        {partnerSuspended ? null : <BottomNav items={items} />}
+        ) : null}
+        {items.length ? <BottomNav items={items} pending={pending ?? 0} /> : null}
         {/* One prompt at a time, in priority order, so modals never stack:
             password first (still on the temp one), then completing membership
             (CR-0014, which also sets the VIN), then the VIN-only fallback for a
