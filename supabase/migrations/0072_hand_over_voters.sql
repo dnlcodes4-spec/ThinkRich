@@ -15,7 +15,10 @@
 --     included, because any one of them blocks the deletion. That covers records
 --     the caller cannot see: voters registered elsewhere while the person held a
 --     wider role, and members moved to a partner since (0056 keeps registered_by).
---     Who may see those is still decided by area and organisation, not by this.
+--     A coordinator sees voters by area and organisation, so taking them shows
+--     nobody new. A LEADER sees everyone registered under them, wherever they
+--     live, so a leader cannot be given voters of this organisation that the
+--     caller cannot see. The caller can take those, or someone more senior can.
 -- Who looks after a voter changes; nothing else about the voter does.
 --
 -- Rollback: drop function public.hand_over_voters(uuid, uuid). Moved voters stay
@@ -51,6 +54,15 @@ begin
      or t.partner_id is distinct from f.partner_id
      or not private.profile_visible(c, t.id, t.state_id, t.lga_id, t.ward_id, t.polling_unit_id, t.partner_id) then
     raise exception 'that person cannot take these voters' using errcode = 'P0002';
+  end if;
+
+  if t.role = 'leader' and exists (
+    select 1 from public.members m
+     where m.registered_by = f.id
+       and m.partner_id is not distinct from f.partner_id
+       and not private.member_visible(c, m.state_id, m.lga_id, m.ward_id, m.polling_unit_id, m.registered_by, m.user_id, m.partner_id)
+  ) then
+    raise exception 'some of these voters are outside your area' using errcode = 'P0002';
   end if;
 
   update public.members set registered_by = t.id where registered_by = f.id;

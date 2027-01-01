@@ -24,6 +24,7 @@ vi.mock("@/lib/supabase/server", () => ({
     rpc,
     from: () => ({
       select: (columns: string) => {
+        if (columns === "id") return { eq: async () => counts("seen") };
         if (!columns.includes("lgas")) return { eq: () => ({ maybeSingle: async () => target() }) };
         const query: Record<string, unknown> = { limit: async () => keepers() };
         for (const k of ["eq", "neq", "is", "in", "or", "order"]) query[k] = (...a: unknown[]) => (asked(k, ...a), query);
@@ -42,6 +43,7 @@ vi.mock("@/lib/supabase/admin", () => ({
           eq: (c: string) => ((what = c === "user_id" ? "own" : what), query),
           neq: () => ((what = "voters"), query),
           or: () => query,
+          filter: () => ((what = "all"), query),
           then: (done: (v: unknown) => unknown) => Promise.resolve(counts(what)).then(done),
         };
         return query;
@@ -59,7 +61,7 @@ const { beforeDelete, deleteAdminAccount, setAdminStatus } = await import("./act
 const TARGET = "22222222-2222-4222-8222-222222222222";
 const KEEPER = "44444444-4444-4444-8444-444444444444";
 const ME = "55555555-5555-4555-8555-555555555555";
-const holds = (n: Partial<Record<"members" | "own" | "voters" | "partners" | "partnership_requests", number>>) =>
+const holds = (n: Partial<Record<"members" | "own" | "voters" | "partners" | "partnership_requests" | "all" | "seen", number>>) =>
   counts.mockImplementation((what: keyof typeof n) => ({ count: n[what] ?? 0, error: null }));
 
 function form(fields: Record<string, string>) {
@@ -256,6 +258,13 @@ describe("beforeDelete", () => {
     holds({ members: 1, voters: 1 });
     expect(await check()).toMatchObject({ ok: true, keepers: [] });
     expect(asked).toHaveBeenCalledWith("eq", "partner_id", "p");
+  });
+
+  it("offers only yourself when some of them live outside your area", async () => {
+    as(null);
+    holds({ members: 9, own: 1, voters: 7, all: 9, seen: 8 });
+    expect(await check()).toMatchObject({ ok: true, outside: true, keepers: [{ id: ME, self: true }] });
+    expect(asked).not.toHaveBeenCalled();
   });
 
   it("does not look for anyone when there is nothing to hand over", async () => {

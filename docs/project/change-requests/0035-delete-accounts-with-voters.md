@@ -34,6 +34,9 @@ Proceed. No ADR: it follows ADR-0020.
 
 - Voters are never deleted with the account. The warning asks who looks after them next, with nobody chosen for you,
   because nothing in the app can move them back.
+- A leader sees everyone registered under them, wherever they live. So when some voters live outside the area of the
+  person deleting, only that person can take them, or someone more senior can. Otherwise a coordinator could show a
+  leader people the coordinator may not see.
 - The voters move first, then the account is deleted. If the second step fails, the message says the voters moved.
 - Someone who set up or reviewed a partner organisation cannot be deleted, because that record keeps their name. This
   is said before anything moves.
@@ -41,7 +44,7 @@ Proceed. No ADR: it follows ADR-0020.
   membership, whose email staff can edit: that would let one of them take the account over.
 
 **Known limit:** the database refuses any change to an old voter without a voter's card number (0024). One such voter
-stops the hand-over, and the message says so. Check whether any exist before the release.
+stops the hand-over, and the message says so. Counted on the live database, 2027-01-01: none.
 
 ## 5. Plan
 

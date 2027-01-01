@@ -113,6 +113,8 @@ export type DeleteCheck =
       keepers: Keeper[];
       /** There were too many leaders to list. */
       more: boolean;
+      /** Some live where the caller cannot see, so no leader may be given them (0072). */
+      outside?: boolean;
     }
   | { ok: false; message: string };
 
@@ -163,6 +165,23 @@ export async function beforeDelete(formData: FormData): Promise<DeleteCheck> {
   const keepers: Keeper[] =
     caller.partner_id === target.partner_id ? [{ id: me, name: caller.full_name ?? "No name", self: true }] : [];
   const supabase = await createClient();
+
+  // A leader sees everyone registered under them, wherever they live. So when some
+  // of these are outside the caller's own area, only the caller can take them.
+  const [all, seen] = await Promise.all([
+    createAdminClient()
+      .from("members")
+      .select("id", { count: "exact", head: true })
+      .eq("registered_by", target.id)
+      .filter("partner_id", target.partner_id ? "eq" : "is", target.partner_id),
+    supabase.from("members").select("id", { count: "exact", head: true }).eq("registered_by", target.id),
+  ]);
+  if (all.error || seen.error || all.count === null || seen.count === null) {
+    console.error(`[team] voters outside the area could not be counted: ${(all.error ?? seen.error)?.code}`);
+    return unread;
+  }
+  if (all.count > seen.count) return { ok: true, held, others, voters, keepers, more: false, outside: true };
+
   let query = supabase
     .from("profiles")
     .select("id, full_name, polling_units(name), lgas(name)")
