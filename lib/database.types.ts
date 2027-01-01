@@ -1299,6 +1299,10 @@ export type Database = {
         Args: { p_member: string }
         Returns: string
       }
+      hand_over_voters: {
+        Args: { p_from: string; p_to: string }
+        Returns: number
+      }
       purge_expired_erasure_snapshots: {
         Args: Record<PropertyKey, never>
         Returns: number

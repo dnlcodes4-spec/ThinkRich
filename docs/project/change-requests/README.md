@@ -56,6 +56,7 @@ reviewable, impact-assessed, trackable unit of work.
 | [0032](0032-person-lookup-and-full-erasure.md) | Person lookup & complete data-subject erasure (security-sensitive) — **P2** | Owner / engineer (testing) | 2026-12-23 | Captured | T-133 … T-137 | [ADR-0021](../../architecture/decisions/0021-data-subject-erasure-vs-anonymisation.md) |
 | [0033](0033-data-quality-views.md) | Data-quality views (geo mismatches, gaps, orphans) — **P3** | Owner / engineer (testing) | 2026-12-23 | Captured | T-138 … T-141 | — |
 | [0034](0034-dashboard-redesign.md) | Redesign of the whole dashboard, in waves, shell first: **P1** | Owner / engineer | 2027-01-01 | In Progress | T-142 … T-147 | ADR-0022 |
+| [0035](0035-delete-accounts-with-voters.md) | Delete an account that still has voters, after a warning: **P1** | Owner / engineer | 2027-01-01 | In Progress | T-144, T-148 | none |
 
 <!--
 Example row once CRs exist:

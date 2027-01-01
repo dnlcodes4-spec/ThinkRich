@@ -73,6 +73,7 @@ function CorrectionModal({ onClose }: { onClose: () => void }) {
             label="What should it be?"
             name="new_value"
             type={type}
+            hint={type === "email" ? "Once it is approved, you sign in with this email." : undefined}
             required
             value={value}
             onChange={(e) => setValue(e.target.value)}

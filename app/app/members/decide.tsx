@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import { useToast } from "@/components/ui/toast";
+import { fieldLabel } from "./change-request-fields";
 import { reviewChangeRequest } from "./detail-actions";
 
 type Decision = "approve" | "reject";
@@ -57,6 +58,11 @@ export function Decide({
       // The buttons stay off: the page is about to show the decision.
       toast(
         (decision === "approve" ? `${field} updated for ${name}.` : "Declined.") +
+          (result.signIn === undefined
+            ? ""
+            : result.signIn
+              ? " They sign in with it from now on."
+              : " Their sign-in email could not be changed, so they still use the old one.") +
           (result.told
             ? decision === "reject"
               ? ` ${name} has been told.`
@@ -64,7 +70,7 @@ export function Decide({
             : canBeTold
               ? " The notification to them could not be sent."
               : ""),
-        "success",
+        result.signIn === false ? "error" : "success",
       );
       onDone?.();
     });
@@ -74,6 +80,11 @@ export function Decide({
   const size = compact ? "sm" : "md";
   return (
     <div ref={box} className="flex flex-col gap-4">
+      {field === fieldLabel("email") && canBeTold ? (
+        <p className="text-base text-foreground">
+          If you apply this, they sign in with the new email from then on. Check the spelling first.
+        </p>
+      ) : null}
       {problem ? <FormError title={problem.title} message={problem.message} /> : null}
       <div className={compact ? "flex gap-2 max-sm:*:flex-1" : "flex flex-col gap-3 sm:flex-row sm:items-center"}>
         <Button

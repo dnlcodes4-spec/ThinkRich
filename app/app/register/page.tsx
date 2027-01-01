@@ -146,12 +146,14 @@ export default async function RegisterMemberPage({
 
   // A leader's own tally. Since CR-0009 / migration 0023 ten is a milestone, not a
   // ceiling, so this is shown for encouragement and never blocks registration.
+  // Counted as on their home: paused voters yes, their own membership no.
   const { count: activeCount } = role === "leader"
     ? await supabase
         .from("members")
         .select("*", { count: "exact", head: true })
         .eq("registered_by", user!.id)
-        .eq("status", "active")
+        .or(`user_id.is.null,user_id.neq.${user!.id}`)
+        .neq("status", "deleted")
     : { count: null };
 
   const MILESTONE = 10;
@@ -178,7 +180,7 @@ export default async function RegisterMemberPage({
 
       {role === "leader" ? (
         <div className="mt-6 rounded-card border border-border bg-surface p-5">
-          <p className="text-sm text-muted">Active voters</p>
+          <p className="text-sm text-muted">Your voters</p>
           <p className="mt-1 font-display text-2xl font-semibold text-foreground">
             {count} <span className="text-base font-normal text-muted">towards {MILESTONE}</span>
           </p>

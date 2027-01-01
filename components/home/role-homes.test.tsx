@@ -38,6 +38,12 @@ vi.mock("@/lib/supabase/server", () => ({
         eq: (c: string, v: unknown) => where((r) => r[c] === v),
         neq: (c: string, v: unknown) => where((r) => r[c] !== v),
         is: (c: string, v: unknown) => where((r) => (r[c] ?? null) === v),
+        // Only the one shape the homes use: no login, or not this login.
+        or: (v: string) => {
+          const id = v.match(/^user_id\.is\.null,user_id\.neq\.(.+)$/)?.[1];
+          if (!id) throw new Error(`unexpected filter: ${v}`);
+          return where((r) => r.user_id == null || r.user_id !== id);
+        },
         maybeSingle: async () => settle(true),
         then: (done: (v: unknown) => unknown) => Promise.resolve(settle(false)).then(done),
       };
@@ -104,6 +110,15 @@ describe("coordinator home", () => {
 });
 
 describe("leader home", () => {
+  it("does not count a leader's own membership towards their first ten, and counts paused voters", async () => {
+    db.tables.members = [person("own", { user_id: "me" }), person("a"), person("b", { user_id: "u", status: "frozen" }), person("c", { status: "deleted" })];
+    db.tables.leader_kym_codes = [];
+    render(await LeaderHome({ userId: "me", firstName: "Grace" }));
+    expect(screen.getAllByRole("link", { name: "See all 2" })).not.toHaveLength(0);
+    expect(screen.queryByText("Person own")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Person a")).not.toHaveLength(0);
+  });
+
   it("says so when the leader code could not be read", async () => {
     db.failing.add("leader_kym_codes");
     render(await LeaderHome({ userId: "me", firstName: "Grace" }));

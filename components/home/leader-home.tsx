@@ -11,12 +11,15 @@ import { SummaryStrip, membershipItem, unreadItem } from "./summary-strip";
 
 export async function LeaderHome({ userId, firstName }: { userId: string; firstName: string }) {
   const supabase = await createClient();
-  // Paused voters count, removed ones do not.
+  // Paused voters count, removed ones do not. Nor does a leader who filled in
+  // their own membership: they are not one of their own first ten (CR-0035).
+  const others = `user_id.is.null,user_id.neq.${userId}`;
   const mine = () =>
     supabase
       .from("members")
       .select("*", { count: "exact", head: true })
       .eq("registered_by", userId)
+      .or(others)
       .neq("status", "deleted");
 
   const [own, count, noLogin, noEmail, recent, code] = await Promise.all([
@@ -28,6 +31,7 @@ export async function LeaderHome({ userId, firstName }: { userId: string; firstN
       .from("members")
       .select("id, full_name, membership_number, status, created_at")
       .eq("registered_by", userId)
+      .or(others)
       .neq("status", "deleted")
       .order("created_at", { ascending: false })
       .limit(5),

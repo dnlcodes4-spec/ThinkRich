@@ -73,8 +73,11 @@ export async function uploadMemberPhotoByLeader(
 // The database does the authorization and the write (review_change_request,
 // migration 0062): reviewer role, scope, "still pending", and value + decision
 // in one transaction. The app keeps only the side effects: log and notify.
-/** `told`: the person got a notification about it. */
-export type ReviewResult = { ok: true; told: boolean } | { ok: false; message: string };
+/**
+ * `told`: the person got a notification about it. `signIn`: for an approved email,
+ * whether the email they sign in with changed too.
+ */
+export type ReviewResult = { ok: true; told: boolean; signIn?: boolean } | { ok: false; message: string };
 const refused = (message: string): ReviewResult => ({ ok: false, message });
 
 /** What to tell the reviewer when the database says no. Nothing was written. */
@@ -127,6 +130,21 @@ export async function reviewChangeRequest(formData: FormData): Promise<ReviewRes
     subjectId: req.member_id,
   });
 
+  // They sign in with their email, so an approved one has to change there too
+  // (CR-0035). The address comes from the request, which only the account's owner
+  // can write (0062). Never from members.email: staff can edit that column, so one
+  // of them could slip in their own address and take the account over.
+  let signIn: boolean | undefined;
+  if (decision === "approve" && req.field === "email" && req.member_user_id) {
+    const now = await supabase.from("change_requests").select("new_value").eq("id", id.data).maybeSingle();
+    const email = now.data?.new_value?.trim().toLowerCase();
+    const changed = email
+      ? await createAdminClient().auth.admin.updateUserById(req.member_user_id, { email, email_confirm: true })
+      : null;
+    signIn = !!changed && !changed.error;
+    if (!signIn) console.error(`review_change_request: sign-in email not changed: ${now.error?.code ?? changed?.error?.code}`);
+  }
+
   // Notify the member of the decision (N3), if they have a login. The decision is
   // already saved, so a message that fails is reported, never thrown.
   let told = false;
@@ -135,7 +153,14 @@ export async function reviewChangeRequest(formData: FormData): Promise<ReviewRes
       await notify([req.member_user_id], {
         type: "change_request",
         title: decision === "approve" ? `Your ${label} change was approved` : `Your ${label} change was declined`,
-        body: decision === "approve" ? `Your ${label} has been updated.` : undefined,
+        body:
+          decision !== "approve"
+            ? undefined
+            : signIn === undefined
+              ? `Your ${label} has been updated.`
+              : signIn
+                ? "From now on, sign in with your new email."
+                : "Your record has the new email. Keep signing in with your old one for now.",
         link: "/app/profile",
         createdBy: user.id,
       });
@@ -150,5 +175,5 @@ export async function reviewChangeRequest(formData: FormData): Promise<ReviewRes
   // The review queue and the Home KPI both count pending requests.
   revalidatePath("/app/corrections");
   revalidatePath("/app");
-  return { ok: true, told };
+  return { ok: true, told, ...(signIn === undefined ? {} : { signIn }) };
 }
