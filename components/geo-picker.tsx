@@ -64,7 +64,7 @@ export async function GeoPicker({
   ]);
 
   const selectClass =
-    "min-h-11 w-full rounded-sm border border-border bg-surface px-3 text-base text-foreground focus:outline-2 focus:outline-offset-1 focus:outline-ring";
+    "min-h-11 w-full rounded-sm border border-control bg-surface px-3 text-base text-foreground focus:outline-2 focus:outline-offset-1 focus:outline-ring";
 
   const field = (
     name: string,
@@ -122,7 +122,7 @@ export async function GeoPicker({
         ) : (
           <button
             type="submit"
-            className="min-h-11 shrink-0 rounded-sm border border-border bg-surface-muted px-4 text-sm font-semibold text-foreground hover:bg-border"
+            className="min-h-11 shrink-0 rounded-md border border-border-strong bg-surface px-4 text-sm font-semibold text-foreground hover:bg-selected"
           >
             {submitLabel}
           </button>

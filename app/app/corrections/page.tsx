@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { StatusPill, type MemberStatus } from "@/components/ui/status-pill";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createClient } from "@/lib/supabase/server";
 import { requireCaller } from "@/lib/auth/caller";
@@ -86,21 +87,6 @@ export default async function CorrectionsPage({
   const when = (iso: string) =>
     new Date(iso).toLocaleDateString("en-NG", { year: "numeric", month: "short", day: "numeric" });
 
-  const statusPill = (s: string) =>
-    s === "pending" ? (
-      <span className="shrink-0 rounded-full border border-warning/30 bg-warning-soft px-2.5 py-1 text-xs font-bold text-warning">
-        Waiting for review
-      </span>
-    ) : s === "approved" ? (
-      <span className="shrink-0 rounded-full border border-success/30 bg-success-soft px-2.5 py-1 text-xs font-bold text-success">
-        Applied
-      </span>
-    ) : (
-      <span className="shrink-0 rounded-full border border-danger/30 bg-danger-soft px-2.5 py-1 text-xs font-bold text-danger">
-        Declined
-      </span>
-    );
-
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
       <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">
@@ -160,7 +146,7 @@ export default async function CorrectionsPage({
                       <p className="font-mono text-xs text-muted">{r.members.membership_number}</p>
                     ) : null}
                   </div>
-                  {statusPill(r.status)}
+                  <StatusPill status={r.status as MemberStatus} />
                 </div>
 
                 <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[8rem_1fr]">

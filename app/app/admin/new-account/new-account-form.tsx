@@ -10,6 +10,14 @@ import { TempPassword } from "@/components/ui/temp-password";
 
 const initial: CreateAccountState = { status: "idle" };
 
+// In the order the form shows them: the error box lists them this way.
+const FIELD_LABELS = {
+  full_name: "Full name",
+  email: "Email",
+  phone: "Phone number",
+  vin: "Voter's card number",
+};
+
 type Scope = {
   state_id?: string;
   lga_id?: string;
@@ -77,9 +85,13 @@ function Inner({ onReset, targetRole, targetRoleLabel, scope }: Props & { onRese
       />
       <VinInput label="Their voter's card number (VIN)" error={fe.vin} />
 
-      {fe.geo ? <p className="text-xs text-danger">{fe.geo}</p> : null}
+      {fe.geo ? <p className="text-sm text-danger">{fe.geo}</p> : null}
 
-      <FormError message={state.status === "error" ? state.message : undefined} />
+      <FormError
+        message={state.status === "error" ? state.message : undefined}
+        errors={fe}
+        labels={FIELD_LABELS}
+      />
 
       <Button type="submit" loading={pending} className="capitalize sm:self-start">
         Create {targetRoleLabel} account

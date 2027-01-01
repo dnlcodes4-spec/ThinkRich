@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Icon } from "@/components/app-shell/icons";
 import { cn } from "@/lib/cn";
+import { controlClasses, FieldNote, labelClasses, LabelText } from "./field";
 
 export type SelectOption = { id: string; name: string };
 
@@ -9,20 +11,17 @@ export type SelectOption = { id: string; name: string };
 // thousands of nodes at once. Typing narrows it well below this.
 const RENDER_CAP = 100;
 
-function ChevronIcon() {
+/** The option name with the part that matches what was typed in bold. */
+function Match({ name, query }: { name: string; query: string }) {
+  const q = query.trim();
+  const at = q ? name.toLowerCase().indexOf(q.toLowerCase()) : -1;
+  if (at < 0) return name;
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="size-4 text-muted" aria-hidden="true">
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
-}
-
-function SearchIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="size-4 text-muted" aria-hidden="true">
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.2-3.2" />
-    </svg>
+    <>
+      {name.slice(0, at)}
+      <strong className="font-semibold">{name.slice(at, at + q.length)}</strong>
+      {name.slice(at + q.length)}
+    </>
   );
 }
 
@@ -62,7 +61,6 @@ export function SearchSelect({
   const baseId = useId();
   const listId = `${baseId}-list`;
   const labelId = `${baseId}-label`;
-  const errorId = `${baseId}-error`;
 
   const selected = options.find((o) => o.id === selectedId) ?? null;
 
@@ -142,10 +140,10 @@ export function SearchSelect({
   }
 
   return (
-    <div className="flex flex-col gap-1.5" ref={rootRef}>
+    <div className="flex flex-col gap-2" ref={rootRef}>
       {label ? (
-        <span id={labelId} className="text-sm font-semibold text-foreground">
-          {label}
+        <span id={labelId} className={labelClasses}>
+          <LabelText>{label}</LabelText>
         </span>
       ) : null}
 
@@ -160,22 +158,22 @@ export function SearchSelect({
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-labelledby={label ? `${labelId} ${baseId}-value` : undefined}
-          aria-describedby={error ? errorId : undefined}
+          aria-describedby={error ? `${baseId}-error` : undefined}
           className={cn(
-            "flex min-h-11 w-full items-center justify-between gap-2 rounded-sm border bg-surface px-3 text-left text-base focus:outline-2 focus:outline-offset-1 focus:outline-ring",
-            error ? "border-danger" : "border-border",
+            "flex min-h-11 items-center justify-between gap-2 text-left",
+            controlClasses(error),
           )}
         >
           <span id={`${baseId}-value`} className={cn("truncate", selected ? "text-foreground" : "text-muted")}>
             {selected ? selected.name : placeholder}
           </span>
-          <ChevronIcon />
+          <Icon name="chevron" className="size-4 shrink-0 text-muted" />
         </button>
 
         {open ? (
-          <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-md border border-border bg-surface shadow-lg">
+          <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-md border border-border-strong bg-surface shadow-xl">
             <div className="flex items-center gap-2 border-b border-border px-3">
-              <SearchIcon />
+              <Icon name="search" className="size-4.5 shrink-0 text-muted" />
               <input
                 ref={inputRef}
                 type="text"
@@ -212,12 +210,12 @@ export function SearchSelect({
                       onMouseEnter={() => setActive(i)}
                       onClick={() => choose(opt)}
                       className={cn(
-                        "flex cursor-pointer items-center justify-between gap-2 px-3 py-2.5 text-sm",
-                        isActive ? "bg-primary/10 text-foreground" : "text-foreground",
+                        "flex cursor-pointer items-center justify-between gap-2 px-3 py-2.5 text-base text-foreground",
+                        isActive && "bg-selected",
                       )}
                     >
-                      <span className="min-w-0 break-words">{opt.name}</span>
-                      {isSelected ? <span className="text-xs font-semibold text-primary">Selected</span> : null}
+                      <span className="min-w-0 break-words"><Match name={opt.name} query={query} /></span>
+                      {isSelected ? <Icon name="check" className="size-4.5 shrink-0 text-primary" /> : null}
                     </li>
                   );
                 })
@@ -230,12 +228,7 @@ export function SearchSelect({
         ) : null}
       </div>
 
-      {error ? (
-        <p id={errorId} className="flex items-center gap-1.5 text-xs text-danger">
-          <span aria-hidden="true">✕</span>
-          {error}
-        </p>
-      ) : null}
+      <FieldNote id={baseId} error={error} />
     </div>
   );
 }

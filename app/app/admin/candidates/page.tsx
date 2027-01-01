@@ -202,7 +202,8 @@ export default async function ManageCandidatesPage({
                     <ConfirmSubmit
                       label="Remove"
                       question={`Remove ${c.full_name}?`}
-                      confirmLabel="Yes, remove"
+                      detail="Their details are deleted. To bring them back, you would have to add them again."
+                      confirmLabel="Remove"
                       destructive
                     />
                   </form>

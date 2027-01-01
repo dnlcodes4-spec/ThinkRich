@@ -36,12 +36,12 @@ export function TempPassword({ value, className }: { value?: string; className?:
   }
 
   return (
-    <span className={cn("flex flex-col items-start gap-1", className)}>
+    <span className={cn("flex w-full max-w-md flex-col gap-2", className)}>
       {/* Never wraps: the button stays beside the password, even at 360px. */}
-      <span className="flex max-w-full items-center gap-1.5">
+      <span className="flex items-center gap-2 rounded-md bg-selected py-2 pr-2 pl-4">
         <code
           ref={textRef}
-          className="flex min-h-11 min-w-0 items-center rounded-md border border-border bg-surface-muted px-2 font-mono text-sm font-bold break-all text-foreground select-all"
+          className="min-w-0 flex-1 font-mono text-xl font-semibold break-all text-foreground select-all"
         >
           {password}
         </code>
@@ -56,7 +56,7 @@ export function TempPassword({ value, className }: { value?: string; className?:
           {state === "copied" ? "Copied" : "Copy"}
         </button>
       </span>
-      <span role="status" className={state === "failed" ? "text-xs text-danger" : "sr-only"}>
+      <span role="status" className={state === "failed" ? "text-sm text-danger" : "sr-only"}>
         {state === "copied"
           ? "Password copied."
           : state === "failed"

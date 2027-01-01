@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { DateOfBirthInput } from "@/components/ui/date-of-birth-input";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { VinInput } from "@/components/ui/vin-input";
@@ -10,6 +11,16 @@ import { FormError } from "@/components/ui/form-error";
 import { completeMyMembership, type MembershipState } from "../membership-actions";
 
 const initial: MembershipState = { status: "idle" };
+
+// In the order the form shows them: the error box lists them this way.
+const FIELD_LABELS = {
+  full_name: "Full name",
+  phone: "Phone number",
+  date_of_birth: "Date of birth",
+  nin: "NIN",
+  vin: "Voter's card number",
+  gender: "Gender",
+};
 
 export type MembershipFormProps = {
   /** The caller's chosen home polling unit (resolved on the page). */
@@ -25,6 +36,15 @@ export type MembershipFormProps = {
 export function MembershipForm({ pollingUnitId, defaultFullName, hasVin, vin }: MembershipFormProps) {
   const [state, action, pending] = useActionState(completeMyMembership, initial);
   const fe = state.fieldErrors ?? {};
+  // In state, because React resets the form once the action settles, a refused one
+  // included, and would blank everything typed.
+  const [typed, setTyped] = useState({ full_name: defaultFullName, phone: "", nin: "", gender: "" });
+  const held = (name: keyof typeof typed) => ({
+    name,
+    value: typed[name],
+    onChange: (e: { target: { value: string } }) => setTyped((t) => ({ ...t, [name]: e.target.value })),
+    error: fe[name],
+  });
   // Artifact form: the success view below is the confirmation, so no toast.
   const error = state.status === "error" ? state.message : undefined;
 
@@ -66,30 +86,23 @@ export function MembershipForm({ pollingUnitId, defaultFullName, hasVin, vin }: 
         <div className="grid gap-5 sm:grid-cols-2">
           <Input
             label="Full name"
-            name="full_name"
+            {...held("full_name")}
             autoComplete="name"
-            defaultValue={defaultFullName}
             required
-            error={fe.full_name}
           />
           <Input
             label="Phone number"
-            name="phone"
+            {...held("phone")}
             type="tel"
             autoComplete="tel"
             required
             hint="Nigerian mobile, e.g. 0803 123 4567."
-            error={fe.phone}
           />
-          <Input
-            label="Date of birth"
-            name="date_of_birth"
-            type="date"
-            required
+          <DateOfBirthInput
             hint="Must be 18 or older."
             error={fe.date_of_birth}
           />
-          <Input label="NIN" name="nin" required hint="National ID number" error={fe.nin} />
+          <Input label="NIN" {...held("nin")} required hint="National ID number" />
           {hasVin ? (
             <Input
               label="Voter's card number (VIN)"
@@ -102,7 +115,7 @@ export function MembershipForm({ pollingUnitId, defaultFullName, hasVin, vin }: 
           ) : (
             <VinInput error={fe.vin} />
           )}
-          <Select label="Gender" name="gender" required defaultValue="" error={fe.gender}>
+          <Select label="Gender" {...held("gender")} required>
             <option value="" disabled>
               Select&hellip;
             </option>
@@ -112,7 +125,7 @@ export function MembershipForm({ pollingUnitId, defaultFullName, hasVin, vin }: 
         </div>
       </fieldset>
 
-      <FormError message={error} />
+      <FormError message={error} errors={fe} labels={FIELD_LABELS} />
 
       <Button type="submit" loading={pending} className="sm:self-start">
         Complete membership

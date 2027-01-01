@@ -14,6 +14,17 @@ import { TempPassword } from "@/components/ui/temp-password";
 // with no message: FormError renders nothing until a submit actually fails.
 const initial: OnboardPartnerResult = { status: "error" };
 
+// In the order the form shows them: the error box lists them this way.
+const FIELD_LABELS = {
+  name: "Organisation name",
+  scopeStateId: "Ceiling",
+  code: "Code",
+  adminFullName: "Admin's full name",
+  adminEmail: "Admin's email",
+  adminVin: "Admin's voter's card number",
+  adminPhone: "Admin's phone",
+};
+
 type State = { id: string; name: string };
 
 type Prefill = {
@@ -192,7 +203,11 @@ function Inner({
         <VinInput label="Their voter's card number (VIN)" error={fe.adminVin} />
       </section>
 
-      <FormError message={state.status === "error" ? state.message : undefined} />
+      <FormError
+        message={state.status === "error" ? state.message : undefined}
+        errors={fe}
+        labels={FIELD_LABELS}
+      />
 
       <Button type="submit" loading={pending} className="sm:self-start">
         Onboard partner

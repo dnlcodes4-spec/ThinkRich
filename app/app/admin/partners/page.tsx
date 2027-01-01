@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireCaller } from "@/lib/auth/caller";
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { NotConfigured } from "@/components/ui/not-configured";
+import { AccountPill } from "@/components/ui/status-pill";
 import { EmptyState } from "@/components/ui/empty-state";
 import { NATIONWIDE_LABEL, PARTNER_KIND_LABELS } from "@/lib/partners";
 import { buttonClasses } from "@/components/ui/button";
@@ -138,7 +139,7 @@ export default async function PartnersPage() {
                       {memberBy.get(p.id) ?? 0}
                     </td>
                     <td className="px-3 py-3">
-                      <StatusPill active={p.status === "active"} />
+                      <AccountPill active={p.status === "active"} />
                     </td>
                   </tr>
                 ))}
@@ -157,7 +158,7 @@ export default async function PartnersPage() {
                   >
                     {p.name}
                   </Link>
-                  <StatusPill active={p.status === "active"} />
+                  <AccountPill active={p.status === "active"} />
                 </div>
                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                   <div>
@@ -183,17 +184,5 @@ export default async function PartnersPage() {
         </>
       )}
     </main>
-  );
-}
-
-function StatusPill({ active }: { active: boolean }) {
-  return active ? (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success-soft px-2.5 py-1 text-xs font-bold text-success">
-      <span className="size-1.5 rounded-full bg-current" aria-hidden="true" /> Active
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-2.5 py-1 text-xs font-bold text-muted">
-      <span className="size-1.5 rounded-full bg-current" aria-hidden="true" /> Inactive
-    </span>
   );
 }

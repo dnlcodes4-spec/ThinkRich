@@ -35,7 +35,7 @@ does not change until they answer.
 ## 5. Plan
 
 - [x] T-142: shell, person search, phone More page, sign-in page (approved by the owner, 2027-01-01)
-- [ ] T-143: shared parts and pop-ups (labels, form fields, one modal style, offline, failed and not-found pages)
+- [x] T-143: shared parts and pop-ups (labels, form fields, one modal style, offline, failed and not-found pages). (approved by the owner, 2027-01-01)
 - [ ] T-144: homes, voters, requests, team, and app access on one page
 - [ ] T-145: statistics and the map, with the navy renumbering and the 30-day migration
 - [ ] T-146: account, member, national and partner screens

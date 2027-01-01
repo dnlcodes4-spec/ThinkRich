@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { Modal, ModalActions } from "@/components/ui/modal";
 
 // Shown when a staff account (any non-member role) has no membership record yet
 // (CR-0014). Everyone is a member of the movement; this nudges staff to complete
@@ -42,38 +43,19 @@ export function CompleteMembershipPrompt() {
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="membership-prompt-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+    <Modal
+      onClose={dismiss}
+      title="Complete your membership"
+      description="You are a member too. Add your details to get your own number and card. It takes about a minute."
     >
-      <div className="absolute inset-0 bg-ink-950/50" />
-      <div className="relative w-full max-w-md rounded-card border border-border bg-surface p-6 shadow-lg">
-        <h2
-          id="membership-prompt-title"
-          className="font-display text-xl font-semibold tracking-tight text-foreground"
-        >
-          Complete your membership
-        </h2>
-        <p className="mt-1 text-sm text-muted">
-          You&apos;re a member of the movement too. Add your details to get your membership number
-          and downloadable card. It only takes a minute.
-        </p>
-
-        <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Link
-            href="/app/account/membership"
-            onClick={dismiss}
-            className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            Complete membership
-          </Link>
-          <Button variant="secondary" onClick={dismiss}>
-            Not now
-          </Button>
-        </div>
-      </div>
-    </div>
+      <ModalActions>
+        <Button variant="secondary" onClick={dismiss}>
+          Not now
+        </Button>
+        <Link href="/app/account/membership" onClick={dismiss} className={buttonClasses()}>
+          Complete membership
+        </Link>
+      </ModalActions>
+    </Modal>
   );
 }

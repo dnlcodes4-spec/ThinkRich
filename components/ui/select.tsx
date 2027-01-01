@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, type ComponentProps } from "react";
+import { useId, useImperativeHandle, useLayoutEffect, useRef, type ComponentProps } from "react";
 import { cn } from "@/lib/cn";
+import { controlClasses, describedBy, FieldNote, labelClasses, LabelText } from "./field";
 
 type SelectProps = ComponentProps<"select"> & {
   label?: string;
@@ -10,51 +11,46 @@ type SelectProps = ComponentProps<"select"> & {
 };
 
 /**
- * Labelled select with hint/error and the same a11y wiring as Input (label ↔
- * control, aria-describedby, aria-invalid; the hint is dropped once there is an
- * error to avoid a dangling aria reference). 44px min height; 16px text avoids
- * iOS zoom.
+ * Labelled select, wired like Input. 44px min height; 16px text avoids iOS zoom.
+ * The arrow is drawn in globals.css for every select in the dashboard, 12px from
+ * the edge, because the browser's own sits hard against it.
  */
 export function Select({ label, hint, error, id, className, children, ref, ...props }: SelectProps) {
   const generatedId = useId();
   const selectId = id ?? generatedId;
-  const hintId = `${selectId}-hint`;
-  const errorId = `${selectId}-error`;
-  const describedBy = error ? errorId : hint ? hintId : undefined;
+  const own = useRef<HTMLSelectElement>(null);
+  useImperativeHandle(ref, () => own.current as HTMLSelectElement);
+
+  // React resets a form once its action settles, and that puts a list back on its
+  // first option even when its value is held in state. It would then show, and
+  // send, something nobody chose. Marking the chosen option as the default makes
+  // the reset land on it.
+  const { value } = props;
+  useLayoutEffect(() => {
+    if (value === undefined || !own.current) return;
+    for (const option of own.current.options) {
+      option.toggleAttribute("selected", option.value === String(value));
+    }
+  });
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       {label && (
-        <label htmlFor={selectId} className="text-sm font-semibold text-foreground">
-          {label}
+        <label htmlFor={selectId} className={labelClasses}>
+          <LabelText>{label}</LabelText>
         </label>
       )}
       <select
         id={selectId}
-        ref={ref}
+        ref={own}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        className={cn(
-          "min-h-11 rounded-sm border bg-surface px-3 text-base text-foreground focus:outline-2 focus:outline-offset-1 focus:outline-ring",
-          error ? "border-danger" : "border-border",
-          className,
-        )}
+        aria-describedby={describedBy(selectId, hint, error)}
+        className={cn("min-h-11", controlClasses(error), className)}
         {...props}
       >
         {children}
       </select>
-      {error ? (
-        <p id={errorId} className="flex items-center gap-1.5 text-xs text-danger">
-          <span aria-hidden="true">✕</span>
-          {error}
-        </p>
-      ) : (
-        hint && (
-          <p id={hintId} className="text-xs text-muted">
-            {hint}
-          </p>
-        )
-      )}
+      <FieldNote id={selectId} hint={hint} error={error} />
     </div>
   );
 }

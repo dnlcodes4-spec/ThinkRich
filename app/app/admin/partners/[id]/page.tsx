@@ -1,3 +1,4 @@
+import { AccountPill } from "@/components/ui/status-pill";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -84,15 +85,7 @@ export default async function PartnerDetailPage({ params }: { params: Promise<{ 
             {partner.scope_state_id ? `capped at ${ceiling}` : "nationwide"}.
           </p>
         </div>
-        {isActive ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success-soft px-2.5 py-1 text-xs font-bold text-success">
-            <span className="size-1.5 rounded-full bg-current" aria-hidden="true" /> Active
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-2.5 py-1 text-xs font-bold text-muted">
-            <span className="size-1.5 rounded-full bg-current" aria-hidden="true" /> Inactive
-          </span>
-        )}
+        <AccountPill active={isActive} />
       </div>
 
       <section className="mt-8 rounded-card border border-border bg-surface p-6">

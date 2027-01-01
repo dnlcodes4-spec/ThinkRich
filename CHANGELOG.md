@@ -9,6 +9,13 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
 ## [Unreleased]
 
 ### Added
+- **One pop-up style everywhere** (CR-0034). Every "are you sure?", temporary password and small form now opens
+  in the same pop-up: in the middle on a computer, up from the bottom on a phone. Erasing and deleting ask for
+  the person's full name. Messaging voters says first who has no login and cannot be reached.
+- **Date of birth is typed**, as day, month and year, instead of picked from a calendar. A date that does not
+  exist, such as 31 February, is refused in plain words.
+- **Forms with several mistakes list them** as buttons that jump to each box.
+- **New offline, failed and not-found pages.** The offline page checks the connection and comes back by itself.
 - **Find a person from any page** (CR-0034). Coordinators and partner admins can search by name or
   membership number from the header. It shows up to five voters and three team members, and opens the full
   list. Results follow the same area limits as the voters list, and searches stay out of web addresses.
@@ -184,6 +191,8 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   cannot be moved out of the role until those members are reassigned. Enforced by a trigger.
 
 ### Changed
+- **One word for each status** (CR-0034): Active, Paused, Removed, Waiting, Applied, Declined. "Inactive" is now
+  Paused, "Deactivate" is Pause account, and states are Open or Closed.
 - **Buttons are visible and tappable on a phone.** Secondary and destructive buttons have a tinted
   fill, actions that were small text links are buttons, and buttons, filter chips, tabs, back links
   and header icons are at least 44px tall below the desktop layout. The States page is a card list
@@ -235,6 +244,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **A list could change by itself after a refused form.** React puts lists back on their first option once a form
+  settles, so a second try at a correction could have been sent for the wrong detail.
+- **A second bulk message could not be written** without reloading: after one was sent, every new tick cleared at once.
+- **Completing your own membership** no longer empties the form when something needs fixing.
 - **Numbered wards are listed in number order.** Ward lists sorted by spelling, so "Ward 10" came
   before "Ward 2", "IX" before "V" and "Eight (8)" before "One (1)". Every ward list now sorts
   numbers by value; place names stay alphabetical.

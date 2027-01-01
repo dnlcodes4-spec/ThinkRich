@@ -28,7 +28,9 @@ export type IconName =
   | "partners"
   | "find"
   | "log"
-  | "health";
+  | "health"
+  | "check"
+  | "alert";
 
 const paths: Record<IconName, React.ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5" />,
@@ -110,6 +112,13 @@ const paths: Record<IconName, React.ReactNode> = {
     <>
       <circle cx="11" cy="11" r="6.5" />
       <path d="m20 20-4.3-4.3" />
+    </>
+  ),
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  alert: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5v5.5M12 16.3v.1" />
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
