@@ -1,3 +1,4 @@
+import { Pill } from "@/components/ui/status-pill";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -198,9 +199,7 @@ export default async function GeographyPage({ searchParams }: { searchParams: Pr
                   ) : null}
                   <span className="min-w-0 text-sm font-medium break-words text-foreground">{r.name}</span>
                   {r.active ? (
-                    <span className="shrink-0 rounded-full border border-success/30 bg-success-soft px-2 py-0.5 text-xs font-bold text-success">
-                      Active
-                    </span>
+                    <Pill tone="good">Open</Pill>
                   ) : null}
                 </div>
                 {r.href ? (

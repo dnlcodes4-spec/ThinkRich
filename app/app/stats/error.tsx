@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { FullPageMessage } from "@/components/ui/full-page-message";
 
 // Scoped boundary for the statistics route. The charts and the map each run their
 // own queries and computation, so a failure here should not fall all the way to
@@ -19,23 +20,13 @@ export default function StatsError({
   }, [error]);
 
   return (
-    <main className="mx-auto w-full max-w-md flex-1 px-6 py-16">
-      <div className="rounded-card border border-border bg-surface p-6">
-        <h1 className="font-display text-xl font-semibold tracking-tight text-foreground">
-          Statistics could not load
-        </h1>
-        <p className="mt-2 text-sm text-muted">
-          This is usually temporary. Try again, and if it keeps happening, tell your coordinator.
-        </p>
-        <div className="mt-4">
-          <Button onClick={() => unstable_retry()}>Try again</Button>
-        </div>
-        {error.digest ? (
-          <p className="mt-4 text-xs text-muted">
-            Reference: <span className="font-mono">{error.digest}</span>
-          </p>
-        ) : null}
-      </div>
-    </main>
+    <FullPageMessage
+      drawing="broken"
+      title="Statistics did not load"
+      actions={<Button onClick={() => unstable_retry()}>Try again</Button>}
+      note={error.digest ? <>Reference for support: {error.digest}</> : undefined}
+    >
+      It is usually temporary. If it keeps happening, tell your coordinator.
+    </FullPageMessage>
   );
 }

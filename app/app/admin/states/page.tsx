@@ -1,3 +1,4 @@
+import { Pill } from "@/components/ui/status-pill";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireCaller } from "@/lib/auth/caller";
@@ -59,8 +60,7 @@ export default async function StatesPage() {
     <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-12">
       <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">States</h1>
       <p className="mt-1 text-sm text-muted">
-        {activeCount} of {states.length} active. Active means open for voter registration. A state
-        opens when it gets a State Coordinator, and closes on its own when it no longer has one.
+        {activeCount} of {states.length} open for voter registration. A state opens when it gets a State Coordinator, and closes on its own when it no longer has one.
       </p>
 
       {/* The table hid its Activate button off the right edge of a phone. */}
@@ -79,7 +79,7 @@ export default async function StatesPage() {
                 Admins: {admins} · LGAs: {lgaBy.get(s.id) ?? 0} · Voters: {memberBy.get(s.id) ?? 0}
               </p>
               <div className="mt-3">
-                <StateToggle id={s.id} active={s.is_active} admins={admins} />
+                <StateToggle id={s.id} name={s.name} active={s.is_active} admins={admins} />
               </div>
             </li>
           );
@@ -115,7 +115,7 @@ export default async function StatesPage() {
                   <td className="px-3 py-3 text-right tabular-nums text-muted">{lgaBy.get(s.id) ?? 0}</td>
                   <td className="px-3 py-3 text-right tabular-nums text-foreground">{memberBy.get(s.id) ?? 0}</td>
                   <td className="px-3 py-3 text-right">
-                    <StateToggle id={s.id} active={s.is_active} admins={admins} />
+                    <StateToggle id={s.id} name={s.name} active={s.is_active} admins={admins} />
                   </td>
                 </tr>
               );
@@ -128,31 +128,35 @@ export default async function StatesPage() {
 }
 
 function StatePill({ active }: { active: boolean }) {
-  return active ? (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success-soft px-2.5 py-1 text-xs font-bold text-success">
-      <span className="size-1.5 rounded-full bg-current" aria-hidden="true" /> Active
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-2.5 py-1 text-xs font-bold text-muted">
-      <span className="size-1.5 rounded-full bg-current" aria-hidden="true" /> Inactive
-    </span>
-  );
+  return <Pill tone={active ? "good" : "quiet"}>{active ? "Open" : "Closed"}</Pill>;
 }
 
-function StateToggle({ id, active, admins }: { id: string; active: boolean; admins: number }) {
+function StateToggle({
+  id,
+  name,
+  active,
+  admins,
+}: {
+  id: string;
+  name: string;
+  active: boolean;
+  admins: number;
+}) {
   return (
     <form action={setStateActive}>
       <input type="hidden" name="state_id" value={id} />
       <input type="hidden" name="active" value={active ? "false" : "true"} />
       {active ? (
         <ConfirmSubmit
-          label="Deactivate"
-          question="Deactivate? No one can be registered there until it is active again."
-          confirmLabel="Yes, deactivate"
+          label="Close"
+          question={`Close ${name}?`}
+          detail="No one can be registered there until it is opened again."
+          confirmLabel={`Close ${name}`}
+          destructive
         />
       ) : (
-        <Button type="submit" size="sm" title={admins === 0 ? "No state admin assigned yet" : undefined}>
-          Activate
+        <Button type="submit" variant="secondary" size="sm" title={admins === 0 ? "No state admin assigned yet" : undefined}>
+          Open
         </Button>
       )}
     </form>

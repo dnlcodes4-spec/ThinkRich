@@ -53,7 +53,7 @@ export async function submitChangeRequest(_prev: ChangeReqState, formData: FormD
     newValue = parsed.data.toLowerCase();
   }
   if (field === "date_of_birth" && Number.isNaN(Date.parse(newValue))) {
-    return { status: "error", message: "Enter a valid date.", fieldErrors: { new_value: "Invalid date." } };
+    return { status: "error", message: "Enter a valid date.", fieldErrors: { new_value: "Enter a real date, like 14 5 1992." } };
   }
 
   // The checks above only shape the error messages. The authority is the
@@ -73,7 +73,7 @@ export async function submitChangeRequest(_prev: ChangeReqState, formData: FormD
         : { status: "error", message: "That is too long. Keep it under 200 characters, and the reason under 500." };
     }
     if (error.code === "22007" || error.code === "22008") {
-      return { status: "error", message: "Enter a valid date.", fieldErrors: { new_value: "Invalid date." } };
+      return { status: "error", message: "Enter a valid date.", fieldErrors: { new_value: "Enter a real date, like 14 5 1992." } };
     }
     return { status: "error", message: "Could not submit your request. Please try again." };
   }

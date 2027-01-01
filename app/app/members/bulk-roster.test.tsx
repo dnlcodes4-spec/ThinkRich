@@ -1,10 +1,11 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { beforeEach, describe, it, expect, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { BulkRow } from "./bulk-roster";
 
 // The row cells and the server action pull server-only code; stub them.
-vi.mock("./bulk-actions", () => ({ bulkNotify: vi.fn(() => ({ status: "idle" })) }));
+const notify = vi.hoisted(() => vi.fn());
+vi.mock("./bulk-actions", () => ({ bulkNotify: notify }));
 vi.mock("./member-login-cell", () => ({ MemberLoginCell: () => <span>login</span> }));
 vi.mock("./member-lifecycle-cell", () => ({ MemberLifecycleCell: () => <span>lifecycle</span> }));
 
@@ -16,18 +17,20 @@ const ROWS: BulkRow[] = [
 ];
 
 describe("BulkRoster", () => {
+  beforeEach(() => notify.mockReset());
+
   it("shows no bulk bar until something is selected", () => {
     render(<BulkRoster rows={ROWS} retention={{}} />);
     expect(screen.queryByText(/selected/)).not.toBeInTheDocument();
   });
 
-  it("reveals the bulk bar with the count and send button when a row is selected", async () => {
+  it("reveals the bulk bar with the count when a row is selected", async () => {
     const user = userEvent.setup();
     render(<BulkRoster rows={ROWS} retention={{}} />);
     // The desktop + mobile layouts both render a checkbox per row; pick the first for Ada.
     await user.click(screen.getAllByLabelText("Select Ada Obi")[0]);
     expect(screen.getByText("1 selected")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send to 1" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Message them" })).toBeInTheDocument();
   });
 
   it("select-all selects every shown row", async () => {
@@ -35,5 +38,52 @@ describe("BulkRoster", () => {
     render(<BulkRoster rows={ROWS} retention={{}} />);
     await user.click(screen.getByLabelText("Select all on this page"));
     expect(screen.getByText("2 selected")).toBeInTheDocument();
+  });
+
+  it("says who the message cannot reach, and counts only those it can", async () => {
+    const user = userEvent.setup();
+    render(<BulkRoster rows={ROWS} retention={{}} />);
+    await user.click(screen.getByLabelText("Select all on this page"));
+    await user.click(screen.getByRole("button", { name: "Message them" }));
+    expect(screen.getByRole("dialog", { name: "Message 2 voters" })).toBeInTheDocument();
+    expect(screen.getByText(/1 of 2 voters has no app login/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send to 1 voter" })).toBeEnabled();
+  });
+
+  it("cannot be sent when nobody selected has a login", async () => {
+    const user = userEvent.setup();
+    render(<BulkRoster rows={ROWS} retention={{}} />);
+    await user.click(screen.getAllByLabelText("Select Ngozi Eze")[0]);
+    await user.click(screen.getByRole("button", { name: "Message them" }));
+    expect(screen.getByRole("button", { name: "No one to send to" })).toBeDisabled();
+  });
+
+  it("closes and clears after sending, and a second message can still be written", async () => {
+    notify.mockResolvedValue({ status: "success", message: "Message sent to 1 voter." });
+    const user = userEvent.setup();
+    render(<BulkRoster rows={ROWS} retention={{}} />);
+    await user.click(screen.getAllByLabelText("Select Ada Obi")[0]);
+    await user.click(screen.getByRole("button", { name: "Message them" }));
+    await user.type(screen.getByLabelText("Message"), "Meeting on Saturday");
+    await user.click(screen.getByRole("button", { name: "Send to 1 voter" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    const sent = notify.mock.calls[0][1] as FormData;
+    expect(sent.get("ids")).toBe("a");
+    expect(sent.get("message")).toBe("Meeting on Saturday");
+    expect(screen.queryByText("1 selected")).not.toBeInTheDocument();
+    await user.click(screen.getAllByLabelText("Select Ada Obi")[0]);
+    expect(screen.getByText("1 selected")).toBeInTheDocument();
+  });
+
+  it("keeps what was typed when sending fails", async () => {
+    notify.mockResolvedValue({ status: "error", message: "Could not send the message. Please try again." });
+    const user = userEvent.setup();
+    render(<BulkRoster rows={ROWS} retention={{}} />);
+    await user.click(screen.getAllByLabelText("Select Ada Obi")[0]);
+    await user.click(screen.getByRole("button", { name: "Message them" }));
+    await user.type(screen.getByLabelText("Message"), "Meeting on Saturday");
+    await user.click(screen.getByRole("button", { name: "Send to 1 voter" }));
+    expect(await screen.findByText(/Could not send/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Message")).toHaveValue("Meeting on Saturday");
   });
 });

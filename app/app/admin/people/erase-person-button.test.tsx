@@ -14,7 +14,7 @@ describe("ErasePersonButton", () => {
   it("hides the destructive form behind a collapsed button", () => {
     render(<ErasePersonButton memberId="m1" name="Ada Obi" />);
     expect(screen.getByRole("button", { name: "Erase completely" })).toBeInTheDocument();
-    expect(screen.queryByText(/permanently removes/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/every record of them is removed/i)).not.toBeInTheDocument();
   });
 
   it("expands to a typed-name confirmation, carrying the member id and expected name", async () => {
@@ -22,7 +22,7 @@ describe("ErasePersonButton", () => {
     render(<ErasePersonButton memberId="m1" name="Ada Obi" />);
     await user.click(screen.getByRole("button", { name: "Erase completely" }));
 
-    expect(screen.getByText(/permanently removes/i)).toBeInTheDocument();
+    expect(screen.getByText(/every record of them is removed/i)).toBeInTheDocument();
     // The confirmation carries what the action checks server-side.
     expect(screen.getByDisplayValue("m1")).toBeInTheDocument(); // hidden member_id
     expect(screen.getByDisplayValue("Ada Obi")).toBeInTheDocument(); // hidden expected
@@ -36,7 +36,7 @@ describe("ErasePersonButton", () => {
     const user = userEvent.setup();
     render(<ErasePersonButton memberId="m1" name="Ada Obi" />);
     await user.click(screen.getByRole("button", { name: "Erase completely" }));
-    await user.type(screen.getByPlaceholderText("Ada Obi"), "Ada Obi");
+    await user.type(screen.getByLabelText("Type their full name to confirm"), "Ada Obi");
     await user.click(screen.getByRole("button", { name: "Erase permanently" }));
 
     expect(await screen.findByText(/Every record of them was removed/)).toBeInTheDocument();
@@ -49,7 +49,7 @@ describe("ErasePersonButton", () => {
     const user = userEvent.setup();
     render(<ErasePersonButton memberId="m1" name="Ada Obi" />);
     await user.click(screen.getByRole("button", { name: "Erase completely" }));
-    await user.type(screen.getByPlaceholderText("Ada Obi"), "wrong");
+    await user.type(screen.getByLabelText("Type their full name to confirm"), "wrong");
     await user.click(screen.getByRole("button", { name: "Erase permanently" }));
 
     expect(await screen.findByText(/does not match/)).toBeInTheDocument();

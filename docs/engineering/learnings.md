@@ -369,3 +369,17 @@ history, or an existing doc.
 - **Lesson:** inside `<input type="search">` the first Escape clears the text and the dialog stays open. Unit
   tests do not show this, because jsdom has neither behaviour.
 - **Action:** handle Escape on the dialog itself, and check keyboard behaviour in a real browser.
+
+### 2027-01-01 - A dialog's "close" event arrives late, and React mounts twice in development
+- **Context:** every pop-up passed its unit tests and none stayed open in the browser.
+- **Lesson:** in development React mounts, unmounts and mounts again. Closing a `<dialog>` queues its `close` event, so
+  the event from the first mount reached the second one's listener and shut it.
+- **Action:** `modal.tsx` ignores `close` while the dialog is open. The test stub now sends the event late too, and
+  there is a Strict Mode test. New pop-ups use `components/ui/modal.tsx`, never their own overlay.
+
+### 2027-01-01 - React resets a list even when its value is held in state
+- **Context:** after a refused correction the "What is wrong?" list showed "Full name" while the form held "Date of birth".
+- **Lesson:** React 19 resets a `<form action>` when the action settles. Text boxes held in state survive, because React
+  keeps their default in step. A `<select>` does not: it goes back to its first option and would submit that.
+- **Action:** `components/ui/select.tsx` marks the chosen option as the default. A bare `<select value>` inside a
+  form action still has the problem, so use the shared one.

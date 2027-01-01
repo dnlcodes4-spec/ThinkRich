@@ -30,6 +30,15 @@ describe("ConfirmSubmit", () => {
     expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
   });
 
+  it("asks in a pop-up that says what will happen", async () => {
+    render(
+      <ConfirmSubmit label="Reset" question="Reset Ada's password?" detail="Their current one stops working." confirmLabel="Reset password" />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+    const dialog = screen.getByRole("dialog", { name: "Reset Ada's password?" });
+    expect(dialog).toHaveAccessibleDescription("Their current one stops working.");
+  });
+
   it("closes once the action finishes, so it cannot be run twice by accident", async () => {
     const props = { label: "Reset", question: "Reset?", confirmLabel: "Yes, reset" };
     const { rerender } = render(<ConfirmSubmit {...props} />);

@@ -1,13 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useSyncExternalStore } from "react";
+import { useActionState, useEffect, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Modal, ModalActions } from "@/components/ui/modal";
+import { VinInput } from "@/components/ui/vin-input";
 import { FormError } from "@/components/ui/form-error";
 import { useActionFeedback } from "@/components/ui/use-action-feedback";
 import { addMyVin, type AddVinState } from "@/app/app/account/actions";
-import { VIN_HINT } from "@/lib/vin";
 
 const initial: AddVinState = { status: "idle" };
 const DISMISS_KEY = "tr:vin-prompt-dismissed";
@@ -44,7 +44,6 @@ export function VinPrompt() {
   // Shows its own success view then refreshes, so suppress the toast.
   const { error } = useActionFeedback(state, { artifact: true });
   const dismissed = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  const firstFieldRef = useRef<HTMLInputElement>(null);
 
   const done = state.status === "success";
 
@@ -53,10 +52,6 @@ export function VinPrompt() {
     const t = setTimeout(() => router.refresh(), 1200);
     return () => clearTimeout(t);
   }, [done, router]);
-
-  useEffect(() => {
-    if (!dismissed) firstFieldRef.current?.focus();
-  }, [dismissed]);
 
   if (dismissed) return null;
 
@@ -70,51 +65,26 @@ export function VinPrompt() {
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="vin-prompt-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-    >
-      <div className="absolute inset-0 bg-ink-950/50" />
-      <div className="relative w-full max-w-md rounded-card border border-border bg-surface p-6 shadow-lg">
-        <h2 id="vin-prompt-title" className="font-display text-xl font-semibold tracking-tight text-foreground">
-          Add your voter&apos;s card
-        </h2>
-        <p className="mt-1 text-sm text-muted">
-          Your account needs your voter&apos;s card number (VIN) to be fully active. Until you add
-          it, some pages will show nothing.
+    <Modal onClose={dismiss} busy={pending} title="Add your voter's card number" description="Your account is not fully active without it, and some pages stay empty.">
+      {done ? (
+        <p role="status" className="mt-5 text-base font-semibold text-success">
+          {state.message}
         </p>
+      ) : (
+        <form action={action} noValidate className="mt-5 flex flex-col gap-4">
+          <VinInput error={state.fieldErrors?.vin} />
 
-        {done ? (
-          <p role="status" className="mt-5 text-sm font-semibold text-success">
-            {state.message}
-          </p>
-        ) : (
-          <form action={action} noValidate className="mt-5 flex flex-col gap-4">
-            <Input
-              ref={firstFieldRef}
-              label="Voter's card number (VIN)"
-              name="vin"
-              autoComplete="off"
-              required
-              hint={VIN_HINT}
-              error={state.fieldErrors?.vin}
-            />
-
-            <FormError message={error} />
-
-            <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" loading={pending}>
-                Save and activate
-              </Button>
-              <Button variant="secondary" onClick={dismiss}>
-                Not now
-              </Button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
+          <FormError message={error} />
+          <ModalActions apart={false}>
+            <Button variant="secondary" disabled={pending} onClick={dismiss}>
+              Not now
+            </Button>
+            <Button type="submit" loading={pending}>
+              Save
+            </Button>
+          </ModalActions>
+        </form>
+      )}
+    </Modal>
   );
 }

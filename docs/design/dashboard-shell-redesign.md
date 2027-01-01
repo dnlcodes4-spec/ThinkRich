@@ -1,6 +1,6 @@
 # Dashboard Shell Redesign, Working Notes
 
-Status (2027-01-01): every screen is approved. The shell and sign-in page are built and approved by Daniel (CR-0034, ADR-0022); inner pages keep their old layout until their wave. This file is the resume point.
+Status (2027-01-01): every screen is approved. The shell and sign-in page are built and approved by Daniel (CR-0034, ADR-0022); the shared parts and pop-ups are built and approved (T-143), with the list of form mistakes just above the submit button instead of at the top; inner pages keep their old layout until their wave. This file is the resume point.
 
 ## Design artifact (single source for this redesign)
 
@@ -82,15 +82,14 @@ long names, small laptop and tablet. Decisions the build must carry:
   Approved, `profile/page.tsx` says Waiting for review and Applied; both change. Waiting is navy, not orange, so
   it is not mistaken for Paused.
 - Date of birth is three boxes (day, month, year), not a calendar. Calendars stay for recent dates, like the log.
-- Short messages: 4 seconds, 7 for a failure, three at most. On a phone they sit above the tabs; today
-  `toast.tsx` uses `bottom-4`, which covers them.
+- Short messages: 4 seconds, 7 for a failure, three at most. On a phone they sit above the tabs.
 - Long names wrap and are never cut. Totals are written in full.
 - From 1024 to 1279 wide: 240px side menu, membership number under the name, Registered column dropped.
   Below 1024: bottom tabs, and everything tappable is at least 44px.
 - Offline page: redesigned after Daniel asked for it to be centred and more premium (2027-01-01).
   Centred, one large fading signal graphic in navy shades, a 29px title. No bell, account button or
   tabs, because they lead nowhere offline. Try again checks the connection and says if it is still down.
-  Today `public/offline.html` is dark with a green dot.
+  Built in `public/offline.html`; change the cache name in `public/sw.js` whenever that file changes.
 
 Coordinator screens (approved by Daniel, 2027-01-01): on the artifact's "Coordinator" page, shown
 as a State Coordinator. Correction requests, Team, Statistics and the phone More menu.

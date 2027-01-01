@@ -1,9 +1,17 @@
 "use client";
 
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { Icon, type IconName } from "@/components/app-shell/icons";
 
 type Variant = "default" | "success" | "error";
 type Toast = { id: number; message: string; variant: Variant };
+
+// The card stays white; only the icon carries the colour, beside the words.
+const look: Record<Variant, { icon: IconName; className: string }> = {
+  default: { icon: "bell", className: "text-primary" },
+  success: { icon: "check", className: "text-success" },
+  error: { icon: "alert", className: "text-danger" },
+};
 
 const ToastContext = createContext<{ toast: (message: string, variant?: Variant) => void } | null>(null);
 
@@ -39,24 +47,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            role="status"
-            className={
-              "pointer-events-auto flex w-full max-w-sm items-start justify-between gap-3 rounded-card border px-4 py-3 shadow-lg " +
-              (t.variant === "success"
-                ? "border-success/40 bg-success-soft text-foreground"
-                : t.variant === "error"
-                  ? "border-danger/40 bg-danger-soft text-foreground"
-                  : "border-border bg-surface text-foreground")
-            }
+            role={t.variant === "error" ? "alert" : "status"}
+            className="pointer-events-auto flex min-h-12 w-full max-w-md items-center gap-3 rounded-card border border-border-strong bg-surface py-1 pr-1 pl-4 text-base text-foreground shadow-xl"
           >
-            <span className="text-sm font-medium">{t.message}</span>
+            <Icon name={look[t.variant].icon} className={`size-5 shrink-0 ${look[t.variant].className}`} />
+            <span className="min-w-0 flex-1 py-2">{t.message}</span>
             <button
               type="button"
               onClick={() => remove(t.id)}
-              aria-label="Dismiss"
-              className="shrink-0 text-sm text-muted hover:text-foreground"
+              aria-label="Close message"
+              className="grid size-11 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
             >
-              ✕
+              <Icon name="close" className="size-4.5" />
             </button>
           </div>
         ))}

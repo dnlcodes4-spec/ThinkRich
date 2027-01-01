@@ -16,4 +16,11 @@ describe("StatusPill", () => {
     // The accessible name includes the word — a colour-blind or SR user still gets it.
     expect(screen.getByText("Declined")).toBeVisible();
   });
+
+  it("uses one word for each request state", () => {
+    const { rerender } = render(<StatusPill status="pending" />);
+    expect(screen.getByText("Waiting")).toBeInTheDocument();
+    rerender(<StatusPill status="approved" />);
+    expect(screen.getByText("Applied")).toBeInTheDocument();
+  });
 });

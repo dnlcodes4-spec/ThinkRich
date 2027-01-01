@@ -1,3 +1,4 @@
+import { isCalendarDate } from "@/lib/age";
 import { z } from "zod";
 import { fullNameField } from "@/lib/full-name";
 
@@ -15,7 +16,10 @@ import { fullNameField } from "@/lib/full-name";
 
 export const membershipSchema = z.object({
   full_name: fullNameField("Enter your full name."),
-  date_of_birth: z.string().min(1, "Enter your date of birth."),
+  date_of_birth: z
+    .string()
+    .min(1, "Enter your date of birth.")
+    .refine((v) => v === "" || isCalendarDate(v), "Enter a real date, like 14 5 1992."),
   nin: z.string().trim().min(1, "Enter your NIN."),
   // Optional here: a staff account that already has a VIN on its profile reuses it,
   // so the form omits the field. Required (enforced in the action) only when none.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import {
   resetPartnerAdminPassword,
   type PartnerActionState,
 } from "./actions";
+import { TempPasswordModal } from "@/components/ui/temp-password-modal";
 import { TempPassword } from "@/components/ui/temp-password";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 
@@ -94,6 +95,8 @@ export function PartnerAdmins({
 }) {
   const [addState, addAction, adding] = useActionState(addPartnerAdmin, initial);
   const [resetState, resetAction, resetting] = useActionState(resetPartnerAdminPassword, initial);
+  // The reset already shown and dismissed with Done.
+  const [seen, setSeen] = useState<PartnerActionState>();
   const addFe = addState.fieldErrors ?? {};
 
   return (
@@ -110,14 +113,15 @@ export function PartnerAdmins({
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
                 <p className="text-sm font-medium break-words text-foreground">{a.full_name}</p>
-                <p className="text-xs text-muted">{a.status === "active" ? "Active" : "Inactive"}</p>
+                <p className="text-xs text-muted">{a.status === "active" ? "Active" : "Paused"}</p>
               </div>
               <form action={resetAction}>
                 <input type="hidden" name="profile_id" value={a.id} />
                 <ConfirmSubmit
                   label="Reset password"
-                  question="Reset? Their current password stops working."
-                  confirmLabel="Yes, reset"
+                  question={`Reset ${a.full_name}'s password?`}
+                  detail="Their current password stops working straight away. You will get a temporary one to give them."
+                  confirmLabel="Reset password"
                   loading={resetting}
                 />
               </form>
@@ -126,8 +130,13 @@ export function PartnerAdmins({
         </ul>
       )}
 
-      {resetState.status === "success" ? (
-        <Credentials email={resetState.email} tempPassword={resetState.tempPassword} />
+      {resetState.status === "success" && resetState !== seen ? (
+        <TempPasswordModal
+          who="this admin"
+          email={resetState.email}
+          value={resetState.tempPassword}
+          onDone={() => setSeen(resetState)}
+        />
       ) : null}
       {resetState.status === "error" ? (
         <div className="mt-3">

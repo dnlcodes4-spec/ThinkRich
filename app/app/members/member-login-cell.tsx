@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useEffectEvent, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   addMemberEmailAction,
   provisionMemberLoginAction,
@@ -8,111 +9,174 @@ import {
   type ProvisionState,
 } from "./provision-login";
 import { Button } from "@/components/ui/button";
-import { TempPassword } from "@/components/ui/temp-password";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
+import { Input } from "@/components/ui/input";
+import { Modal, ModalActions } from "@/components/ui/modal";
+import { TempPasswordModal } from "@/components/ui/temp-password-modal";
 
 const initial: ProvisionState = { status: "idle" };
 
-// Per-row login control on the roster. For a member without a login (but with an
-// email) it provisions one; for a member who already has a login it can reset the
-// password. Either way the one-time temporary password is revealed inline (it is
+// Per-row login control on the roster. For a voter without a login (but with an
+// email) it creates one; for a voter who already has a login it can reset the
+// password. Either way the one-time temporary password opens in a pop-up (it is
 // shown once and never stored, so a reset is the only way to recover a missed one).
 export function MemberLoginCell({
   id,
+  name,
   hasLogin,
   hasEmail,
 }: {
   id: string;
+  name: string;
   hasLogin: boolean;
   hasEmail: boolean;
 }) {
+  const router = useRouter();
+  const [issued, setIssued] = useState<ProvisionState>();
+  const [adding, setAdding] = useState(false);
+  // True between Done and the refreshed list arriving.
+  const [created, setCreated] = useState(false);
   const [provState, provAction, provPending] = useActionState(provisionMemberLoginAction, initial);
-  const [resetState, resetAction, resetPending] = useActionState(
-    resetMemberLoginPasswordAction,
-    initial,
-  );
-  const [emailState, emailAction, emailPending] = useActionState(addMemberEmailAction, initial);
+  const [resetState, resetAction, resetPending] = useActionState(resetMemberLoginPasswordAction, initial);
 
+  // Open the password once per new result. Comparing with the last one seen means
+  // Done closes it for good, and a second reset opens it again.
+  const [seen, setSeen] = useState({ provState, resetState });
+  if (seen.provState !== provState || seen.resetState !== resetState) {
+    const latest = seen.provState !== provState ? provState : resetState;
+    setSeen({ provState, resetState });
+    if (latest.status === "success") setIssued(latest);
+  }
+
+  function done() {
+    setIssued(undefined);
+    if (hasLogin) return;
+    // The actions do not refresh the list themselves: that would take the password
+    // away before it was copied. Now it is safe to.
+    setCreated(true);
+    router.refresh();
+  }
+
+  let cell;
   if (hasLogin) {
-    if (resetState.status === "success") {
-      return <IssuedPassword value={resetState.tempPassword} label="New temp password" />;
-    }
-    return (
+    cell = (
       <form action={resetAction} className="flex flex-col items-start gap-1">
         <input type="hidden" name="member_id" value={id} />
-        {/* The roster table has a Login column to label this; a card does not. */}
-        <span className="hidden text-xs font-medium text-muted lg:inline">Enabled</span>
         <ConfirmSubmit
           label="Reset password"
-          question="Reset? Their current password stops working."
-          confirmLabel="Yes, reset"
+          question={`Reset ${name}'s password?`}
+          detail="Their current password stops working straight away. You will get a temporary one to give them."
+          confirmLabel="Reset password"
           loading={resetPending}
         />
-        {resetState.status === "error" && resetState.message ? (
-          <span className="text-xs text-danger">{resetState.message}</span>
-        ) : null}
+        <Problem state={resetState} />
       </form>
     );
-  }
-
-  if (provState.status === "success") {
-    return <IssuedPassword value={provState.tempPassword} label="Temp password" />;
-  }
-
-  // A member registered before CR-0025 may have no email. Let a leader/admin add
-  // one inline; the server action also provisions the login and returns the
-  // one-time temp password.
-  if (!hasEmail) {
-    if (emailState.status === "success") {
-      return emailState.tempPassword ? (
-        <IssuedPassword value={emailState.tempPassword} label="Temp password" />
-      ) : (
-        <span className="text-xs text-muted">{emailState.message ?? "Email saved."}</span>
-      );
-    }
-    return (
-      <form action={emailAction} className="flex w-full flex-col items-start gap-1">
+  } else if (created) {
+    cell = <span className="text-sm text-muted">Has login</span>;
+  } else if (!hasEmail) {
+    // A voter registered before CR-0025 may have no email. Adding one also
+    // creates their login.
+    cell = (
+      <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>
+        Add email
+      </Button>
+    );
+  } else {
+    cell = (
+      <form action={provAction} className="flex flex-col items-start gap-1">
         <input type="hidden" name="member_id" value={id} />
-        <span className="text-xs font-medium text-muted">No email</span>
-        <span className="flex flex-wrap items-center gap-2">
-          <input
-            type="email"
-            name="email"
-            required
-            aria-label="Voter email"
-            placeholder="name@example.com"
-            className="min-h-11 w-full rounded-md border border-border bg-surface px-3 text-base sm:w-56 lg:min-h-9 lg:w-44 lg:px-2 lg:text-xs text-foreground placeholder:text-muted focus:outline-2 focus:outline-offset-1 focus:outline-ring"
-          />
-          <Button type="submit" variant="secondary" size="sm" loading={emailPending}>
-            Add & provision
-          </Button>
-        </span>
-        {emailState.status === "error" && emailState.message ? (
-          <span className="text-xs text-danger">{emailState.message}</span>
-        ) : null}
+        <Button type="submit" variant="secondary" size="sm" loading={provPending}>
+          Create login
+        </Button>
+        <Problem state={provState} />
       </form>
     );
   }
 
   return (
-    <form action={provAction}>
-      <input type="hidden" name="member_id" value={id} />
-      <Button type="submit" variant="secondary" size="sm" loading={provPending}>
-        Provision login
-      </Button>
-      {provState.status === "error" && provState.message ? (
-        <p className="mt-1 text-xs text-danger">{provState.message}</p>
+    <>
+      {cell}
+      {adding ? (
+        <AddEmailModal
+          id={id}
+          name={name}
+          onClose={() => setAdding(false)}
+          onSaved={(state) => {
+            setAdding(false);
+            setIssued(state);
+          }}
+        />
       ) : null}
-    </form>
+      {issued?.tempPassword ? (
+        <TempPasswordModal who={name} value={issued.tempPassword} onDone={done} />
+      ) : issued ? (
+        // The email was saved but the login could not be created.
+        <Modal onClose={done} title="Email saved" description={issued.message}>
+          <ModalActions>
+            <Button onClick={done}>Done</Button>
+          </ModalActions>
+        </Modal>
+      ) : null}
+    </>
   );
 }
 
-function IssuedPassword({ value, label }: { value?: string; label: string }) {
+function Problem({ state }: { state: ProvisionState }) {
+  if (state.status !== "error" || !state.message) return null;
   return (
-    <div className="flex flex-col gap-1 text-xs">
-      <span className="text-muted">{label}</span>
-      <TempPassword value={value} />
-      <span className="text-muted">Shown once. Give it to the voter.</span>
-    </div>
+    <p role="alert" className="text-sm whitespace-normal text-danger">
+      {state.message}
+    </p>
+  );
+}
+
+function AddEmailModal({
+  id,
+  name,
+  onClose,
+  onSaved,
+}: {
+  id: string;
+  name: string;
+  onClose: () => void;
+  onSaved: (state: ProvisionState) => void;
+}) {
+  const [state, action, pending] = useActionState(addMemberEmailAction, initial);
+  const [email, setEmail] = useState("");
+  const saved = useEffectEvent(onSaved);
+  useEffect(() => {
+    if (state.status === "success") saved(state);
+  }, [state]);
+
+  return (
+    <Modal
+      onClose={onClose}
+      busy={pending}
+      title={`Add an email for ${name}`}
+      description="This also creates their app login. You will get a temporary password to give them."
+    >
+      <form action={action} className="mt-5 flex flex-col gap-4">
+        <input type="hidden" name="member_id" value={id} />
+        <Input
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="off"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          error={state.status === "error" ? state.message : undefined}
+        />
+        <ModalActions apart={false}>
+          <Button variant="secondary" disabled={pending} onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" loading={pending}>
+            Save and create login
+          </Button>
+        </ModalActions>
+      </form>
+    </Modal>
   );
 }

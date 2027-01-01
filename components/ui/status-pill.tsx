@@ -8,34 +8,61 @@ export type MemberStatus =
   | "approved"
   | "rejected";
 
-// Colour is never the only signal — every pill pairs the tint with a dot + text.
-const config: Record<MemberStatus, { label: string; className: string }> = {
-  active: { label: "Active", className: "text-success bg-success-soft border-success/30" },
-  approved: { label: "Approved", className: "text-success bg-success-soft border-success/30" },
-  frozen: { label: "Paused", className: "text-warning bg-warning-soft border-warning/30" },
-  pending: { label: "Pending", className: "text-warning bg-warning-soft border-warning/30" },
-  rejected: { label: "Declined", className: "text-danger bg-danger-soft border-danger/30" },
-  deleted: { label: "Removed", className: "text-muted bg-surface-muted border-border" },
+type Tone = "good" | "paused" | "waiting" | "bad" | "quiet";
+
+const tones: Record<Tone, string> = {
+  good: "text-success bg-success-soft",
+  paused: "text-warning bg-warning-soft",
+  // Navy, not orange: waiting is normal, nothing is wrong.
+  waiting: "text-primary bg-nav-active",
+  bad: "text-danger bg-danger-soft",
+  quiet: "text-muted bg-slate-100",
 };
 
-export function StatusPill({
-  status,
+/** The label itself. Colour is never the only signal: there are always words. */
+export function Pill({
+  tone,
+  children,
   className,
 }: {
-  status: MemberStatus;
+  tone: Tone;
+  children: string;
   className?: string;
 }) {
-  const { label, className: statusClassName } = config[status];
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold",
-        statusClassName,
+        "inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold",
+        tones[tone],
         className,
       )}
     >
       <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
-      {label}
+      {children}
     </span>
   );
+}
+
+// One word for each thing, everywhere: members, leaders, partners and requests.
+const config: Record<MemberStatus, { label: string; tone: Tone }> = {
+  active: { label: "Active", tone: "good" },
+  frozen: { label: "Paused", tone: "paused" },
+  deleted: { label: "Removed", tone: "quiet" },
+  pending: { label: "Waiting", tone: "waiting" },
+  approved: { label: "Applied", tone: "good" },
+  rejected: { label: "Declined", tone: "bad" },
+};
+
+export function StatusPill({ status, className }: { status: MemberStatus; className?: string }) {
+  const { label, tone } = config[status];
+  return (
+    <Pill tone={tone} className={className}>
+      {label}
+    </Pill>
+  );
+}
+
+/** For accounts and partners, which are only ever on or paused. */
+export function AccountPill({ active }: { active: boolean }) {
+  return <StatusPill status={active ? "active" : "frozen"} />;
 }

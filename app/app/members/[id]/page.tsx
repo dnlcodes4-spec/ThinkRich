@@ -187,7 +187,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
                     {r.reason ? <p className="mt-1 text-xs text-muted">Reason: {r.reason}</p> : null}
                     <p className="mt-1 text-xs text-muted">{fmtDate(r.created_at)}</p>
                   </div>
-                  <RequestStatus status={r.status} />
+                  <StatusPill status={r.status as MemberStatus} />
                 </div>
                 {canReview && r.status === "pending" ? (
                   <div className="mt-3 flex gap-2">
@@ -230,19 +230,5 @@ function Fact({ label, value }: { label: string; value: string }) {
       <dt className="text-muted">{label}</dt>
       <dd className="mt-0.5 font-medium break-all text-foreground">{value}</dd>
     </div>
-  );
-}
-
-function RequestStatus({ status }: { status: string }) {
-  const map: Record<string, { label: string; className: string }> = {
-    pending: { label: "Waiting for review", className: "text-warning bg-warning-soft border-warning/30" },
-    approved: { label: "Applied", className: "text-success bg-success-soft border-success/30" },
-    rejected: { label: "Declined", className: "text-danger bg-danger-soft border-danger/30" },
-  };
-  const s = map[status] ?? { label: status, className: "" };
-  return (
-    <span className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-bold ${s.className}`}>
-      {s.label}
-    </span>
   );
 }

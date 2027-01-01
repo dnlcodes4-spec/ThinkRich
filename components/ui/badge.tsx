@@ -11,15 +11,12 @@ const roleLabel: Record<Role, string> = {
   member: "Member",
 };
 
-/** Identifies the actor's role. Members read as neutral; every admin/leader as brand. */
+/** Someone's role. Outlined, so it never competes with a status label. */
 export function RoleBadge({ role, className }: { role: Role; className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-sm px-2 py-1 text-[11px] font-bold uppercase tracking-wide",
-        role === "member"
-          ? "bg-surface-muted text-muted"
-          : "bg-primary text-primary-foreground",
+        "inline-flex h-6 items-center rounded-full border border-border-strong px-2.5 text-xs font-medium text-foreground",
         className,
       )}
     >

@@ -10,6 +10,7 @@ import { setAdminStatus } from "./actions";
 import { DeleteAccountButton } from "./delete-account";
 import { Button } from "@/components/ui/button";
 import { chipClasses } from "@/components/ui/chip";
+import { AccountPill } from "@/components/ui/status-pill";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { LevelSelect } from "./level-select";
 import { AdminFilterBar } from "@/components/admin/admin-filter-bar";
@@ -168,7 +169,7 @@ export default async function TeamPage({
         Your <span className="capitalize">{label}s</span>
       </h1>
       <p className="mt-1 text-sm text-muted">
-        Deactivating one blocks their sign-in immediately.
+        Pausing one blocks their sign-in straight away.
       </p>
 
       {roles.length > 1 ? (
@@ -234,29 +235,23 @@ export default async function TeamPage({
                       {geo ? (nameById.get(r[geo.col] ?? "") ?? "No area set") : "Whole country"}
                     </p>
                   </div>
-                  <span
-                    className={
-                      inactive
-                        ? "shrink-0 rounded-full border border-border bg-surface-muted px-2.5 py-1 text-xs font-bold text-muted"
-                        : "shrink-0 rounded-full border border-success/30 bg-success-soft px-2.5 py-1 text-xs font-bold text-success"
-                    }
-                  >
-                    {inactive ? "Inactive" : "Active"}
-                  </span>
+                  <AccountPill active={!inactive} />
                 </div>
                 <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
                   <form action={setAdminStatus}>
                     <input type="hidden" name="profile_id" value={r.id} />
                     <input type="hidden" name="active" value={inactive ? "true" : "false"} />
                     {inactive ? (
-                      <Button type="submit" size="sm">
+                      <Button type="submit" variant="secondary" size="sm">
                         Reactivate
                       </Button>
                     ) : (
                       <ConfirmSubmit
-                        label="Deactivate"
-                        question={`Deactivate ${r.full_name}? They can no longer sign in.`}
-                        confirmLabel="Yes, deactivate"
+                        label="Pause account"
+                        question={`Pause ${r.full_name}'s account?`}
+                        detail="They cannot sign in until you reactivate them. Their voters and records stay as they are."
+                        confirmLabel="Pause account"
+                        destructive
                       />
                     )}
                   </form>

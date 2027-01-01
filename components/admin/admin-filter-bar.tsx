@@ -36,7 +36,7 @@ type Props = {
 };
 
 const selectClass =
-  "min-h-11 w-full rounded-sm border border-border bg-surface px-3 text-base text-foreground focus:outline-2 focus:outline-offset-1 focus:outline-ring";
+  "min-h-11 w-full rounded-md border border-control bg-surface px-3 text-base text-foreground focus:outline-2 focus:outline-offset-1 focus:outline-ring";
 
 export async function AdminFilterBar({
   basePath,
@@ -116,7 +116,7 @@ export async function AdminFilterBar({
             defaultValue={current.q}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
-            className="min-h-11 w-full rounded-md border border-border bg-surface px-3 text-base text-foreground placeholder:text-muted focus:outline-2 focus:outline-offset-1 focus:outline-ring"
+            className="min-h-11 w-full rounded-md border border-control bg-surface px-3 text-base text-foreground placeholder:text-muted focus:outline-2 focus:outline-offset-1 focus:outline-ring"
           />
         </label>
 

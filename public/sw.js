@@ -3,14 +3,16 @@
 // assets. Offline WRITES are intentionally out of scope for Phase 1. Push
 // handlers are here so the SW is push-ready; the subscription/send side is T-010.
 
-const CACHE = "thinkrich-shell-v1";
+const CACHE = "thinkrich-shell-v2";
 const OFFLINE_URL = "/offline.html";
+// The offline page shows the logo, so both have to be there with no connection.
+const OFFLINE_FILES = [OFFLINE_URL, "/think-winners/logo-mark-navy.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.add(OFFLINE_URL))
+      .then((cache) => cache.addAll(OFFLINE_FILES))
       .then(() => self.skipWaiting()),
   );
 });

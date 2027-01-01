@@ -14,13 +14,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-// Plain-language labels for a member's own correction requests.
-const CORRECTION_STATUS: Record<string, string> = {
-  pending: "Waiting for review",
-  approved: "Applied",
-  rejected: "Declined",
-};
-
 // A member's own profile: their details (read-only) + passport photo upload.
 // The member row is read under RLS (members_select self-read by user_id); geography
 // names are world-readable; the photo is a short-lived signed URL from the private
@@ -132,7 +125,7 @@ export default async function ProfilePage() {
                   <span className="text-muted">
                     <span className="font-medium text-foreground">{fieldLabel(r.field)}</span> to {r.new_value}
                   </span>
-                  <span className="font-semibold text-muted">{CORRECTION_STATUS[r.status] ?? r.status}</span>
+                  <StatusPill status={r.status as MemberStatus} />
                 </li>
               ))}
             </ul>

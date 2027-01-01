@@ -78,7 +78,7 @@ describe("submitChangeRequest", () => {
   it("reports a date the database could not read as an invalid date", async () => {
     rpc.mockResolvedValue({ data: null, error: { code: "22008" } });
     const res = await submitChangeRequest(idle, form("date_of_birth", "2001-02-30"));
-    expect(res.fieldErrors).toEqual({ new_value: "Invalid date." });
+    expect(res.fieldErrors).toEqual({ new_value: "Enter a real date, like 14 5 1992." });
   });
 
   it("refuses a field outside the list before calling the database", async () => {

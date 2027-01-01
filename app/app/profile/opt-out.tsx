@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Modal, ModalActions } from "@/components/ui/modal";
 import { Textarea } from "@/components/ui/textarea";
 import { FormError } from "@/components/ui/form-error";
 import { useActionFeedback } from "@/components/ui/use-action-feedback";
@@ -52,38 +53,48 @@ function FrozenPanel({ retentionUntil }: { retentionUntil: string | null }) {
 
 function OptOutPanel() {
   const [open, setOpen] = useState(false);
-  const [state, action, pending] = useActionState(requestOptOut, initial);
-  // On success the panel is replaced by the paused view, so no toast is needed.
-  const { error } = useActionFeedback(state, { artifact: true });
-
-  if (!open) {
-    return (
+  return (
+    <>
       <Button variant="destructive" onClick={() => setOpen(true)}>
         Opt out of the movement
       </Button>
-    );
-  }
+      {open ? <OptOutModal onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+
+function OptOutModal({ onClose }: { onClose: () => void }) {
+  const [state, action, pending] = useActionState(requestOptOut, initial);
+  const [reason, setReason] = useState("");
+  // On success the page shows the paused panel instead, so no toast is needed.
+  const { error } = useActionFeedback(state, { artifact: true });
 
   return (
-    <div className="rounded-card border border-border bg-surface p-5">
-      <p className="text-sm font-semibold text-foreground">Opt out of the movement</p>
-      <p className="mt-1 text-sm text-muted">
-        This pauses your membership right away. After the retention period it is{" "}
-        <strong className="font-semibold text-foreground">permanently deleted</strong> and your
-        details are erased, unless you reactivate before then.
-      </p>
-      <form action={action} className="mt-4 flex flex-col gap-3">
-        <Textarea label="Reason (optional)" name="reason" rows={3} maxLength={500} />
+    <Modal
+      onClose={onClose}
+      busy={pending}
+      title="Opt out of the movement?"
+      description="Your membership is paused straight away. Later it is deleted for good and your details are erased. This page will show the date, and you can come back any time before it."
+    >
+      <form action={action} className="mt-5 flex flex-col gap-4">
+        <Textarea
+          label="Reason (optional)"
+          name="reason"
+          rows={3}
+          maxLength={500}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
         <FormError message={error} />
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" variant="destructive" loading={pending}>
-            Pause my membership
-          </Button>
-          <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
+        <ModalActions apart={false}>
+          <Button variant="secondary" disabled={pending} onClick={onClose}>
             Keep my membership
           </Button>
-        </div>
+          <Button type="submit" variant="danger" loading={pending}>
+            Pause my membership
+          </Button>
+        </ModalActions>
       </form>
-    </div>
+    </Modal>
   );
 }

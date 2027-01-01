@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { DateOfBirthInput } from "@/components/ui/date-of-birth-input";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { VinInput } from "@/components/ui/vin-input";
@@ -10,6 +11,20 @@ import { registerMember, type RegisterState } from "./actions";
 import { TempPassword } from "@/components/ui/temp-password";
 
 const initial: RegisterState = { status: "idle" };
+
+// In the order the form shows them: the error box lists them this way.
+const FIELD_LABELS = {
+  full_name: "Full name",
+  phone: "Phone number",
+  date_of_birth: "Date of birth",
+  nin: "NIN",
+  vin: "Voter's card number",
+  gender: "Gender",
+  bank_name: "Bank name",
+  account_name: "Account name",
+  account_number: "Account number",
+  email: "Email",
+};
 
 export type RegisterFormProps = {
   /** Set only for the National Coordinator, who chooses the polling unit. */
@@ -129,11 +144,7 @@ function Inner({ onReset, pollingUnitId, leaders }: RegisterFormProps & { onRese
             hint="Nigerian mobile, e.g. 0803 123 4567."
             error={fe.phone}
           />
-          <Input
-            label="Date of birth"
-            name="date_of_birth"
-            type="date"
-            required
+          <DateOfBirthInput
             defaultValue={v?.date_of_birth ?? ""}
             hint="Must be 18 or older."
             error={fe.date_of_birth}
@@ -186,7 +197,7 @@ function Inner({ onReset, pollingUnitId, leaders }: RegisterFormProps & { onRese
         />
       </fieldset>
 
-      <FormError message={error} />
+      <FormError message={error} errors={fe} labels={FIELD_LABELS} title="Could not register this voter" />
 
       <Button type="submit" loading={pending} className="sm:self-start">
         Register voter

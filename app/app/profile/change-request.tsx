@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useEffectEvent, useState } from "react";
 import { Input } from "@/components/ui/input";
+import { DateOfBirthInput } from "@/components/ui/date-of-birth-input";
+import { Modal, ModalActions } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -14,46 +16,47 @@ const initial: ChangeReqState = { status: "idle" };
 
 export function ChangeRequestForm() {
   const [open, setOpen] = useState(false);
-  const [field, setField] = useState<string>(CHANGE_FIELD_KEYS[0]);
-  const [state, action, pending] = useActionState(submitChangeRequest, initial);
-  // This form shows its own persistent success panel below, so suppress the toast.
-  const { error } = useActionFeedback(state, { artifact: true });
-  const fe = state.fieldErrors ?? {};
-
-  if (!open) {
-    return (
+  return (
+    <>
       <Button variant="secondary" onClick={() => setOpen(true)}>
         Request a correction
       </Button>
-    );
-  }
+      {open ? <CorrectionModal onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
 
-  if (state.status === "success") {
-    return (
-      <div className="rounded-card border border-border bg-surface p-5">
-        <p className="text-sm text-foreground">{state.message}</p>
-        <Button variant="secondary" className="mt-3" onClick={() => setOpen(false)}>
-          Done
-        </Button>
-      </div>
-    );
-  }
+function CorrectionModal({ onClose }: { onClose: () => void }) {
+  // Everything typed is in state: React resets the form after a refused request.
+  const [field, setField] = useState<string>(CHANGE_FIELD_KEYS[0]);
+  const [value, setValue] = useState("");
+  const [reason, setReason] = useState("");
+  const [state, action, pending] = useActionState(submitChangeRequest, initial);
+  const { error } = useActionFeedback(state);
+  const fe = state.fieldErrors ?? {};
+  const close = useEffectEvent(onClose);
+  useEffect(() => {
+    if (state.status === "success") close();
+  }, [state]);
 
-  const inputType = CHANGE_FIELDS[field as keyof typeof CHANGE_FIELDS]?.type ?? "text";
+  const type = CHANGE_FIELDS[field as keyof typeof CHANGE_FIELDS]?.type ?? "text";
 
   return (
-    <div className="rounded-card border border-border bg-surface p-5">
-      <p className="text-sm font-semibold text-foreground">Request a correction</p>
-      <p className="mt-1 text-sm text-muted">
-        A coordinator reviews your request before it is applied. You can request one change per field
-        at a time.
-      </p>
-      <form action={action} className="mt-4 flex flex-col gap-4">
+    <Modal
+      onClose={onClose}
+      busy={pending}
+      title="Request a correction"
+      description="A coordinator checks it before anything changes."
+    >
+      <form action={action} noValidate className="mt-5 flex flex-col gap-4">
         <Select
-          label="Field"
+          label="What is wrong?"
           name="field"
           value={field}
-          onChange={(e) => setField(e.target.value)}
+          onChange={(e) => {
+            setField(e.target.value);
+            setValue("");
+          }}
           error={fe.field}
         >
           {CHANGE_FIELD_KEYS.map((k) => (
@@ -63,21 +66,41 @@ export function ChangeRequestForm() {
           ))}
         </Select>
 
-        <Input label="New value" name="new_value" type={inputType} required error={fe.new_value} />
+        {type === "date" ? (
+          <DateOfBirthInput name="new_value" label="What should it be?" error={fe.new_value} />
+        ) : (
+          <Input
+            label="What should it be?"
+            name="new_value"
+            type={type}
+            required
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            error={fe.new_value}
+          />
+        )}
 
-        <Textarea label="Reason (optional)" name="reason" rows={2} maxLength={300} />
+        <Textarea
+          label="Reason (optional)"
+          name="reason"
+          rows={2}
+          maxLength={300}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
 
-        <FormError message={error} />
+        {/* A problem with one box is already said under that box. */}
+        {fe.field || fe.new_value ? null : <FormError message={error} />}
 
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" loading={pending}>
-            Submit request
-          </Button>
-          <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
+        <ModalActions apart={false}>
+          <Button variant="secondary" disabled={pending} onClick={onClose}>
             Cancel
           </Button>
-        </div>
+          <Button type="submit" loading={pending}>
+            Send request
+          </Button>
+        </ModalActions>
       </form>
-    </div>
+    </Modal>
   );
 }

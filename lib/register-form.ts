@@ -1,3 +1,4 @@
+import { isCalendarDate } from "@/lib/age";
 import { z } from "zod";
 import { fullNameField } from "@/lib/full-name";
 import { emailField } from "@/lib/email";
@@ -13,7 +14,10 @@ import { emailField } from "@/lib/email";
 
 export const registerSchema = z.object({
   full_name: fullNameField("Enter the voter's full name."),
-  date_of_birth: z.string().min(1, "Enter the date of birth."),
+  date_of_birth: z
+    .string()
+    .min(1, "Enter the date of birth.")
+    .refine((v) => v === "" || isCalendarDate(v), "Enter a real date, like 14 5 1992."),
   nin: z.string().trim().min(1, "Enter the NIN."),
   // Required for everyone as of CR-0009 §3.1. Validated after normalisation, not
   // on the raw string, so a member may type it with spaces or dashes.

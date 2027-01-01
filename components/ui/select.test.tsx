@@ -22,4 +22,17 @@ describe("Select", () => {
     const id = el.getAttribute("aria-describedby");
     expect(document.getElementById(id as string)).toHaveTextContent("Required");
   });
+
+  it("keeps the chosen option when the form is reset, as React does after an action", () => {
+    render(
+      <form>
+        <Select label="State" value="oyo" onChange={() => {}}>
+          <option value="ogun">Ogun</option>
+          <option value="oyo">Oyo</option>
+        </Select>
+      </form>,
+    );
+    document.querySelector("form")!.reset();
+    expect(screen.getByLabelText("State")).toHaveValue("oyo");
+  });
 });
