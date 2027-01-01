@@ -169,8 +169,21 @@ Team as built (approved by the owner, 2027-01-01). Where it differs from the boa
   change, the message says so.
 - Deleting someone who still has voters opens a warning first, which asks who gets them (CR-0035). Nobody is chosen
   for you, because nothing can move them back. The name to type comes after it. A role change still waits for T-148.
+- When some of the voters live outside the area of the person deleting, only that person can take them (0072). The
+  pop-up says so.
 - The voter page's "Change role" is the same pop-up, so it asks for a missing area too.
 - Partner Admins are listed by partner. Their role, and a Super Admin's, cannot be changed here.
+
+Give app access as built (approved by the owner, 2027-01-01). Where it differs from the board, and why:
+
+- "Not listed? Add a ward" and the same for a polling unit sit under their lists and open a pop-up. The board left
+  them out, but CR-0018 needs them.
+- Done opens Team on the new person's role, so they can be seen there. Create another keeps the role and area.
+- Someone whose own area is the only one possible is not asked for it: the page names it under the role.
+- Partner Admin is not offered. They need an organisation, and the database refused every one made here. Partners
+  creates them.
+- Super and Partner Admins can use Add polling unit. Their menu showed it and the database allows it (0069), but the
+  page said their role could not.
 
 What each role gets: only State and LGA Coordinators see Add ward; Unit Coordinators have no candidates; the
 National Coordinator has no Partners, People or Move; a community partner has Home, Register, Members and Statistics;

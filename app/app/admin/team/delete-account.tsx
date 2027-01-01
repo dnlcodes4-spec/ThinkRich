@@ -107,7 +107,13 @@ export function DeleteAccount({
             label={voters ? "Their voters go to" : "Their records go to"}
             value={chosen}
             error={missing ? "Choose a person first." : undefined}
-            hint={check.more ? "Only the first 200 leaders are listed." : undefined}
+            hint={
+              check.outside
+                ? "Some of them live outside your area, so you cannot give them to a leader. Take them yourself, or ask a more senior coordinator to delete this account."
+                : check.more
+                  ? "Only the first 200 leaders are listed."
+                  : undefined
+            }
             onChange={(e) => {
               setChosen(e.target.value);
               setMissing(false);

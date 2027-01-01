@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { UNIT_ADDERS, type Role } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 import { requireCaller } from "@/lib/auth/caller";
 import { GeoPicker } from "@/components/geo-picker";
@@ -9,8 +10,6 @@ export const metadata: Metadata = {
   title: "Add a polling unit",
   robots: { index: false, follow: false },
 };
-
-const ADMIN_ROLES = ["national_admin", "state_admin", "lg_admin", "ward_admin", "unit_coordinator"];
 
 // Admins add polling units the INEC seed missed (CR-0018). Pick the ward (locked
 // to your own scope), search its existing units, and add one only if it is
@@ -23,7 +22,7 @@ export default async function AddPollingUnitPage({
   const sp = await searchParams;
   const { profile } = await requireCaller();
 
-  if (!ADMIN_ROLES.includes(profile.role)) {
+  if (!UNIT_ADDERS.includes(profile.role as Role)) {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-16">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">

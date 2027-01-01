@@ -3,6 +3,7 @@
 import type { Database } from "@/lib/database.types";
 import { z } from "zod";
 import { zodFail } from "@/lib/action-state";
+import { WARD_ADDERS, type Role } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 import { callerForAction } from "@/lib/auth/caller";
 import { normalizeWardName, wardKey, WARD_NAME_INVALID } from "@/lib/ward";
@@ -13,8 +14,6 @@ import { normalizeWardName, wardKey, WARD_NAME_INVALID } from "@/lib/ward";
 // refuses a case-insensitive duplicate in that LGA before inserting through the
 // user's own session (never the service role). ward_number is assigned by an
 // existing trigger, so it is never set here.
-
-const ADMIN_ROLES = ["super_admin", "national_admin", "state_admin", "lg_admin"];
 
 export type AddWardState = {
   status: "idle" | "success" | "error";
@@ -36,7 +35,7 @@ export async function addWard(_prev: AddWardState, formData: FormData): Promise<
   const { profile: me } = caller;
   const supabase = await createClient();
 
-  if (!ADMIN_ROLES.includes(me.role)) {
+  if (!WARD_ADDERS.includes(me.role as Role)) {
     return { status: "error", message: "Your role cannot add wards." };
   }
 

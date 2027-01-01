@@ -9,6 +9,9 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
 ## [Unreleased]
 
 ### Added
+- **Give app access is one page** (CR-0034). Role, area and the person's details are filled in together, instead of
+  three steps that each reloaded the page. Everything wrong is said at once, and nothing typed is lost. A missing
+  ward or polling unit can still be added there. The password opens in a pop-up that stays until Done.
 - **An account that still has voters can be deleted** (CR-0035). A warning says how many voters they have and asks
   who looks after them next. Then comes the name to type, as before. The voters are never deleted, and the person who
   gets them is told. Needs migration 0072.
@@ -267,6 +270,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **A temporary password stays on screen until Done.** Pressing Esc a few times closed the pop-up, and the password
+  could not be seen again.
+- **Super and Partner Admins can add a polling unit.** Their menu showed the page, but it told them their role could
+  not.
 - **An approved email correction now changes the sign-in email too** (CR-0035). Only the record used to change, so
   people kept signing in with the old address. Both sides are told before they agree to it.
 - **A leader's own membership no longer counts towards their first ten**, and the register page counts paused voters

@@ -41,7 +41,13 @@ export function Modal({
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const textId = useId();
-  const closed = useEffectEvent(onClose);
+  const stays = busy || persistent;
+  // Chrome closes a dialog after a few presses of Esc (or Back on Android) whatever
+  // the page says. A password shown once would be gone, so it opens again.
+  const closed = useEffectEvent((dialog: HTMLDialogElement) => {
+    if (stays) dialog.showModal();
+    else onClose();
+  });
 
   useLayoutEffect(() => {
     const dialog = ref.current;
@@ -49,7 +55,7 @@ export function Modal({
     // "close" arrives late. React's development double mount closes and reopens the
     // dialog, so an event from the first time must not shut the second.
     const onNativeClose = () => {
-      if (!dialog.open) closed();
+      if (!dialog.open) closed(dialog);
     };
     dialog.addEventListener("close", onNativeClose);
     dialog.showModal();
@@ -68,8 +74,11 @@ export function Modal({
       tabIndex={calm ? -1 : undefined}
       aria-labelledby={titleId}
       aria-describedby={description ? textId : undefined}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && stays) e.preventDefault();
+      }}
       onCancel={(e) => {
-        if (e.target === e.currentTarget && (busy || persistent)) e.preventDefault();
+        if (e.target === e.currentTarget && stays) e.preventDefault();
       }}
       className={cn(
         // Text settings are spelled out because it may open from inside a table cell.

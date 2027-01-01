@@ -67,6 +67,16 @@ export function allowedTargets(role: Role): { role: Role; level: GeoLevel }[] {
   ).map((r) => ({ role: r, level: ROLE_LEVEL[r] }));
 }
 
+/**
+ * What Give app access offers. A partner's admin is left out: they need an
+ * organisation, so they are created with it, under Partners.
+ */
+export function provisionableRoles(role: Role): Role[] {
+  return allowedTargets(role)
+    .map((t) => t.role)
+    .filter((r) => r !== "partner_admin");
+}
+
 // Which roles a caller may see and manage on the Team page. Same rule as
 // provisioning: everything below you.
 export function manageableRoles(role: Role): Role[] {
@@ -89,7 +99,7 @@ export function leavingNote(role: Role | null, state?: string | null): string | 
 }
 
 export type PlaceLevel = Exclude<GeoLevel, null>;
-const GEO_ORDER: PlaceLevel[] = ["state", "lga", "ward", "polling_unit"];
+export const PLACE_ORDER: PlaceLevel[] = ["state", "lga", "ward", "polling_unit"];
 const SCOPE_COLUMNS = ["state_id", "lga_id", "ward_id", "polling_unit_id"] as const;
 export type ScopeColumn = (typeof SCOPE_COLUMNS)[number];
 export type Scope = Record<ScopeColumn, string | null>;
@@ -110,7 +120,7 @@ export const PLACE = {
 export function missingLevels(role: Role, has: Scope): PlaceLevel[] {
   const level = ROLE_LEVEL[role];
   if (role === "member" || level === null) return [];
-  return GEO_ORDER.slice(0, GEO_ORDER.indexOf(level) + 1).filter((l) => !has[PLACE[l].column]);
+  return PLACE_ORDER.slice(0, PLACE_ORDER.indexOf(level) + 1).filter((l) => !has[PLACE[l].column]);
 }
 
 // Which scope columns must be null for a role at this level. Mirrors
@@ -119,6 +129,6 @@ export function missingLevels(role: Role, has: Scope): PlaceLevel[] {
 // role change, so a profile carrying deeper scope than its new role allows
 // (e.g. a ward_admin's `ward_id`, promoted to lg_admin) doesn't trip the check.
 export function scopeColumnsToClear(level: GeoLevel): ScopeColumn[] {
-  const depth = level === null ? -1 : GEO_ORDER.indexOf(level);
+  const depth = level === null ? -1 : PLACE_ORDER.indexOf(level);
   return SCOPE_COLUMNS.filter((_, i) => i > depth);
 }
