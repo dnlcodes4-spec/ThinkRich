@@ -1,17 +1,15 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
-import { LEVEL_LABEL, missingLevels, PLACE, type PlaceLevel, type Scope } from "@/app/app/admin/new-account/tiers";
+import { missingLevels, PLACE, type PlaceLevel, type Scope } from "@/app/app/admin/new-account/tiers";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import { Modal, ModalActions } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { roleLabel, type Role } from "@/lib/terms";
-import { placesIn, type Place } from "./places";
+import { PlaceFields, usePlaces } from "./place-fields";
 import { changeRole, type RoleChangeState } from "./role-actions";
-
-const inWords = (level: PlaceLevel) => (level === "lga" ? "an LGA" : `a ${LEVEL_LABEL[level].toLowerCase()}`);
 
 /**
  * Change someone's role, from Team or from their own page (CR-0009 §3.3, T-046).
@@ -45,45 +43,20 @@ export function RoleModal({
 }) {
   const { toast } = useToast();
   const [role, setRole] = useState<Role | "">("");
-  const [chosen, setChosen] = useState<Partial<Record<PlaceLevel, string>>>({});
-  // Kept by the place they are inside, so a slow answer never lands in the wrong list.
-  const [lists, setLists] = useState<Record<string, Place[] | "loading" | "failed">>({});
+  const places = usePlaces(scope);
   const [problem, setProblem] = useState<RoleChangeState>();
   const [pending, start] = useTransition();
 
   const needed = role ? missingLevels(role, scope) : [];
-  const keyOf = (level: PlaceLevel, picked: typeof chosen) => {
-    const { above } = PLACE[level];
-    if (!above) return level;
-    const upper = (Object.keys(PLACE) as PlaceLevel[]).find((l) => PLACE[l].column === above)!;
-    const inside = scope[above] ?? picked[upper];
-    return inside ? `${level}:${inside}` : null;
-  };
-
-  async function load(level: PlaceLevel, key: string) {
-    setLists((all) => ({ ...all, [key]: "loading" }));
-    const found = await placesIn(level, key.split(":")[1] ?? null).catch(() => null);
-    setLists((all) => ({ ...all, [key]: found ?? "failed" }));
-  }
-  function loadFor(levels: PlaceLevel[], picked: typeof chosen) {
-    for (const level of levels) {
-      const key = keyOf(level, picked);
-      if (key && (!lists[key] || lists[key] === "failed")) void load(level, key);
-    }
-  }
 
   function pickRole(next: Role) {
     setRole(next);
     setProblem(undefined);
-    loadFor(missingLevels(next, scope), chosen);
+    places.loadFor(missingLevels(next, scope));
   }
   function pickPlace(level: PlaceLevel, id: string) {
-    const deeper = needed.slice(needed.indexOf(level) + 1);
-    const picked = { ...chosen, [level]: id || undefined };
-    for (const l of deeper) delete picked[l];
-    setChosen(picked);
     setProblem(undefined);
-    loadFor(deeper, picked);
+    places.pick(level, id, needed);
   }
 
   const wrong = problem?.fieldErrors;
@@ -127,51 +100,7 @@ export function RoleModal({
             </option>
           ))}
         </Select>
-        {needed.map((level, i) => {
-          const key = keyOf(level, chosen);
-          const list = key ? lists[key] : undefined;
-          const ready = Array.isArray(list);
-          const { column } = PLACE[level];
-          return (
-            <div key={level} className="flex flex-col items-start gap-2 *:first:w-full">
-              <Select
-                label={LEVEL_LABEL[level]}
-                name={column}
-                value={chosen[level] ?? ""}
-                disabled={!ready}
-                onChange={(e) => pickPlace(level, e.target.value)}
-                error={
-                  wrong?.[column] ??
-                  (list === "failed"
-                    ? "This list could not be loaded."
-                    : ready && list.length === 0
-                      ? "Nothing is listed here yet. Add it under Places first."
-                      : undefined)
-                }
-              >
-                <option value="">
-                  {!key
-                    ? `Choose ${inWords(needed[i - 1])} first`
-                    : list === "loading"
-                      ? "Loading…"
-                      : `Choose ${inWords(level)}`}
-                </option>
-                {ready
-                  ? list.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))
-                  : null}
-              </Select>
-              {key && list === "failed" ? (
-                <Button variant="secondary" size="sm" onClick={() => void load(level, key)}>
-                  Try again
-                </Button>
-              ) : null}
-            </div>
-          );
-        })}
+        <PlaceFields places={places} needed={needed} errors={wrong} onPick={pickPlace} />
         {role === "member" ? (
           <p className="rounded-md bg-selected p-3 text-sm text-foreground">
             They stop leading and keep their own membership.

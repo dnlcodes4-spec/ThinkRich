@@ -90,7 +90,7 @@ function caller(profile: Record<string, unknown>) {
   };
 }
 
-function form(stateId: string, role = "state_admin") {
+function form(stateId: string, role = "state_admin", inState = OYO) {
   const fd = new FormData();
   fd.set("full_name", "Ada Okafor");
   fd.set("email", "ada@example.com");
@@ -98,7 +98,7 @@ function form(stateId: string, role = "state_admin") {
   fd.set("phone", "08031234567");
   fd.set("target_role", role);
   if (role === "lg_admin") fd.set("lga_id", stateId);
-  else fd.set("state_id", stateId);
+  fd.set("state_id", role === "lg_admin" ? inState : stateId);
   return fd;
 }
 
@@ -241,6 +241,62 @@ describe("createAccount: partner partition", () => {
 
     expect(result.status).toBe("error");
     expect(result.message).not.toMatch(/cannot create/i);
+    expect(createUser).not.toHaveBeenCalled();
+  });
+});
+
+// Role, area and details are on one page, so one answer has to cover all of it.
+describe("createAccount: what is wrong is said at once", () => {
+  const send = (fields: Record<string, string>) => {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries(fields)) fd.set(k, v);
+    return createAccount(idle, fd);
+  };
+
+  it("names every empty box, the role included", async () => {
+    getCaller.mockResolvedValue(caller({ role: "national_admin" }));
+    const result = await send({});
+    expect(Object.keys(result.fieldErrors ?? {}).sort()).toEqual(["email", "full_name", "phone", "target_role", "vin"]);
+    expect(createUser).not.toHaveBeenCalled();
+  });
+
+  it("asks for the widest place still to choose, together with the rest", async () => {
+    getCaller.mockResolvedValue(caller({ role: "state_admin", state_id: LAGOS }));
+    const none = await send({ target_role: "leader", state_id: LAGOS });
+    expect(none.fieldErrors).toMatchObject({ lga_id: "Choose an LGA.", full_name: expect.any(String) });
+    expect(none.fieldErrors).not.toHaveProperty("ward_id");
+    const some = await send({ target_role: "leader", state_id: LAGOS, lga_id: OYO, ward_id: OYO });
+    expect(some.fieldErrors).toHaveProperty("polling_unit_id", "Choose a polling unit.");
+  });
+
+  it("refuses places that do not belong together, before any login", async () => {
+    getCaller.mockResolvedValue(caller({ role: "national_admin" }));
+    lgaLookup.mockReturnValue({ id: PARTNER, state_id: OYO });
+    const result = await createAccount(idle, form(PARTNER, "lg_admin", LAGOS));
+    expect(result.message).toMatch(/do not belong together/);
+    expect(createUser).not.toHaveBeenCalled();
+    expect((await createAccount(idle, form(PARTNER, "lg_admin", OYO))).status).toBe("success");
+  });
+
+  it("does not take a polling unit without the places above it", async () => {
+    getCaller.mockResolvedValue(caller({ role: "national_admin" }));
+    const result = await send({ target_role: "leader", state_id: LAGOS, lga_id: OYO, polling_unit_id: PARTNER });
+    expect(result.fieldErrors).toHaveProperty("ward_id", "Choose a ward.");
+  });
+
+  it("says a wrong card number and a wrong phone number together", async () => {
+    getCaller.mockResolvedValue(caller({ role: "national_admin" }));
+    const fd = form(LAGOS);
+    fd.set("vin", "123");
+    fd.set("phone", "12");
+    expect(Object.keys((await createAccount(idle, fd)).fieldErrors ?? {}).sort()).toEqual(["phone", "vin"]);
+  });
+
+  it("refuses a role above the caller, and a partner's admin, before any login", async () => {
+    getCaller.mockResolvedValue(caller({ role: "state_admin", state_id: LAGOS }));
+    expect((await createAccount(idle, form(LAGOS, "national_admin"))).message).toMatch(/cannot create that kind/);
+    getCaller.mockResolvedValue(caller({ role: "super_admin" }));
+    expect((await createAccount(idle, form(LAGOS, "partner_admin"))).message).toMatch(/under Partners/);
     expect(createUser).not.toHaveBeenCalled();
   });
 });

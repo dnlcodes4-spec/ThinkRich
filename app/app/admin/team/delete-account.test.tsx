@@ -39,6 +39,12 @@ describe("DeleteAccount", () => {
     expect(toast).toHaveBeenCalledWith("Grace Eze's account was deleted. Their 7 voters moved to Amaka Udo.", "success");
   });
 
+  it("says why only you can take voters who live outside your area", async () => {
+    await show(has({ held: 3, others: 3, voters: 3, keepers: [you], outside: true }));
+    expect(screen.getByText(/^Some of them live outside your area/)).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Amaka/ })).toBeNull();
+  });
+
   it("goes straight to the name when nobody is registered under them", async () => {
     await show(has({ keepers: [] }));
     expect(screen.getByRole("heading", { name: "Delete Grace Eze's account for good?" })).toBeInTheDocument();

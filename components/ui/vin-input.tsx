@@ -23,12 +23,15 @@ export function VinInput({
   defaultValue = "",
   error,
   required = true,
+  theirs = false,
 }: {
   name?: string;
   label?: string;
   defaultValue?: string;
   error?: string;
   required?: boolean;
+  /** The card belongs to someone else, not to the person typing. */
+  theirs?: boolean;
 }) {
   const [value, setValue] = useState(sanitizeVin(defaultValue));
 
@@ -38,7 +41,7 @@ export function VinInput({
       name={name}
       value={value}
       onChange={(e) => setValue(sanitizeVin(e.target.value))}
-      hint={`${VIN_HINT} ${value.length}/${VIN_LENGTH}`}
+      hint={`${theirs ? VIN_HINT.replace("your", "their") : VIN_HINT} ${value.length}/${VIN_LENGTH}`}
       error={error}
       required={required}
       autoComplete="off"

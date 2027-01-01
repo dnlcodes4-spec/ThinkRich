@@ -60,3 +60,17 @@ export function canReviewCorrections(role: Role | string | null | undefined): bo
 export function isNationalTier(role: Role | string | null | undefined): boolean {
   return known(role) && ROLE_RANK[role] <= ROLE_RANK.national_admin && !isPartnerScoped(role);
 }
+
+/** Who may add a ward the list is missing. Mirrors private.ward_insert_allowed (0069). */
+export const WARD_ADDERS: readonly Role[] = ["super_admin", "national_admin", "state_admin", "lg_admin"];
+
+/** Who may add a polling unit. Mirrors private.polling_unit_insert_allowed (0069). */
+export const UNIT_ADDERS: readonly Role[] = [
+  "super_admin",
+  "partner_admin",
+  "national_admin",
+  "state_admin",
+  "lg_admin",
+  "ward_admin",
+  "unit_coordinator",
+];

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { WARD_ADDERS, type Role } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 import { requireCaller } from "@/lib/auth/caller";
 import { GeoPicker } from "@/components/geo-picker";
@@ -10,8 +11,6 @@ export const metadata: Metadata = {
   title: "Add a ward",
   robots: { index: false, follow: false },
 };
-
-const ADMIN_ROLES = ["super_admin", "national_admin", "state_admin", "lg_admin"];
 
 // LGA-level admins and up add wards the seed missed (mirrors CR-0018 for wards).
 // Pick the LGA (locked to your own scope), search its existing wards, and add one
@@ -24,7 +23,7 @@ export default async function AddWardPage({
   const sp = await searchParams;
   const { profile } = await requireCaller();
 
-  if (!ADMIN_ROLES.includes(profile.role)) {
+  if (!WARD_ADDERS.includes(profile.role as Role)) {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-16">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Add a ward</h1>

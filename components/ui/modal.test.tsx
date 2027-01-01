@@ -46,4 +46,16 @@ describe("Modal", () => {
     const allowed = fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
     expect(allowed).toBe(!blocked);
   });
+
+  it.each([{ busy: true }, { persistent: true }])("opens again when the browser closes it anyway: %o", async (props) => {
+    const onClose = vi.fn();
+    render(<Modal onClose={onClose} title="T" {...props}>x</Modal>);
+    const dialog = screen.getByRole("dialog") as HTMLDialogElement;
+    // Chrome does this after a few presses of Esc, without asking.
+    dialog.close();
+    await waitFor(() => expect(dialog.open).toBe(true));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(dialog.open).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

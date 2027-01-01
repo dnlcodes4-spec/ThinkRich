@@ -27,6 +27,20 @@ history, or an existing doc.
 
 ## Entries
 
+### 2027-01-01: Chrome closes a `<dialog>` after a few presses of Esc, even when `cancel` is prevented
+- **Context:** the temporary password pop-up is meant to stay until Done. It did on the first press of Esc, which is
+  all the checks tried.
+- **Lesson:** without a click or typing in between, Chrome stops asking and closes the dialog. Back on Android counts
+  too. A password shown once was lost.
+- **Action:** `components/ui/modal.tsx` stops the key itself and opens again if the browser closes it anyway. Check a
+  pop-up that must stay with several presses, not one.
+
+### 2027-01-01: clearing "the lists below" must not depend on which lists are showing
+- **Context:** Give app access asks for an LGA, ward and polling unit depending on the role.
+- **Lesson:** picking a place cleared only the lists the current role needed. Changing role, LGA, then role again kept
+  a polling unit from the old LGA, and the server read the area from the unit alone.
+- **Action:** every lower level is cleared, and the server refuses places that do not belong together.
+
 ### 2027-01-01: a link to part of a page does nothing when the route has a `loading.tsx`
 - **Context:** the member home links each candidate to their seat (`/app/vote#governor`). The page opened at the top,
   both on a press and when the address was typed in.

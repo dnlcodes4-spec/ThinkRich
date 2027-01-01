@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { zodFail } from "@/lib/action-state";
+import { UNIT_ADDERS, type Role } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 import { callerForAction } from "@/lib/auth/caller";
 import {
@@ -16,8 +17,6 @@ import {
 // action re-checks scope for a friendly message, normalises the name, and refuses
 // a case-insensitive duplicate in that ward before inserting through the user's
 // own session (never the service role).
-
-const ADMIN_ROLES = ["national_admin", "state_admin", "lg_admin", "ward_admin", "unit_coordinator"];
 
 export type AddUnitState = {
   status: "idle" | "success" | "error";
@@ -40,7 +39,7 @@ export async function addPollingUnit(_prev: AddUnitState, formData: FormData): P
   const { profile: me } = caller;
   const supabase = await createClient();
 
-  if (!ADMIN_ROLES.includes(me.role)) {
+  if (!UNIT_ADDERS.includes(me.role as Role)) {
     return { status: "error", message: "Your role cannot add polling units." };
   }
 

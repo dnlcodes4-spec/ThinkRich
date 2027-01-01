@@ -10,7 +10,7 @@ import { createAdminClient, isAdminConfigured, ADMIN_NOT_CONFIGURED } from "@/li
 import { claimVin, createAccount as createLoginAndProfile } from "@/lib/accounts";
 import type { Database } from "@/lib/database.types";
 import { openStateFor } from "@/lib/states";
-import { allowedTargets, ROLE_LEVEL, type Role } from "./tiers";
+import { allowedTargets, LEVEL_LABEL, PLACE, PLACE_ORDER, ROLE_LEVEL, type Role } from "./tiers";
 import { normalizeVin, VIN_INVALID } from "@/lib/vin";
 import { normalizePhone, PHONE_INVALID } from "@/lib/phone";
 import { logActivityAs } from "@/lib/activity";
@@ -99,34 +99,41 @@ export async function createAccount(
     email: formData.get("email"),
     vin: formData.get("vin"),
     phone: formData.get("phone"),
-    target_role: str(formData, "target_role"),
+    target_role: str(formData, "target_role") ?? "",
     state_id: str(formData, "state_id"),
     lga_id: str(formData, "lga_id"),
     ward_id: str(formData, "ward_id"),
     polling_unit_id: str(formData, "polling_unit_id"),
   });
-  if (!parsed.success) {
-    return zodFail(parsed.error);
-  }
-  const d = parsed.data;
 
+  // Rule 1: is this a role the caller may create at all?
+  const wanted = str(formData, "target_role");
+  const target = allowedTargets(me.role as Role).find((t) => t.role === wanted);
+  if (wanted && !target) return { status: "error", message: "Your role cannot create that kind of account." };
+  if (target?.role === "partner_admin") {
+    return { status: "error", message: "A partner's admin is created with their organisation, under Partners." };
+  }
+
+  // The whole form is on one page, so everything wrong with it is said at once.
+  const wrong: Record<string, string> = parsed.success ? {} : { ...zodFail(parsed.error).fieldErrors };
   // Normalise server-side. The field mirrors this as you type, but the database
   // is what has to be right: `voter_ids.vin` is a primary key, so an unsanitised
   // value would silently create a second row for the same card.
-  const vin = normalizeVin(d.vin);
-  if (!vin) {
-    return { status: "error", message: VIN_INVALID, fieldErrors: { vin: VIN_INVALID } };
+  const vin = normalizeVin(str(formData, "vin") ?? "");
+  if (!vin) wrong.vin ??= VIN_INVALID;
+  const phone = normalizePhone(str(formData, "phone") ?? "");
+  if (!phone) wrong.phone ??= PHONE_INVALID;
+  // The widest place still to choose: the ones below it cannot be chosen yet.
+  const level = target ? ROLE_LEVEL[target.role] : null;
+  const levels = level ? PLACE_ORDER.slice(0, PLACE_ORDER.indexOf(level) + 1) : [];
+  const first = levels.find((l) => !str(formData, PLACE[l].column));
+  if (first) {
+    wrong[PLACE[first].column] ??= `Choose ${first === "lga" ? "an LGA" : `a ${LEVEL_LABEL[first].toLowerCase()}`}.`;
   }
-
-  const phone = normalizePhone(d.phone);
-  if (!phone) {
-    return { status: "error", message: PHONE_INVALID, fieldErrors: { phone: PHONE_INVALID } };
+  if (!parsed.success || !target || !vin || !phone || Object.keys(wrong).length > 0) {
+    return { status: "error", message: Object.values(wrong).join("\n"), fieldErrors: wrong };
   }
-
-  // Rule 1: is this a role the caller may create at all?
-  const targets = allowedTargets(me.role as Role);
-  const target = targets.find((t) => t.role === d.target_role);
-  if (!target) return { status: "error", message: "Your role cannot create that kind of account." };
+  const d = parsed.data;
 
   const admin = createAdminClient();
 
@@ -137,41 +144,31 @@ export async function createAccount(
     "state_id" | "lga_id" | "ward_id" | "polling_unit_id"
   > = { state_id: null, lga_id: null, ward_id: null, polling_unit_id: null };
 
-  const level = ROLE_LEVEL[target.role];
-  const missing = (what: string) => ({
-    status: "error" as const,
-    message: `Select a ${what}.`,
-    fieldErrors: { geo: "Required." },
-  });
-
+  // Each level's own place is there: the check above asked for it.
   if (level === "state") {
-    if (!d.state_id) return missing("state");
-    const { data } = await admin.from("states").select("id").eq("id", d.state_id).maybeSingle();
-    if (!data) return { status: "error", message: "That state is not valid.", fieldErrors: { geo: "Invalid." } };
+    const { data } = await admin.from("states").select("id").eq("id", d.state_id!).maybeSingle();
+    if (!data) return { status: "error", message: "That state is not valid.", fieldErrors: { state_id: "That state is not valid." } };
     scope.state_id = d.state_id;
   } else if (level === "lga") {
-    if (!d.lga_id) return missing("LGA");
-    const { data } = await admin.from("lgas").select("id, state_id").eq("id", d.lga_id).maybeSingle();
-    if (!data) return { status: "error", message: "That LGA is not valid.", fieldErrors: { geo: "Invalid." } };
+    const { data } = await admin.from("lgas").select("id, state_id").eq("id", d.lga_id!).maybeSingle();
+    if (!data) return { status: "error", message: "That LGA is not valid.", fieldErrors: { lga_id: "That LGA is not valid." } };
     scope = { state_id: data.state_id, lga_id: data.id, ward_id: null, polling_unit_id: null };
   } else if (level === "ward") {
-    if (!d.ward_id) return missing("ward");
     const { data } = await admin
       .from("wards")
       .select("id, lga_id, lgas(state_id)")
-      .eq("id", d.ward_id)
+      .eq("id", d.ward_id!)
       .maybeSingle();
-    if (!data) return { status: "error", message: "That ward is not valid.", fieldErrors: { geo: "Invalid." } };
+    if (!data) return { status: "error", message: "That ward is not valid.", fieldErrors: { ward_id: "That ward is not valid." } };
     const st = (data.lgas as { state_id?: string } | null)?.state_id ?? null;
     scope = { state_id: st, lga_id: data.lga_id, ward_id: data.id, polling_unit_id: null };
   } else if (level === "polling_unit") {
-    if (!d.polling_unit_id) return missing("polling unit");
     const { data } = await admin
       .from("polling_units")
       .select("id, ward_id, wards(lga_id, lgas(state_id))")
-      .eq("id", d.polling_unit_id)
+      .eq("id", d.polling_unit_id!)
       .maybeSingle();
-    if (!data) return { status: "error", message: "That polling unit is not valid.", fieldErrors: { geo: "Invalid." } };
+    if (!data) return { status: "error", message: "That polling unit is not valid.", fieldErrors: { polling_unit_id: "That polling unit is not valid." } };
     const w = data.wards as { lga_id?: string; lgas?: { state_id?: string } } | null;
     scope = {
       state_id: w?.lgas?.state_id ?? null,
@@ -179,6 +176,12 @@ export async function createAccount(
       ward_id: data.ward_id,
       polling_unit_id: data.id,
     };
+  }
+
+  // The area is read from the narrowest place. If the ones above it say something
+  // else, the form was not showing where the account would really go.
+  if (levels.some((l) => scope[PLACE[l].column] !== d[PLACE[l].column])) {
+    return { status: "error", message: "Those places do not belong together. Choose the area again." };
   }
 
   // Rule 2: may the caller create this profile here? The profile is written
@@ -200,7 +203,7 @@ export async function createAccount(
     return { status: "error", message: "We could not check that area just now. Please try again." };
   }
   if (!allowed) {
-    return { status: "error", message: "That area is outside your own.", fieldErrors: { geo: "Out of scope." } };
+    return { status: "error", message: "That area is outside your own." };
   }
 
   // Rule 3, part two: a partner with a state ceiling cannot place anyone outside
@@ -210,7 +213,6 @@ export async function createAccount(
     return {
       status: "error",
       message: "That state is outside your organisation's area.",
-      fieldErrors: { geo: "Out of scope." },
     };
   }
 
@@ -219,7 +221,7 @@ export async function createAccount(
   const claimed = await claimVin(admin, vin);
   if (!claimed.ok) {
     return claimed.reason === "taken"
-      ? { status: "error", message: "That voter's card number is already registered.", fieldErrors: { vin: "Already registered." } }
+      ? { status: "error", message: "That voter's card number is already registered.", fieldErrors: { vin: "That voter's card number is already registered." } }
       : { status: "error", message: VIN_INVALID, fieldErrors: { vin: VIN_INVALID } };
   }
 
@@ -239,7 +241,7 @@ export async function createAccount(
   });
   if (!account.ok) {
     if (account.reason === "email_taken") {
-      return { status: "error", message: "An account with that email already exists.", fieldErrors: { email: "Already in use." } };
+      return { status: "error", message: "An account with that email already exists.", fieldErrors: { email: "An account with that email already exists." } };
     }
     return {
       status: "error",
