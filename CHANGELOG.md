@@ -228,6 +228,8 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **A login password can only be reset by someone with a more senior role**, and only inside
+  their own area. A super admin may reset any.
 - **Numbered wards are listed in number order.** Ward lists sorted by spelling, so "Ward 10" came
   before "Ward 2", "IX" before "V" and "Eight (8)" before "One (1)". Every ward list now sorts
   numbers by value; place names stay alphabetical.

@@ -134,6 +134,12 @@ refused, both in the action and by `private.enforce_partner_ceiling_widen_only()
 `partner_admin` and resetting a `partner_admin`'s password go through the same super-admin gate
 and the shared `provisionPartnerAdmin` helper.
 
+**Resetting a login from the voters list.** Seeing a membership gives no authority over the
+account behind it. `resetMemberLoginPassword` reads the account's role with the service role and
+refuses unless the caller is more senior (`ROLE_RANK`) or a super admin. Anyone above Member must
+also have their account in the caller's area (`profiles` RLS), not only their membership. An account it cannot
+read is refused.
+
 ---
 
 ## Authorization: defense in depth

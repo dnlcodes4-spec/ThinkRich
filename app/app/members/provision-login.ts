@@ -7,6 +7,7 @@ import { createAdminClient, isAdminConfigured, ADMIN_NOT_CONFIGURED } from "@/li
 import { logActivityAs } from "@/lib/activity";
 import { emailField } from "@/lib/email";
 import { createAccount, resetToTemporaryPassword } from "@/lib/accounts";
+import { ROLE_RANK } from "@/lib/roles";
 import { isInactivePartnerError, PARTNER_SUSPENDED_MESSAGE } from "@/lib/partner-suspended";
 
 // Provision a member's own login. A member needs THREE things to sign in and be
@@ -99,9 +100,10 @@ export async function provisionMemberLoginAction(
 
 // Reset an EXISTING member login's password to a fresh temporary one. This is how
 // a leader/admin recovers a login whose one-time password was missed (there is
-// nowhere else to retrieve it). Same authorization as provisioning: caller is not
-// a member, the member is visible under RLS (the scope check), and the member
-// already has a login. Uses the service role.
+// nowhere else to retrieve it). The caller is not a member, the member is visible
+// under RLS (the scope check), and the account is below the caller's own role.
+// A person with a role must also have their account in the caller's area.
+// Uses the service role.
 export async function resetMemberLoginPassword(memberId: string): Promise<ProvisionResult> {
   // A failed lookup is an error, never a role (see lib/auth/caller.ts).
   const caller = await callerForAction();
@@ -121,6 +123,28 @@ export async function resetMemberLoginPassword(memberId: string): Promise<Provis
   if (member.status === "deleted") return { ok: false, error: "This voter is not active." };
 
   const admin = createAdminClient();
+  // Seeing a membership is not authority over its account: a coordinator's own
+  // membership sits in someone's ward like any other. Only a more senior role may
+  // reset a login; a super admin may reset any. Read with the service role because
+  // RLS hides the accounts a caller must not touch. No answer is a refusal.
+  const { data: target, error: targetErr } = await admin
+    .from("profiles")
+    .select("role")
+    .eq("id", member.user_id)
+    .maybeSingle();
+  if (targetErr || !target) return { ok: false, error: "Could not check this account. Please try again." };
+  if (me.role !== "super_admin" && !(ROLE_RANK[target.role] > ROLE_RANK[me.role])) {
+    return { ok: false, error: "You can only reset the password of someone below your own role." };
+  }
+
+  // Someone with a role is managed where they work, which need not be where they
+  // are a member. Their account itself must be in the caller's area (RLS). A plain
+  // member's account may carry no area, so for them the membership above decides.
+  if (target.role !== "member") {
+    const { data: mine } = await supabase.from("profiles").select("id").eq("id", member.user_id).maybeSingle();
+    if (!mine) return { ok: false, error: "This person's account is outside your area, so you cannot reset it." };
+  }
+
   const password = await resetToTemporaryPassword(admin, member.user_id);
   if (!password) return { ok: false, error: "Could not reset the password. Please try again." };
 
