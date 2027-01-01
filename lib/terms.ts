@@ -25,6 +25,11 @@ export function roleLabel(role: Role | string | null | undefined): string {
   return (role && ROLE_LABELS[role as Role]) || "";
 }
 
+/** "an LGA Coordinator", "a Leader". */
+export function aRole(role: Role): string {
+  return `${role === "lg_admin" ? "an" : "a"} ${roleLabel(role)}`;
+}
+
 // The role groups live with the rank table they are derived from.
 export { isCoordinator, isNationalTier, isPartnerScoped } from "@/lib/roles";
 

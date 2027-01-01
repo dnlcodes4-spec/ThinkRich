@@ -34,7 +34,8 @@ export type IconName =
   | "announce"
   | "filter"
   | "card"
-  | "trash";
+  | "trash"
+  | "pause";
 
 const paths: Record<IconName, React.ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5" />,
@@ -137,6 +138,12 @@ const paths: Record<IconName, React.ReactNode> = {
   trash: <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.5 11v5.5M13.5 11v5.5" />,
   plus: <path d="M12 5v14M5 12h14" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  pause: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M10 9v6M14 9v6" />
+    </>
+  ),
   "add-place": <path d="M12 3 3 8l9 5 9-5-9-5ZM3 13l6 3.3M18 14v7M14.5 17.5h7" />,
   partners: <path d="M4 21V5h10v16M14 10h6v11M2 21h20M8 9h2M8 13h2M8 17h2" />,
   find: (

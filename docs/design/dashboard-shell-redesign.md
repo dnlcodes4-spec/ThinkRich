@@ -149,7 +149,7 @@ Voters list and voter page as built (approved by the owner, 2027-01-01). Where t
 - Correction requests on the voter page have Apply and Decline, the same as the requests screen.
 - "Download card", not "View card", as on the homes.
 - Filters, page controls and the row menu are shared parts (`components/ui/list-filters.tsx`, `list-pager.tsx`,
-  `use-popover.ts`) for the requests, team and activity lists. Those still use the old bar.
+  `use-popover.ts`) for the requests, team and activity lists. Activity still uses the old bar.
 
 Correction requests as built (approved by the owner, 2027-01-01). Where it differs from the boards, and why:
 
@@ -157,6 +157,19 @@ Correction requests as built (approved by the owner, 2027-01-01). Where it diffe
 - After a decision the next request opens by itself. On a phone you go back to the list.
 - Someone with no app login gets no notification, so the line says to tell them yourself.
 - A partner organisation's staff wait for "your Partner Admin", not a State Coordinator.
+
+Team as built (approved by the owner, 2027-01-01). Where it differs from the boards, and why:
+
+- Becoming a Member asks for no ward or polling unit: the area comes from the person's own membership. Member is
+  offered only to an active person whom someone else registered. Others would be locked out, or could never be deleted.
+- Pausing, deleting or moving a State Coordinator says that a state left without one closes for registration. The
+  database already did this (0031); nothing said so.
+- Staff who filled in their own membership are registered under themselves. When that is all that stops a change or
+  a deletion, the message says so.
+- The boards say "Move them to another leader first". Nothing in the app can do that (planned in CR-0009, never
+  built), so the message says what is blocked, and that pausing stops them signing in.
+- The voter page's "Change role" is the same pop-up, so it asks for a missing area too.
+- Partner Admins are listed by partner. Their role, and a Super Admin's, cannot be changed here.
 
 What each role gets: only State and LGA Coordinators see Add ward; Unit Coordinators have no candidates; the
 National Coordinator has no Partners, People or Move; a community partner has Home, Register, Members and Statistics;

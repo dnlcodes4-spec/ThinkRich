@@ -1,277 +1,296 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { EmptyState } from "@/components/ui/empty-state";
-import { createClient } from "@/lib/supabase/server";
-import { requireCaller } from "@/lib/auth/caller";
-import { isChangeableRole, manageableRoles, type Role } from "@/app/app/admin/new-account/tiers";
-import { roleLabel } from "@/lib/terms";
-import { ChangeRoleButton } from "./change-role-button";
-import { setAdminStatus } from "./actions";
-import { DeleteAccountButton } from "./delete-account";
-import { Button } from "@/components/ui/button";
-import { chipClasses } from "@/components/ui/chip";
-import { AccountPill } from "@/components/ui/status-pill";
-import { ConfirmSubmit } from "@/components/ui/confirm-submit";
-import { LevelSelect } from "./level-select";
-import { AdminFilterBar } from "@/components/admin/admin-filter-bar";
-import { Pager } from "@/components/admin/pager";
+import { redirect } from "next/navigation";
 import {
-  PAGE_SIZE,
-  sanitizeQuery,
-  buildSearchOr,
-  takePage,
-  resolveGeoFilter,
-  buildQuery,
-  type GeoFilter,
-} from "@/lib/admin-list";
+  isChangeableRole,
+  leavingNote,
+  manageableRoles,
+  PLACE,
+  ROLE_LEVEL,
+  type PlaceLevel,
+  type Role,
+} from "@/app/app/admin/new-account/tiers";
+import { geoOptions } from "@/components/admin/geo-options";
+import { Icon } from "@/components/app-shell/icons";
+import { PageHeading, PageMain } from "@/components/app-shell/page";
+import { buttonClasses } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ClearFilters, FilterButton, FilterRow, ListFilters, type FilterSelect } from "@/components/ui/list-filters";
+import { ListPager, parseShown } from "@/components/ui/list-pager";
+import { PAGE_SIZE, buildQuery, buildSearchOr, resolveGeoFilter, sanitizeQuery, takePage, type GeoFilter } from "@/lib/admin-list";
+import { areaPhrase } from "@/lib/area";
+import { requireCaller } from "@/lib/auth/caller";
+import { getCallerPartner } from "@/lib/auth/partner";
+import { counted, number } from "@/lib/home";
+import { placeLine } from "@/lib/person-search";
+import { createClient } from "@/lib/supabase/server";
+import { roleLabel } from "@/lib/terms";
+import { LevelSelect } from "./level-select";
+import { TeamList, type TeamRow } from "./team-list";
 
 export const metadata: Metadata = {
   title: "Team",
   robots: { index: false, follow: false },
 };
 
-// The geography column + table for a managed role (all subordinates share a level).
-const GEO: Partial<Record<Role, { col: "state_id" | "lga_id" | "ward_id" | "polling_unit_id"; table: "states" | "lgas" | "wards" | "polling_units" }>> = {
-  state_admin: { col: "state_id", table: "states" },
-  lg_admin: { col: "lga_id", table: "lgas" },
-  ward_admin: { col: "ward_id", table: "wards" },
-  unit_coordinator: { col: "polling_unit_id", table: "polling_units" },
-  leader: { col: "polling_unit_id", table: "polling_units" },
+const BASE = "/app/admin/team";
+const LEVELS = Object.keys(PLACE) as PlaceLevel[];
+const AREA_HEAD: Partial<Record<Role, string>> = {
+  partner_admin: "Partner",
+  state_admin: "State",
+  lg_admin: "LGA",
+  ward_admin: "Ward",
+  unit_coordinator: "Polling unit",
+  leader: "Polling unit",
 };
 
-// An admin views + deactivates the tier directly below them, within their scope.
-// The NATIONAL ADMIN is not scoped: they manage every level, so they get a level
-// picker instead of a single fixed tier.
-const DEPTH: Record<"state_id" | "lga_id" | "ward_id" | "polling_unit_id", "state" | "lga" | "ward" | "polling_unit"> = {
-  state_id: "state",
-  lga_id: "lga",
-  ward_id: "ward",
-  polling_unit_id: "polling_unit",
-};
-const GEO_RANK = { state: 0, lga: 1, ward: 2, polling_unit: 3 } as const;
-const depthReaches = (max: keyof typeof GEO_RANK, level: keyof typeof GEO_RANK) =>
-  GEO_RANK[level] <= GEO_RANK[max];
+type Search = { level?: string; q?: string; state?: string; lga?: string; ward?: string; pu?: string; page?: string; show?: string };
 
-export default async function TeamPage({
-  searchParams,
-}: {
-  searchParams: Promise<{
-    level?: string;
-    q?: string;
-    state?: string;
-    lga?: string;
-    ward?: string;
-    pu?: string;
-    page?: string;
-  }>;
-}) {
+// Everyone who ranks below the caller, one role at a time. RLS holds the list to
+// the caller's own area; the filters only narrow it (CR-0028).
+export default async function TeamPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
-  const supabase = await createClient();
   const { profile: me } = await requireCaller();
   const roles = manageableRoles(me.role as Role);
 
-  // A community partner has one admin and a member list, with no sub-accounts to
-  // manage. Political partners keep the full team view.
-  if (me.role === "partner_admin" && me.partner_id) {
-    const { data: partner } = await supabase
-      .from("partners")
-      .select("kind")
-      .eq("id", me.partner_id)
-      .maybeSingle();
-    if (partner?.kind === "community") {
-      return (
-        <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-16">
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Team</h1>
-          <p className="text-sm text-muted">
-            A community partner has one admin and a member list; there are no sub-accounts to manage.
-          </p>
-          <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
-            Back to your area
-          </Link>
-        </main>
-      );
-    }
-  }
-
-  if (roles.length === 0) {
+  // A community partner has one admin and a member list, with no accounts below
+  // them. Political partners keep the full team view.
+  const partner = await getCallerPartner();
+  const community = partner.state === "active" && partner.kind === "community";
+  if (roles.length === 0 || community) {
     return (
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-6 py-16">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Team</h1>
-        <p className="text-sm text-muted">Your role does not manage a team.</p>
-        <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0">
-          Back to your area
-        </Link>
-      </main>
+      <PageMain>
+        <PageHeading title="Team" />
+        <EmptyState
+          icon="team"
+          title={community ? "There is no team to manage" : "Your role does not manage a team"}
+          description={community ? "A community partner has one admin and a list of members." : undefined}
+          action={
+            <Link href="/app" className={buttonClasses({ variant: "secondary" })}>
+              Back to home
+            </Link>
+          }
+        />
+      </PageMain>
     );
   }
 
-  const shown = roles.find((r) => r === sp.level) ?? roles[0];
-  // super_admin and national_admin are unscoped (no geography), so a managed tier
-  // may have no GEO entry; those rows render without an area column.
-  const geo = GEO[shown];
-
-  // Filters (CR-0028): name search, geographic scope (capped at the shown tier's
-  // own level, since that is as deep as those rows reach), and pagination.
+  const supabase = await createClient();
+  const role = roles.find((r) => r === sp.level) ?? roles[0];
+  const label = roleLabel(role);
+  // The national roles have no area, so nothing to filter by and no column.
+  const depth = ROLE_LEVEL[role];
   const q = sanitizeQuery(sp.q);
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
+  const shown = parseShown(sp.show);
+
   const locked: GeoFilter = {
     state_id: me.state_id ?? undefined,
     lga_id: me.lga_id ?? undefined,
     ward_id: me.ward_id ?? undefined,
     polling_unit_id: me.polling_unit_id ?? undefined,
   };
-  const geoChosen = resolveGeoFilter(locked, {
-    state_id: sp.state,
-    lga_id: sp.lga,
-    ward_id: sp.ward,
-    polling_unit_id: sp.pu,
-  });
-  const maxDepth = geo ? DEPTH[geo.col] : undefined; // unscoped tiers have no geo to filter
-  const showGeo = Boolean(maxDepth) && !me.polling_unit_id;
+  const geo = resolveGeoFilter(locked, { state_id: sp.state, lga_id: sp.lga, ward_id: sp.ward, polling_unit_id: sp.pu });
+  // Only as deep as this role goes, and only what the caller chose themselves.
+  const picked = (depth ? LEVELS.slice(0, LEVELS.indexOf(depth) + 1) : [])
+    .map((l) => PLACE[l].column)
+    .filter((column) => !locked[column] && geo[column]);
+  const active = picked.length + (q ? 1 : 0);
 
-  // RLS scopes this to the caller's own scope; filter to the level being viewed.
-  const offset = (page - 1) * PAGE_SIZE;
-  let teamQuery = supabase
-    .from("profiles")
-    .select("id, full_name, status, state_id, lga_id, ward_id, polling_unit_id")
-    .eq("role", shown);
   const searchOr = buildSearchOr(q, ["full_name"]);
-  if (searchOr) teamQuery = teamQuery.or(searchOr);
-  // Apply geo filters only to the levels this tier actually populates.
-  if (geo && geoChosen.state_id && DEPTH.state_id) teamQuery = teamQuery.eq("state_id", geoChosen.state_id);
-  if (geo && geoChosen.lga_id && depthReaches(DEPTH[geo.col], "lga")) teamQuery = teamQuery.eq("lga_id", geoChosen.lga_id);
-  if (geo && geoChosen.ward_id && depthReaches(DEPTH[geo.col], "ward")) teamQuery = teamQuery.eq("ward_id", geoChosen.ward_id);
-  if (geo && geoChosen.polling_unit_id && depthReaches(DEPTH[geo.col], "polling_unit"))
-    teamQuery = teamQuery.eq("polling_unit_id", geoChosen.polling_unit_id);
-  const { data: team } = await teamQuery.order("full_name").range(offset, offset + PAGE_SIZE);
-  const { page: rows, hasMore } = takePage(team ?? []);
+  const head = (r: Role) => supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", r);
+  const narrowed = () => {
+    let query = head(role);
+    if (searchOr) query = query.or(searchOr);
+    for (const column of picked) query = query.eq(column, geo[column]!);
+    return query;
+  };
+  let listQuery = supabase
+    .from("profiles")
+    .select(
+      "id, full_name, status, state_id, lga_id, ward_id, polling_unit_id, states(name), lgas(name), wards(name), polling_units(name), partners(name)",
+    )
+    .eq("role", role);
+  if (searchOr) listQuery = listQuery.or(searchOr);
+  for (const column of picked) listQuery = listQuery.eq(column, geo[column]!);
 
-  const ids = geo ? [...new Set(rows.map((r) => r[geo.col]).filter((v): v is string => !!v))] : [];
-  const { data: names } = geo && ids.length
-    ? await supabase.from(geo.table).select("id, name").in("id", ids)
-    : { data: [] };
-  const nameById = new Map((names ?? []).map((n) => [n.id, n.name]));
+  const offset = (page - 1) * PAGE_SIZE;
+  const [list, matching, places, home, ...counts] = await Promise.all([
+    listQuery
+      .order("full_name")
+      .order("id")
+      .range(offset, offset + shown), // one extra row to detect a next page
+    active ? count("matching", narrowed()) : null,
+    depth ? geoOptions(locked, geo, depth) : null,
+    areaPhrase(supabase, me),
+    ...roles.map((r) => count(r, head(r))),
+  ]);
+  if (list.error) console.error(`[team] list failed: ${list.error.code}`);
+  const countOf = (r: Role) => counts[roles.indexOf(r)];
+  const total = active ? matching : countOf(role);
 
-  const label = roleLabel(shown);
-  const anyFilter = Boolean(q || geoChosen.state_id || geoChosen.lga_id || geoChosen.ward_id || geoChosen.polling_unit_id);
-  const pagerParams = buildQuery({
-    level: shown,
+  const params = buildQuery({
+    level: role,
     q,
-    state: geoChosen.state_id,
-    lga: geoChosen.lga_id,
-    ward: geoChosen.ward_id,
-    pu: geoChosen.polling_unit_id,
+    state: locked.state_id ? undefined : geo.state_id,
+    lga: locked.lga_id ? undefined : geo.lga_id,
+    ward: locked.ward_id ? undefined : geo.ward_id,
+    pu: locked.polling_unit_id ? undefined : geo.polling_unit_id,
   });
+
+  const { page: found, hasMore } = takePage(list.data ?? [], shown);
+  // An old link to a page that no longer exists.
+  if (!list.error && found.length === 0 && page > 1) redirect(`${BASE}?${new URLSearchParams(params)}`);
+
+  // Only someone another person registered can go back to being a member. Whoever
+  // filled in their own membership is its registrar, and that holds them in place.
+  const changeable = isChangeableRole(role) || role === "national_admin";
+  const own =
+    changeable && found.length
+      ? await supabase.from("members").select("user_id, registered_by").in("user_id", found.map((r) => r.id))
+      : null;
+  if (own?.error) console.error(`[team] memberships failed: ${own.error.code}`);
+  const wasMember = new Set((own?.data ?? []).filter((m) => m.registered_by !== m.user_id).map((m) => m.user_id));
+  const others = changeable ? roles.filter((r) => isChangeableRole(r) && r !== role) : [];
+
+  const rows: TeamRow[] = found.map((r) => {
+    const state = locked.state_id ? null : r.states?.name;
+    const area = {
+      partner_admin: r.partners?.name,
+      state_admin: r.states?.name,
+      lg_admin: placeLine(r.lgas?.name, state),
+      ward_admin: placeLine(r.wards?.name, r.lgas?.name, state),
+      unit_coordinator: placeLine(r.polling_units?.name, r.lgas?.name, state),
+      leader: placeLine(r.polling_units?.name, r.lgas?.name, state),
+    }[role as string];
+    return {
+      id: r.id,
+      name: r.full_name ?? "No name",
+      area: area || null,
+      active: r.status === "active",
+      self: r.id === me.id,
+      scope: { state_id: r.state_id, lga_id: r.lga_id, ward_id: r.ward_id, polling_unit_id: r.polling_unit_id },
+      // A paused person leaves this list as a member, and nobody could unpause them.
+      options: r.status === "active" && wasMember.has(r.id) ? [...others, "member"] : others,
+      leaving: r.status === "active" ? leavingNote(role, r.states?.name) : undefined,
+    };
+  });
+
+  const select = (name: string, text: string, any: string, options: { id: string; name: string }[] | null | undefined, resets: string[]) =>
+    options ? [{ name, label: text, any, resets, options: options.map((o) => ({ value: o.id, label: o.name })) }] : [];
+  const selects: FilterSelect[] = [
+    ...select("state", "State", "All states", places?.state, ["lga", "ward", "pu"]),
+    ...select("lga", "LGA", "All LGAs", places?.lga, ["ward", "pu"]),
+    ...select("ward", "Ward", "All wards", places?.ward, ["pu"]),
+    ...select("pu", "Polling unit", "All polling units", places?.polling_unit, []),
+  ];
+
+  const give = (text: string, className?: string) => (
+    <Link href="/app/admin/new-account" className={buttonClasses({ variant: "secondary", className })}>
+      <Icon name="plus" className="size-4.5" />
+      {text}
+    </Link>
+  );
+  const who = roles.length === 1 ? `The ${label}s you look after` : "Everyone you look after";
+  const bare = !active && !list.error && rows.length === 0;
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-12">
-      <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">
-        Your <span className="capitalize">{label}s</span>
-      </h1>
-      <p className="mt-1 text-sm text-muted">
-        Pausing one blocks their sign-in straight away.
-      </p>
+    <PageMain>
+      <PageHeading title="Team" sub={`${who}${home ? ` ${home}` : ""}.`} action={give("Give app access")} />
 
       {roles.length > 1 ? (
-        <>
-          <div className="mt-5 lg:hidden">
-            <LevelSelect current={shown} levels={roles.map((r) => ({ value: r, label: `${roleLabel(r)}s` }))} />
-          </div>
-          <nav className="mt-5 hidden flex-wrap gap-2 lg:flex" aria-label="Leadership level">
-            {roles.map((r) => (
+        <div className="lg:hidden">
+          <LevelSelect
+            current={role}
+            levels={roles.map((r) => {
+              const n = countOf(r);
+              return { value: r, label: `${roleLabel(r)}s${n === null ? "" : ` (${number(n)})`}` };
+            })}
+          />
+        </div>
+      ) : null}
+      {roles.length > 1 ? (
+        <nav aria-label="Role" className="flex flex-wrap gap-2 max-lg:hidden">
+          {roles.map((r) => {
+            const on = r === role;
+            const n = countOf(r);
+            return (
               <Link
                 key={r}
-                href={`/app/admin/team?level=${r}`}
-                aria-current={r === shown ? "page" : undefined}
-                className={chipClasses(r === shown, "capitalize")}
+                href={`${BASE}?level=${r}`}
+                aria-current={on ? "page" : undefined}
+                className={buttonClasses({
+                  variant: "secondary",
+                  className: on ? "border-primary! bg-nav-active! text-primary!" : undefined,
+                })}
               >
                 {roleLabel(r)}s
+                {n === null ? null : <span className={on ? "font-normal" : "font-normal text-muted"}>{number(n)}</span>}
               </Link>
-            ))}
-          </nav>
-        </>
-      ) : null}
-
-      <AdminFilterBar
-        basePath="/app/admin/team"
-        current={{ q, ...geoChosen }}
-        locked={locked}
-        searchPlaceholder={`Search ${label}s by name`}
-        showGeo={showGeo}
-        maxDepth={maxDepth}
-        hiddenFields={{ level: shown }}
-        hasActiveFilters={anyFilter}
-      />
-
-      {rows.length === 0 ? (
-        <div className="mt-10">
-          {anyFilter ? (
-            <EmptyState title={`No ${label}s match your filters`} description="Adjust or clear the search or area above." />
-          ) : (
-            <EmptyState
-              title={`No ${label}s yet`}
-              action={
-                <Link
-                  href="/app/admin/new-account"
-                  className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline lg:min-h-0"
-                >
-                  Create one
-                </Link>
-              }
-            />
-          )}
-        </div>
-      ) : (
-        <ul className="mt-8 divide-y divide-border rounded-card border border-border">
-          {rows.map((r) => {
-            const inactive = r.status !== "active";
-            return (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                {/* The delete panel expands to full width below the row. */}
-                <div className="flex min-w-0 flex-1 basis-full items-start justify-between gap-3 lg:basis-0 lg:items-center">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium break-words text-foreground">{r.full_name}</p>
-                    <p className="text-xs break-words text-muted">
-                      {geo ? (nameById.get(r[geo.col] ?? "") ?? "No area set") : "Whole country"}
-                    </p>
-                  </div>
-                  <AccountPill active={!inactive} />
-                </div>
-                <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
-                  <form action={setAdminStatus}>
-                    <input type="hidden" name="profile_id" value={r.id} />
-                    <input type="hidden" name="active" value={inactive ? "true" : "false"} />
-                    {inactive ? (
-                      <Button type="submit" variant="secondary" size="sm">
-                        Reactivate
-                      </Button>
-                    ) : (
-                      <ConfirmSubmit
-                        label="Pause account"
-                        question={`Pause ${r.full_name}'s account?`}
-                        detail="They cannot sign in until you reactivate them. Their voters and records stay as they are."
-                        confirmLabel="Pause account"
-                        destructive
-                      />
-                    )}
-                  </form>
-                  <ChangeRoleButton
-                    id={r.id}
-                    name={r.full_name}
-                    currentRole={shown}
-                    options={roles.filter(isChangeableRole)}
-                  />
-                  <DeleteAccountButton id={r.id} name={r.full_name} />
-                </div>
-              </li>
             );
           })}
-        </ul>
-      )}
-
-      {rows.length > 0 ? (
-        <Pager basePath="/app/admin/team" params={pagerParams} page={page} hasMore={hasMore} />
+        </nav>
       ) : null}
-    </main>
+
+      {bare ? (
+        <EmptyState
+          icon="team"
+          title={`No ${label}s yet`}
+          description="People appear here as soon as they are given app access."
+          action={give("Give app access")}
+        />
+      ) : (
+        <ListFilters
+          // A new role starts with nothing typed.
+          key={role}
+          basePath={BASE}
+          params={params}
+          keep={{ level: role }}
+          searchLabel="Search by name"
+          selects={selects}
+          toggles={[]}
+          active={active}
+        >
+          <FilterRow />
+          <div className="flex gap-3 *:flex-1 lg:hidden">
+            <FilterButton showLabel={total === null ? "Show them" : `Show ${counted(total, label, `${label}s`)}`} />
+            {give("Give access")}
+          </div>
+          {list.error ? (
+            <p className="border-t border-border-strong py-4 text-base text-muted">
+              This list could not be loaded. Reload the page to try again.
+            </p>
+          ) : rows.length === 0 ? (
+            <EmptyState
+              icon="search"
+              title={`No ${label}s match`}
+              description="Change the search or the filters, or clear them all."
+              action={<ClearFilters />}
+            />
+          ) : (
+            <TeamList rows={rows} role={role} areaHead={AREA_HEAD[role] ?? null} />
+          )}
+          <ListPager
+            basePath={BASE}
+            params={params}
+            page={page}
+            shown={shown}
+            rows={rows.length}
+            total={total}
+            hasMore={hasMore}
+          />
+        </ListFilters>
+      )}
+    </PageMain>
   );
+}
+
+/** A count, or null when it could not be read: never shown as 0. */
+async function count(
+  what: string,
+  query: PromiseLike<{ count: number | null; error: { code: string } | null }>,
+): Promise<number | null> {
+  const { count: n, error } = await query;
+  if (error) console.error(`[team] ${what} count failed: ${error.code}`);
+  return error ? null : (n ?? 0);
 }

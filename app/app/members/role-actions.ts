@@ -6,8 +6,19 @@ import { createClient } from "@/lib/supabase/server";
 import { callerForAction } from "@/lib/auth/caller";
 import { logActivityAs } from "@/lib/activity";
 import { openStateFor } from "@/lib/states";
-import { CHANGEABLE_ROLES, ROLE_RANK, ROLE_LEVEL, scopeColumnsToClear, type Role } from "@/app/app/admin/new-account/tiers";
-import { roleLabel } from "@/lib/terms";
+import {
+  CHANGEABLE_ROLES,
+  LEVEL_LABEL,
+  missingLevels,
+  PLACE,
+  ROLE_LEVEL,
+  ROLE_RANK,
+  scopeColumnsToClear,
+  type Role,
+  type ScopeColumn,
+} from "@/app/app/admin/new-account/tiers";
+import { stillHolds } from "@/lib/still-holds";
+import { aRole, roleLabel } from "@/lib/terms";
 
 // Promotion and demotion (T-046 / T-049, CR-0009 §3.3, ADR-0015).
 //
@@ -28,7 +39,15 @@ import { roleLabel } from "@/lib/terms";
 export type RoleChangeState = {
   status: "idle" | "success" | "error";
   message?: string;
+  /** Under the box it is about: new_role, or a place such as ward_id. */
+  fieldErrors?: Partial<Record<"new_role" | ScopeColumn, string>>;
 };
+
+const fix = (field: "new_role" | ScopeColumn, message: string): RoleChangeState => ({
+  status: "error",
+  message,
+  fieldErrors: { [field]: message },
+});
 
 const schema = z.object({
   profile_id: z.string().uuid(),
@@ -49,7 +68,7 @@ export async function changeRole(
     profile_id: formData.get("profile_id"),
     new_role: formData.get("new_role"),
   });
-  if (!parsed.success) return { status: "error", message: "Pick a role." };
+  if (!parsed.success) return fix("new_role", "Choose a role first.");
   const { profile_id, new_role } = parsed.data;
 
   if (profile_id === user.id) {
@@ -63,24 +82,18 @@ export async function changeRole(
   }
 
   // RLS scopes this read: seeing them IS the scope check.
-  const { data: target } = await supabase
+  const { data: target, error: lookup } = await supabase
     .from("profiles")
-    .select("id, full_name, role, state_id, lga_id, ward_id, polling_unit_id")
+    .select("id, full_name, role, status, state_id, lga_id, ward_id, polling_unit_id")
     .eq("id", profile_id)
     .maybeSingle();
-  if (!target) return { status: "error", message: "That person is not in your area." };
-  if (target.role === new_role) return { status: "error", message: "They already hold that role." };
-
-  // A leadership role needs the full geographic path. A member's profile now
-  // carries it (0026), so promotion inherits where they already are rather than
-  // asking the admin to re-enter it.
-  const needsUnit = new_role === "leader" || new_role === "unit_coordinator";
-  if (needsUnit && !target.polling_unit_id) {
-    return {
-      status: "error",
-      message: "This person has no polling unit on record, so they cannot hold a unit role yet.",
-    };
+  if (lookup) {
+    console.error(`[role] lookup failed: ${lookup.code}`);
+    return { status: "error", message: "Could not check this person. Nothing was changed. Try again." };
   }
+  if (!target) return { status: "error", message: "That person is not in your area." };
+  if (target.role === new_role) return fix("new_role", "They already hold that role.");
+  const name = target.full_name ?? "This person";
 
   // A leadership profile must carry a VIN (migration 0024), and a member profile
   // never does: theirs lives on the `members` row, because duplicating it would
@@ -90,22 +103,75 @@ export async function changeRole(
   // (ADR-0015), so both rows legitimately point at one entry. Without this the
   // promotion fails on `profiles_vin_required`, which is exactly how the RLS test
   // caught it.
-  const patch: { role: typeof new_role; vin_id?: string; state_id?: null; lga_id?: null; ward_id?: null; polling_unit_id?: null } = {
+  // Someone paused is invisible to Team once they are a member, and only Team can
+  // unpause an account.
+  if (new_role === "member" && target.status !== "active") {
+    return fix("new_role", `Reactivate ${name} first. A paused account cannot become a Member.`);
+  }
+
+  const patch: { role: typeof new_role; vin_id?: string } & Partial<Record<ScopeColumn, string | null>> = {
     role: new_role,
   };
-  if (target.role === "member" && new_role !== "member") {
-    const { data: memberRow } = await supabase
+  if (target.role === "member" || new_role === "member") {
+    const { data: own, error: ownError } = await supabase
       .from("members")
-      .select("vin_id")
+      .select("vin_id, state_id, lga_id, ward_id, polling_unit_id")
       .eq("user_id", profile_id)
       .maybeSingle();
-    if (!memberRow?.vin_id) {
+    if (ownError) {
+      console.error(`[role] membership lookup failed: ${ownError.code}`);
+      return { status: "error", message: "Could not check their membership. Nothing was changed. Try again." };
+    }
+    if (new_role === "member") {
+      // A member is someone with a membership. Staff may never have filled theirs in.
+      if (!own) return fix("new_role", "No membership of theirs was found in your area, so they cannot become a Member here.");
+      // A member cannot be anyone's registrar, not even their own: deleting that
+      // membership later would fail (registered_by is ON DELETE RESTRICT). Their
+      // area is inside the caller's, so the caller can see those voters.
+      const held = await supabase
+        .from("members")
+        .select("id", { count: "exact", head: true })
+        .eq("registered_by", profile_id);
+      if (held.error || held.count === null) {
+        console.error(`[role] voter count failed: ${held.error?.code}`);
+        return { status: "error", message: "Could not check whether they still have voters. Nothing was changed. Try again." };
+      }
+      if (held.count > 0) return { status: "error", message: await stillHolds(supabase, profile_id, name, held.count, "member") };
+      patch.state_id = own.state_id;
+      patch.lga_id = own.lga_id;
+      patch.ward_id = own.ward_id;
+      patch.polling_unit_id = own.polling_unit_id;
+    } else if (!own?.vin_id) {
       return {
         status: "error",
         message: "This person has no voter's card number on record. Add one before promoting them.",
       };
+    } else {
+      patch.vin_id = own.vin_id;
     }
-    patch.vin_id = memberRow.vin_id;
+  }
+
+  // A role further down needs a fuller area than they may have: an LGA
+  // Coordinator who becomes a leader needs a ward and a polling unit. Only the
+  // missing levels are read from the form. What is already on their record is
+  // never replaced, and each place must sit inside the one above it. The
+  // database checks both again (profiles_geography, profiles_update).
+  const path = { state_id: target.state_id, lga_id: target.lga_id, ward_id: target.ward_id, polling_unit_id: target.polling_unit_id };
+  for (const level of missingLevels(new_role, target)) {
+    const { column, table, above } = PLACE[level];
+    const label = level === "lga" ? "LGA" : LEVEL_LABEL[level].toLowerCase();
+    const id = z.string().uuid().safeParse(formData.get(column));
+    if (!id.success) return fix(column, `Choose ${level === "lga" ? "an" : "a"} ${label}.`);
+    let place = supabase.from(table).select("id").eq("id", id.data);
+    if (above) place = place.eq(above as never, path[above] as never);
+    const { data: found, error: placeError } = await place.maybeSingle();
+    if (placeError) {
+      console.error(`[role] ${table} lookup failed: ${placeError.code}`);
+      return { status: "error", message: `Could not check that ${label}. Nothing was changed. Try again.` };
+    }
+    if (!found) return fix(column, `That ${label} is not in their area. Choose another.`);
+    path[column] = id.data;
+    patch[column] = id.data;
   }
 
   // The new role may sit at a shallower geo level than the one it's replacing
@@ -115,27 +181,37 @@ export async function changeRole(
     patch[column] = null;
   }
 
-  const { error } = await supabase.from("profiles").update(patch).eq("id", profile_id);
+  const { data: changed, error } = await supabase
+    .from("profiles")
+    .update(patch)
+    .eq("id", profile_id)
+    .select("id");
 
   if (error) {
     const m = error.message.toLowerCase();
     // The trigger from migration 0028: a leader still holding members.
     if (m.includes("still hold")) {
-      return { status: "error", message: error.message };
+      const held = Number(error.message.match(/\d+/)?.[0] ?? 0);
+      return { status: "error", message: await stillHolds(supabase, profile_id, name, held, "role") };
     }
-    if (m.includes("scope_matches_role")) {
+    if (m.includes("vin_required")) {
       return {
         status: "error",
-        message: "That role needs a fuller area than this person has on record.",
+        message: `${name} has no voter's card number (VIN) on record. They are asked for it when they sign in. Change their role after that.`,
       };
     }
+    console.error(`[role] change refused: ${error.code}`);
     return { status: "error", message: "That change was refused. Check your permissions and try again." };
+  }
+  // The policy refuses by changing nothing, without an error.
+  if (!changed?.length) {
+    return { status: "error", message: "That change was refused: this person is not yours to change." };
   }
 
   const direction = ROLE_RANK[new_role as Role] < ROLE_RANK[target.role as Role] ? "Promoted" : "Changed";
   await logActivityAs(user.id, {
     action: direction === "Promoted" ? "account.promoted" : "account.role_changed",
-    summary: `${direction} ${target.full_name} from ${roleLabel(target.role as Role)} to ${roleLabel(new_role as Role)}`,
+    summary: `${direction} ${name} from ${roleLabel(target.role as Role)} to ${roleLabel(new_role as Role)}`,
     subjectType: "account",
     subjectId: profile_id,
   });
@@ -148,8 +224,9 @@ export async function changeRole(
   // reference data with no write policy by design. The escalation itself stayed
   // under the caller's own credentials above, which is the point of this file.
   // Best effort, like the log: the role change has already succeeded.
-  if (new_role === "state_admin" && target.state_id) {
-    await openStateFor(user.id, target.state_id);
+  // A paused person does not open it: reactivating them will.
+  if (new_role === "state_admin" && path.state_id && target.status === "active") {
+    await openStateFor(user.id, path.state_id);
   }
 
   revalidatePath("/app/admin/team");
@@ -158,6 +235,6 @@ export async function changeRole(
   revalidatePath("/app/members/[id]", "page");
   return {
     status: "success",
-    message: `${target.full_name} is now a ${roleLabel(new_role as Role)}.`,
+    message: `${name} is now ${aRole(new_role)}.`,
   };
 }

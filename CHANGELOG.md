@@ -9,6 +9,11 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
 ## [Unreleased]
 
 ### Added
+- **New Team screen** (CR-0034). Each role is a button with how many people hold it, and the list shows each
+  person's area. Pause, reactivate and delete sit behind a "..." button; on a phone they open from the bottom.
+- **Changing a role asks for the area it needs.** Making an LGA Coordinator a Leader always failed, because they
+  have no ward or polling unit. The pop-up now asks for both. Someone who started as a
+  Member can also go back to being one, once no voters are registered under them.
 - **New correction requests screen** (CR-0034). What is on record sits beside what was asked for, and it opens on
   what is waiting. On a computer the list stays next to the chosen request; on a phone you see one at a time.
   LGA, Ward and Unit Coordinators can look, and are told who decides.
@@ -259,6 +264,8 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **A role change the database refused is no longer reported as done**, and pausing an account says when it did not
+  work. A pause that half worked is undone.
 - **Short messages such as "Photo updated" now appear.** They were written for T-025 but the part that shows
   them was never added to the app, so nothing was ever seen.
 - Applying a correction says why it was refused, such as an email someone else uses. Before, nothing was said.

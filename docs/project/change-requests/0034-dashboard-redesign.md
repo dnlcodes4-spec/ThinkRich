@@ -36,7 +36,7 @@ does not change until they answer.
 
 - [x] T-142: shell, person search, phone More page, sign-in page (approved by the owner, 2027-01-01)
 - [x] T-143: shared parts and pop-ups (labels, form fields, one modal style, offline, failed and not-found pages). (approved by the owner, 2027-01-01)
-- [ ] T-144: homes (approved by the owner, 2027-01-01), voters list and voter page (approved by the owner, 2027-01-01), requests (approved by the owner, 2027-01-01), team, and app access on one page
+- [ ] T-144: homes (approved by the owner, 2027-01-01), voters list and voter page (approved by the owner, 2027-01-01), requests (approved by the owner, 2027-01-01), team (approved by the owner, 2027-01-01), and app access on one page
 - [ ] T-145: statistics, with the navy renumbering and the 30-day migration (the map moved to T-144)
 - [ ] T-146: account, member, national and partner screens
 - [ ] T-147: stop preloading the public fonts on dashboard pages

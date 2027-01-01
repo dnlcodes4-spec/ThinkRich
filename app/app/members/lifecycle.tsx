@@ -2,8 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Modal, ModalActions } from "@/components/ui/modal";
+import { DeleteModal as ConfirmDelete } from "@/components/ui/delete-modal";
 import { useToast } from "@/components/ui/toast";
 import { shortDate } from "@/lib/dates";
 import { deleteMember, reactivateMember } from "./lifecycle-actions";
@@ -29,62 +28,17 @@ export function useReactivate(id: string, name: string) {
   return { reactivate, pending };
 }
 
-/** Erases someone for good. Asking for the name is a guard against slips: who may
- *  delete, and when, is decided by the action and the database. */
+/** Erases a voter for good. */
 export function DeleteModal({ id, name, onClose }: { id: string; name: string; onClose: () => void }) {
-  const { toast } = useToast();
-  const [typed, setTyped] = useState("");
-  const [error, setError] = useState<string>();
-  const [pending, startDelete] = useTransition();
-
   return (
-    <Modal
-      onClose={onClose}
-      busy={pending}
+    <ConfirmDelete
+      name={name}
       title={`Delete ${name} for good?`}
       description="Their details are erased. This cannot be undone."
-    >
-      <form
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (typed.trim() !== name.trim()) {
-            setError("The name you typed does not match. Nothing was deleted.");
-            return;
-          }
-          startDelete(async () => {
-            const result = await deleteMember(form(id));
-            if (!result.ok) {
-              setError(result.message);
-              return;
-            }
-            toast(`${name} was deleted.`, "success");
-            onClose();
-          });
-        }}
-        className="mt-5 flex flex-col gap-4"
-      >
-        <Input
-          label="Type their full name to confirm"
-          name="confirm_name"
-          autoComplete="off"
-          value={typed}
-          onChange={(e) => {
-            setTyped(e.target.value);
-            setError(undefined);
-          }}
-          error={error}
-        />
-        <ModalActions apart={false}>
-          <Button variant="secondary" disabled={pending} onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" variant="danger" loading={pending}>
-            Delete for good
-          </Button>
-        </ModalActions>
-      </form>
-    </Modal>
+      remove={() => deleteMember(form(id))}
+      done={`${name} was deleted.`}
+      onClose={onClose}
+    />
   );
 }
 

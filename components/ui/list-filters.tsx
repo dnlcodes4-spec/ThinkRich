@@ -36,6 +36,8 @@ type Setup = {
   basePath: string;
   /** What is on now, without the page number. */
   params: Params;
+  /** In the address but not a filter, e.g. which list this is. "Clear filters" leaves it. */
+  keep?: Params;
   searchLabel: string;
   selects: FilterSelect[];
   toggles: FilterToggle[];
@@ -92,7 +94,7 @@ export function ListFilters({ children, ...setup }: Setup & { children: ReactNod
 
   function go(next: Params, how: "push" | "replace") {
     clearTimeout(timer.current);
-    const kept = Object.fromEntries(Object.entries(next).filter(([, v]) => v));
+    const kept = Object.fromEntries(Object.entries({ ...setup.keep, ...next }).filter(([, v]) => v));
     const address = new URLSearchParams(kept).toString();
     if (address === (asked.current ?? new URLSearchParams(params).toString())) return;
     asked.current = address;
@@ -117,7 +119,7 @@ export function ListFilters({ children, ...setup }: Setup & { children: ReactNod
     choose: (patch) => go({ ...shown, q: sanitizeQuery(text), ...patch }, "push"),
     clear() {
       setText("");
-      go({}, "push");
+      go({ ...setup.keep }, "push");
     },
   };
   return <Context value={filters}>{children}</Context>;
@@ -127,7 +129,7 @@ const without = (names: string[] = []) => Object.fromEntries(names.map((n) => [n
 
 /** On a computer: one row. */
 export function FilterRow() {
-  const { basePath, params, searchLabel, selects, toggles, active, text, type, choose, clear } = useFilters();
+  const { basePath, params, keep, searchLabel, selects, toggles, active, text, type, choose, clear } = useFilters();
   return (
     // A real form, so the list can still be filtered before the page has woken up.
     <form
@@ -140,6 +142,9 @@ export function FilterRow() {
       }}
       className="flex flex-wrap items-center gap-x-6 gap-y-3 max-lg:hidden"
     >
+      {Object.entries(keep ?? {}).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
       <div className="relative w-80">
         <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 size-4.5 -translate-y-1/2 text-muted" />
         <input

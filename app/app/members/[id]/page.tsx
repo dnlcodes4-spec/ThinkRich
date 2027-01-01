@@ -80,7 +80,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
   // Role (CR-0009 §3.3). RLS scopes the profile read the same way it scopes the
   // update, so a profile we cannot see is one we could not change either.
   const { data: login } = member.user_id
-    ? await supabase.from("profiles").select("id, role").eq("id", member.user_id).maybeSingle()
+    ? await supabase.from("profiles").select("id, role, state_id, lga_id, ward_id, polling_unit_id").eq("id", member.user_id).maybeSingle()
     : { data: null };
   const roleOptions = manageableRoles(me.role as Role).filter(isChangeableRole);
   const currentRole = (login?.role ?? null) as Role | null;
@@ -213,7 +213,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
               }
               action={
                 canChangeRole && login && (currentRole !== "member" || member.vin_id) ? (
-                  <MemberRole profileId={login.id} name={name} currentRole={currentRole!} options={roleOptions} />
+                  <MemberRole profileId={login.id} name={name} currentRole={currentRole!} scope={login} options={roleOptions} />
                 ) : null
               }
             />
