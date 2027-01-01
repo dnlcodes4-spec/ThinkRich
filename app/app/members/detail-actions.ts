@@ -7,7 +7,7 @@ import { callerForAction } from "@/lib/auth/caller";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notify } from "@/lib/notify";
 import { logActivityAs } from "@/lib/activity";
-import { isNationalTier, isPartnerScoped } from "@/lib/terms";
+import { canReviewCorrections } from "@/lib/roles";
 import { isChangeField, fieldLabel } from "./change-request-fields";
 
 // Leader/admin actions on a single member: upload their passport photo, and
@@ -73,17 +73,37 @@ export async function uploadMemberPhotoByLeader(
 // The database does the authorization and the write (review_change_request,
 // migration 0062): reviewer role, scope, "still pending", and value + decision
 // in one transaction. The app keeps only the side effects: log and notify.
-export async function reviewChangeRequest(formData: FormData): Promise<void> {
-  // A failed lookup stops here, the same as a denial: this form has no message.
+/** `told`: the person got a notification about it. */
+export type ReviewResult = { ok: true; told: boolean } | { ok: false; message: string };
+const refused = (message: string): ReviewResult => ({ ok: false, message });
+
+/** What to tell the reviewer when the database says no. Nothing was written. */
+function whyRefused(error: { code: string; message: string } | null): ReviewResult {
+  if (error?.code === "42501") return refused("You cannot decide this request.");
+  if (error?.code === "23505") {
+    return refused("Someone else already uses this email. Decline it, or ask them for a different one.");
+  }
+  if (error?.code === "P0002") {
+    return error.message.includes("deleted")
+      ? refused("This person was removed, so there is nothing to change. Decline the request instead.")
+      : refused("Someone has already decided this request. Reload the page.");
+  }
+  // members_min_age (0006) has no code of its own.
+  if (error?.message.includes("18 years")) return refused("With this date they would be under 18.");
+  return refused("Nothing was changed. Please try again.");
+}
+
+export async function reviewChangeRequest(formData: FormData): Promise<ReviewResult> {
+  // A failed lookup stops here, the same as a denial.
   const caller = await callerForAction();
-  if (!caller.ok) return;
+  if (!caller.ok) return refused(caller.message);
   const { user, profile: me } = caller;
   // Mirrors the database rule so a role that cannot review never makes the call.
-  if ((!isNationalTier(me.role) && !isPartnerScoped(me.role) && me.role !== "state_admin")) return;
+  if (!canReviewCorrections(me.role)) return refused("You cannot decide this request.");
 
   const id = z.string().uuid().safeParse(formData.get("request_id"));
   const decision = String(formData.get("decision") ?? "");
-  if (!id.success || (decision !== "approve" && decision !== "reject")) return;
+  if (!id.success || (decision !== "approve" && decision !== "reject")) return refused("Request not found.");
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("review_change_request", {
@@ -96,7 +116,7 @@ export async function reviewChangeRequest(formData: FormData): Promise<void> {
   if (error || !req) {
     // Visible to operators: an approval can fail on the age rule or a taken email.
     if (error) console.error("review_change_request refused", error.code, error.message);
-    return;
+    return whyRefused(error);
   }
 
   const label = isChangeField(req.field) ? fieldLabel(req.field) : req.field;
@@ -107,15 +127,22 @@ export async function reviewChangeRequest(formData: FormData): Promise<void> {
     subjectId: req.member_id,
   });
 
-  // Notify the member of the decision (N3), if they have a login.
+  // Notify the member of the decision (N3), if they have a login. The decision is
+  // already saved, so a message that fails is reported, never thrown.
+  let told = false;
   if (req.member_user_id) {
-    await notify([req.member_user_id], {
-      type: "change_request",
-      title: decision === "approve" ? `Your ${label} change was approved` : `Your ${label} change was declined`,
-      body: decision === "approve" ? `Your ${label} has been updated.` : undefined,
-      link: "/app/profile",
-      createdBy: user.id,
-    });
+    try {
+      await notify([req.member_user_id], {
+        type: "change_request",
+        title: decision === "approve" ? `Your ${label} change was approved` : `Your ${label} change was declined`,
+        body: decision === "approve" ? `Your ${label} has been updated.` : undefined,
+        link: "/app/profile",
+        createdBy: user.id,
+      });
+      told = true;
+    } catch (e) {
+      console.error("review_change_request: member not notified", e instanceof Error ? e.message : e);
+    }
   }
 
   revalidatePath(`/app/members/${req.member_id}`);
@@ -123,4 +150,5 @@ export async function reviewChangeRequest(formData: FormData): Promise<void> {
   // The review queue and the Home KPI both count pending requests.
   revalidatePath("/app/corrections");
   revalidatePath("/app");
+  return { ok: true, told };
 }

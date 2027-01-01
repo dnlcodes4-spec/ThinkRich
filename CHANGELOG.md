@@ -9,6 +9,9 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
 ## [Unreleased]
 
 ### Added
+- **New correction requests screen** (CR-0034). What is on record sits beside what was asked for, and it opens on
+  what is waiting. On a computer the list stays next to the chosen request; on a phone you see one at a time.
+  LGA, Ward and Unit Coordinators can look, and are told who decides.
 - **New voters list** (CR-0034). Filters apply as soon as they are chosen, and a filtered list can be shared as a
   link. Each row shows the voter's area and whether they can sign in, with the rest behind a "..." button. On a
   phone it is a simple list: press a voter to open them, or Select to message several, and add fifty at a time.
@@ -258,6 +261,8 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
 ### Fixed
 - **Short messages such as "Photo updated" now appear.** They were written for T-025 but the part that shows
   them was never added to the app, so nothing was ever seen.
+- Applying a correction says why it was refused, such as an email someone else uses. Before, nothing was said.
+- A correction that was saved no longer fails on screen when only the notification could not be sent.
 - Reactivating or deleting a voter says when it did not work. Before, nothing happened and nothing was said.
 - The voters list no longer says "match your filters" when no filter is on.
 - **A list could change by itself after a refused form.** React puts lists back on their first option once a form

@@ -48,6 +48,12 @@ describe("reviewChangeRequest", () => {
     expect(notify).toHaveBeenCalledWith(["u1"], expect.objectContaining({ type: "change_request" }));
   });
 
+  it("still reports the saved decision when the notification fails", async () => {
+    rpc.mockResolvedValue({ data: [{ member_id: "m1", field: "email", member_user_id: "u1" }], error: null });
+    notify.mockRejectedValueOnce(new Error("down"));
+    expect(await reviewChangeRequest(form("approve"))).toEqual({ ok: true, told: false });
+  });
+
   it("does not notify a member without a login", async () => {
     rpc.mockResolvedValue({ data: [{ member_id: "m1", field: "bank_name", member_user_id: null }], error: null });
     await reviewChangeRequest(form("approve"));
@@ -78,5 +84,17 @@ describe("reviewChangeRequest", () => {
     callerForAction.mockResolvedValue({ ok: false, message: "x" });
     await reviewChangeRequest(form("approve"));
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an email someone else uses", { code: "23505", message: "duplicate key" }, /already uses this email/],
+    ["an age under 18", { code: "P0001", message: "Member must be at least 18 years old at registration" }, /under 18/],
+    ["a request already decided", { code: "P0002", message: "request is not pending" }, /already decided/],
+    ["someone who was removed", { code: "P0002", message: "member has been deleted" }, /was removed/],
+    ["another area", { code: "42501", message: "request is outside your scope" }, /cannot decide/],
+    ["anything else", { code: "XX000", message: "secret detail" }, /^Nothing was changed\. Please try again\.$/],
+  ])("says why it was refused: %s", async (_what, error, words) => {
+    rpc.mockResolvedValue({ data: null, error });
+    expect(await reviewChangeRequest(form("approve"))).toEqual({ ok: false, message: expect.stringMatching(words) });
   });
 });
