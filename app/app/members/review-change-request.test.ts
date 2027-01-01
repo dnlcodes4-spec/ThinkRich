@@ -8,12 +8,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const callerForAction = vi.fn();
 const rpc = vi.fn();
 const adminFrom = vi.fn();
+const updateUserById = vi.fn();
+const email = vi.fn();
 const notify = vi.fn();
 const logActivityAs = vi.fn();
 
 vi.mock("@/lib/auth/caller", () => ({ callerForAction: () => callerForAction() }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc }) }));
-vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: adminFrom }) }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    rpc,
+    from: (table: string) => ({ select: () => ({ eq: (_: string, id: string) => ({ maybeSingle: async () => email(table, id) }) }) }),
+  }),
+}));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: adminFrom, auth: { admin: { updateUserById } } }) }));
 vi.mock("@/lib/notify", () => ({ notify: (...a: unknown[]) => notify(...a) }));
 vi.mock("@/lib/activity", () => ({ logActivityAs: (...a: unknown[]) => logActivityAs(...a) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -31,6 +38,8 @@ function form(decision: string, id = REQ) {
 beforeEach(() => {
   vi.clearAllMocks();
   callerForAction.mockResolvedValue({ ok: true, user: { id: "me" }, profile: { role: "state_admin" } });
+  email.mockReturnValue({ data: { new_value: " New@example.com" }, error: null });
+  updateUserById.mockResolvedValue({ error: null });
 });
 
 describe("reviewChangeRequest", () => {
@@ -51,7 +60,48 @@ describe("reviewChangeRequest", () => {
   it("still reports the saved decision when the notification fails", async () => {
     rpc.mockResolvedValue({ data: [{ member_id: "m1", field: "email", member_user_id: "u1" }], error: null });
     notify.mockRejectedValueOnce(new Error("down"));
-    expect(await reviewChangeRequest(form("approve"))).toEqual({ ok: true, told: false });
+    expect(await reviewChangeRequest(form("approve"))).toEqual({ ok: true, told: false, signIn: true });
+  });
+
+  describe("an email correction", () => {
+    const accepted = (user: string | null, field = "email") =>
+      rpc.mockResolvedValue({ data: [{ member_id: "m1", field, member_user_id: user }], error: null });
+
+    it("changes the email they sign in with, and says so", async () => {
+      accepted("u1");
+      expect(await reviewChangeRequest(form("approve"))).toEqual({ ok: true, told: true, signIn: true });
+      expect(updateUserById).toHaveBeenCalledWith("u1", { email: "new@example.com", email_confirm: true });
+      // Not members.email, which staff can edit.
+      expect(email).toHaveBeenCalledWith("change_requests", REQ);
+      const { body } = notify.mock.calls[0][1];
+      expect(body).toBe("From now on, sign in with your new email.");
+    });
+
+    it("says when the sign-in email could not change", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      accepted("u1");
+      updateUserById.mockResolvedValue({ error: { code: "email_exists" } });
+      expect(await reviewChangeRequest(form("approve"))).toMatchObject({ ok: true, signIn: false });
+      expect(notify.mock.calls[0][1].body).toContain("Keep signing in with your old one");
+    });
+
+    it("does not touch the sign-in when the new email cannot be read back", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      accepted("u1");
+      email.mockReturnValue({ data: null, error: { code: "x" } });
+      expect(await reviewChangeRequest(form("approve"))).toMatchObject({ signIn: false });
+      expect(updateUserById).not.toHaveBeenCalled();
+    });
+
+    it("leaves sign-ins alone for a decline, another detail, or someone with no login", async () => {
+      accepted("u1");
+      await reviewChangeRequest(form("reject"));
+      accepted("u1", "full_name");
+      await reviewChangeRequest(form("approve"));
+      accepted(null);
+      await reviewChangeRequest(form("approve"));
+      expect(updateUserById).not.toHaveBeenCalled();
+    });
   });
 
   it("does not notify a member without a login", async () => {

@@ -54,10 +54,11 @@ _Not yet refined / not yet Ready._
 **CR-0034: Dashboard redesign (P1), in waves. [Design notes](../design/dashboard-shell-redesign.md):**
 - **T-142**: Shell, person search, phone More page, sign-in page. Built and approved, in review (PR #160). _(CR-0034)_
 - **T-143**: Shared parts and pop-ups: labels, form fields, one modal style, offline, failed and not-found pages. Built and approved, in review. _(CR-0034)_
-- **T-144**: Homes, voters, requests, team, and app access on one page. Homes and the map are in review (#162). The voters list and the voter page are in review (#163). Correction requests are approved, in review. Team is approved, in review. Deleting a leader who has voters, then app access on one page, are next. _(CR-0034)_
+- **T-144**: Homes, voters, requests, team, and app access on one page. Homes and the map are in review (#162). The voters list and the voter page are in review (#163). Correction requests are approved, in review. Team is approved, in review. Deleting a leader who has voters is approved, in review (CR-0035). App access on one page is next. _(CR-0034)_
 - **T-145**: Statistics, navy renumbering, 30-day count migration by state and LGA (then add the column to the homes), and an index on `members.created_at`. _(CR-0034)_
 - **T-146**: Account, member, national and partner screens. _(CR-0034)_
 - **T-147**: Stop preloading the public fonts on dashboard pages. _(CR-0034, ADR-0022)_
+- **T-148**: Move voters to another leader without deleting anyone, and before a role change. The database function exists (0072); this is the screen. _(CR-0035)_
 
 **CR-0033 — Data-quality views (P3):**
 - **T-138** — "Data health" view scaffold (checks with counts + drill-in to affected rows). _(CR-0033)_

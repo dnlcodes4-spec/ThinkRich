@@ -78,6 +78,16 @@ describe("Requests", () => {
     expect(pane().getByRole("heading", { name: "Person c" })).toBeInTheDocument();
   });
 
+  it.each([
+    [true, "Email updated for Person a. They sign in with it from now on.", "success"],
+    [false, "Email updated for Person a. Their sign-in email could not be changed, so they still use the old one.", "error"],
+  ])("says whether the sign-in email changed (%s)", async (signIn, message, kind) => {
+    review.mockResolvedValue({ ok: true, told: true, signIn });
+    render(ui([row("a")]));
+    await act(async () => fireEvent.click(pane().getByRole("button", { name: /Apply change/ })));
+    expect(toast).toHaveBeenCalledWith(message, kind);
+  });
+
   it("does not claim to have told someone with no login", async () => {
     review.mockResolvedValue({ ok: true, told: false });
     render(ui([row("a", { canBeTold: false })]));

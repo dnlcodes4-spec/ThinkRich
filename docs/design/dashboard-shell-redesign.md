@@ -66,7 +66,8 @@ Leader and member views (approved by Daniel, 2027-01-01):
   button. Five tabs on a phone. No person search in the header, because a leader sees only their own voters.
 - Ten voters is a first goal, not a limit (CR-0009, migration 0023). `app/app/stats/page.tsx` still says
   "max 10 per leader" and [ux-by-user-type.md](ux-by-user-type.md) still asks for a block at the cap; both
-  are out of date. Home counts paused voters towards ten but Register does not. Decided by Daniel, 2027-01-01: paused voters count, everywhere.
+  are out of date. Decided by Daniel, 2027-01-01: paused voters count everywhere, and a leader's
+  own membership does not (CR-0035). My voters still lists it, so that list can show one more than the home.
 - Member: a bar across the top on a computer instead of a side menu, because there are three places to go.
   Cost: a second layout to build and keep.
 - Member home lists the candidates backed where they live. Today it only links to them.
@@ -164,10 +165,10 @@ Team as built (approved by the owner, 2027-01-01). Where it differs from the boa
   offered only to an active person whom someone else registered. Others would be locked out, or could never be deleted.
 - Pausing, deleting or moving a State Coordinator says that a state left without one closes for registration. The
   database already did this (0031); nothing said so.
-- Staff who filled in their own membership are registered under themselves. When that is all that stops a change or
-  a deletion, the message says so.
-- The boards say "Move them to another leader first". Nothing in the app can do that (planned in CR-0009, never
-  built), so the message says what is blocked, and that pausing stops them signing in.
+- Staff who filled in their own membership are registered under themselves. When that is all that stops a role
+  change, the message says so.
+- Deleting someone who still has voters opens a warning first, which asks who gets them (CR-0035). Nobody is chosen
+  for you, because nothing can move them back. The name to type comes after it. A role change still waits for T-148.
 - The voter page's "Change role" is the same pop-up, so it asks for a missing area too.
 - Partner Admins are listed by partner. Their role, and a Super Admin's, cannot be changed here.
 

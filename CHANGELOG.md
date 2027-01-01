@@ -9,6 +9,9 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
 ## [Unreleased]
 
 ### Added
+- **An account that still has voters can be deleted** (CR-0035). A warning says how many voters they have and asks
+  who looks after them next. Then comes the name to type, as before. The voters are never deleted, and the person who
+  gets them is told. Needs migration 0072.
 - **New Team screen** (CR-0034). Each role is a button with how many people hold it, and the list shows each
   person's area. Pause, reactivate and delete sit behind a "..." button; on a phone they open from the bottom.
 - **Changing a role asks for the area it needs.** Making an LGA Coordinator a Leader always failed, because they
@@ -264,6 +267,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **An approved email correction now changes the sign-in email too** (CR-0035). Only the record used to change, so
+  people kept signing in with the old address. Both sides are told before they agree to it.
+- **A leader's own membership no longer counts towards their first ten**, and the register page counts paused voters
+  as the home page does.
 - **A role change the database refused is no longer reported as done**, and pausing an account says when it did not
   work. A pause that half worked is undone.
 - **Short messages such as "Photo updated" now appear.** They were written for T-025 but the part that shows

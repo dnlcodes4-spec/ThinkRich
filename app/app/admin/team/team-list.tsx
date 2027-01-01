@@ -5,7 +5,6 @@ import { RoleModal } from "@/app/app/members/role-modal";
 import type { Scope } from "@/app/app/admin/new-account/tiers";
 import { Icon } from "@/components/app-shell/icons";
 import { Button } from "@/components/ui/button";
-import { DeleteModal } from "@/components/ui/delete-modal";
 import { FormError } from "@/components/ui/form-error";
 import { Modal, ModalActions } from "@/components/ui/modal";
 import { AccountPill } from "@/components/ui/status-pill";
@@ -13,7 +12,8 @@ import { useToast } from "@/components/ui/toast";
 import { popoverRow, usePopover } from "@/components/ui/use-popover";
 import { cn } from "@/lib/cn";
 import { aRole, roleLabel, type Role } from "@/lib/terms";
-import { deleteAdminAccount, setAdminStatus } from "./actions";
+import { setAdminStatus } from "./actions";
+import { DeleteAccount } from "./delete-account";
 
 export type TeamRow = {
   id: string;
@@ -196,14 +196,7 @@ export function TeamList({ rows, role, areaHead }: { rows: TeamRow[]; role: Role
       ) : null}
       {row && open.doing === "pause" ? <PauseModal row={row} onClose={close} /> : null}
       {row && open.doing === "delete" ? (
-        <DeleteModal
-          name={row.name}
-          title={`Delete ${row.name}'s account for good?`}
-          description={`Their account and sign-in are removed. This cannot be undone. Their past activity stays on record.${row.leaving ? ` ${row.leaving}` : ""}`}
-          remove={(typed) => deleteAdminAccount(data({ profile_id: row.id, confirm_name: typed }))}
-          done={`${row.name}'s account was deleted.`}
-          onClose={close}
-        />
+        <DeleteAccount id={row.id} name={row.name} leaving={row.leaving} onClose={close} />
       ) : null}
     </div>
   );
