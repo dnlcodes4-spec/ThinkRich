@@ -10,6 +10,7 @@ import {
   type ConstituencyKind,
 } from "@/lib/offices";
 import { CandidateCard } from "./candidate-card";
+import { ScrollToSeat } from "./scroll-to-seat";
 import { GeoPicker } from "@/components/geo-picker";
 
 export const metadata: Metadata = {
@@ -120,7 +121,7 @@ export default async function CandidatesPage({
           const kind = office.constituency_kind as ConstituencyKind;
           const pending = list.length === 0 && needsConstituencyData(kind);
           return (
-            <section key={office.id}>
+            <section key={office.id} id={office.key} className="scroll-mt-20">
               <h2 className="border-b border-border pb-2 text-base font-semibold text-foreground">{office.title}</h2>
               {list.length > 0 ? (
                 <div className="mt-3 flex flex-col gap-3">
@@ -154,6 +155,7 @@ export default async function CandidatesPage({
       <p className="mt-10 text-center text-xs text-muted">
         Candidates are added by the movement. This page is for information only.
       </p>
+      <ScrollToSeat />
     </main>
   );
 }

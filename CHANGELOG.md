@@ -9,6 +9,13 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
 ## [Unreleased]
 
 ### Added
+- **New home pages for everyone** (CR-0034). Each home opens with the one number that matters: a leader's first
+  ten, the people in a coordinator's area, the people a partner brought in, or the whole movement. Under it are
+  the few things worth acting on, then the newest voters. Members see the candidates the movement backs where
+  they live, and pressing one goes straight to that seat. National staff get a light map with a table beside it
+  that works by keyboard.
+- **See which voters cannot sign in.** A leader's home says how many need a login or an email, and opens that list.
+- A count that fails to load now says so. It used to show 0.
 - **One pop-up style everywhere** (CR-0034). Every "are you sure?", temporary password and small form now opens
   in the same pop-up: in the middle on a computer, up from the bottom on a phone. Erasing and deleting ask for
   the person's full name. Messaging voters says first who has no login and cannot be reached.

@@ -127,6 +127,19 @@ New compared with the app today, so each needs work beyond restyling:
   (not Political), and a partnership request is Added (not Onboarded).
 - Partnership requests: Mark as contacted and Decline buttons instead of a status dropdown.
 
+Home pages as built (approved by Daniel, 2027-01-01). Where they differ from the boards, and why:
+
+- "New in 30 days" for each LGA and state is missing until T-145 adds it to the database. The total for the whole
+  area is there. The national table shows leaders in that column for now.
+- The National Coordinator gets no 30-day total: the headline includes partner organisations, which the database
+  hides from that count.
+- "Download card", not "View card", because the card downloads today. It changes with the card screen in T-146.
+- The partner home also shows the partner's own membership and how many members have no email (CR-0014).
+- A count that cannot be read says so. It is never shown as 0. Smaller figures share one line, "Some figures
+  could not be loaded".
+- "No email" leaves out staff whose membership has no email but who already sign in. A partner's headline counts its
+  members only, so a new partner starts at 0 rather than at its own account.
+
 What each role gets: only State and LGA Coordinators see Add ward; Unit Coordinators have no candidates; the
 National Coordinator has no Partners, People or Move; a community partner has Home, Register, Members and Statistics;
 a campaign partner has the coordinator screens plus Activity.

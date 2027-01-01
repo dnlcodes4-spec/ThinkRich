@@ -21,7 +21,11 @@ export type MemberListFilters = {
   q: string;
   geo: GeoFilter;
   status?: MemberStatusFilter;
+  /** Voters who need an email before they can have a login. Staff who already
+   *  sign in may have none on their membership, and are left out. */
   noEmailOnly: boolean;
+  /** Voters with no app login yet, whether or not they have an email. */
+  noLoginOnly: boolean;
 };
 
 export type MemberListSearchParams = {
@@ -48,6 +52,7 @@ export function parseMemberListFilters(
     }),
     status: parseMemberStatus(sp.status),
     noEmailOnly: sp.filter === "no-email",
+    noLoginOnly: sp.filter === "no-login",
   };
 }
 
@@ -66,7 +71,8 @@ export function applyMemberListFilters<T>(query: T, f: MemberListFilters): T {
   if (f.geo.polling_unit_id) q = q.eq("polling_unit_id", f.geo.polling_unit_id);
   // The no-email quick filter wins over a status choice (deleted rows excluded:
   // their email is nulled by anonymisation, not a real gap).
-  if (f.noEmailOnly) q = q.is("email", null).neq("status", "deleted");
+  if (f.noEmailOnly) q = q.is("email", null).is("user_id", null).neq("status", "deleted");
+  else if (f.noLoginOnly) q = q.is("user_id", null).neq("status", "deleted");
   else if (f.status) q = q.eq("status", f.status);
   return q as T;
 }
@@ -75,6 +81,6 @@ export function applyMemberListFilters<T>(query: T, f: MemberListFilters): T {
 /** True when any filter narrows the roster, for the "match your filters" copy. */
 export function hasActiveMemberFilters(f: MemberListFilters): boolean {
   return Boolean(
-    f.q || f.status || f.noEmailOnly || f.geo.state_id || f.geo.lga_id || f.geo.ward_id || f.geo.polling_unit_id,
+    f.q || f.status || f.noEmailOnly || f.noLoginOnly || f.geo.state_id || f.geo.lga_id || f.geo.ward_id || f.geo.polling_unit_id,
   );
 }

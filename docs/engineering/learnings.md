@@ -27,6 +27,14 @@ history, or an existing doc.
 
 ## Entries
 
+### 2027-01-01: a link to part of a page does nothing when the route has a `loading.tsx`
+- **Context:** the member home links each candidate to their seat (`/app/vote#governor`). The page opened at the top,
+  both on a press and when the address was typed in.
+- **Lesson:** the browser and the Next.js router look for the target while the loading screen is showing. It is not on
+  the page yet, and neither looks again. Unit tests cannot see this; a real browser check found it.
+- **Action:** the page scrolls to the target itself once it has mounted (`app/app/vote/scroll-to-seat.tsx`). Do the
+  same for any `#` link into a route with a loading screen.
+
 ### 2026-07-17 — `z.string().uuid()` rejects hand-crafted non-v4 UUIDs (a test-data trap)
 - **Context:** the admin-team deactivate action looked broken in testing — it returned 200 but made
   no change. Debug logging showed the Zod `profile_id` parse failing on `a5eed000-0000-0000-0000-…`.

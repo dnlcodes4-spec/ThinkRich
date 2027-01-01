@@ -64,7 +64,7 @@ export default async function MembersPage({
     polling_unit_id: profile.polling_unit_id ?? undefined,
   };
   const filters = parseMemberListFilters(sp, locked);
-  const { q, geo, status, noEmailOnly } = filters;
+  const { q, geo, status, noEmailOnly, noLoginOnly } = filters;
   // A caller locked all the way to a polling unit (leader, unit coordinator) has
   // nothing geographic left to choose.
   const showGeo = !profile.polling_unit_id;
@@ -92,6 +92,7 @@ export default async function MembersPage({
     .from("members")
     .select("id", { count: "exact", head: true })
     .is("email", null)
+    .is("user_id", null)
     .neq("status", "deleted");
 
   // Retention dates for frozen members (drives the delete gate on their actions).
@@ -111,7 +112,7 @@ export default async function MembersPage({
   const pagerParams = buildQuery({
     q,
     status,
-    filter: noEmailOnly ? "no-email" : undefined,
+    filter: noEmailOnly ? "no-email" : noLoginOnly ? "no-login" : undefined,
     state: geo.state_id,
     lga: geo.lga_id,
     ward: geo.ward_id,
@@ -160,6 +161,14 @@ export default async function MembersPage({
         ]}
         hasActiveFilters={anyFilter}
       />
+
+      {noLoginOnly ? (
+        <div className="mt-3">
+          <Link href={{ pathname: "/app/members", query: buildQuery({ q }) }} aria-current="true" className={chipClasses(true)}>
+            Showing voters who cannot sign in
+          </Link>
+        </div>
+      ) : null}
 
       {noEmailOnly || (noEmailCount ?? 0) > 0 ? (
         <div className="mt-3">

@@ -104,7 +104,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         Skip to content
       </a>
       {blocked || isMember || !items.length ? null : <Sidebar items={items} pending={pending ?? 0} />}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="group/shell flex min-w-0 flex-1 flex-col">
         <AppHeader
           items={items}
           name={profile?.full_name ?? ""}
@@ -133,7 +133,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {/* The movement's community links (CR-0012). Coordinators have them in
             the side menu and on the More page instead. */}
         {communityFooter ? (
-          <footer className={cn("border-t border-border px-4 py-4 sm:px-6", !isMember && "lg:hidden")}>
+          <footer className={cn("border-t border-border px-4 py-4 sm:px-6", !isMember && "lg:hidden",
+              // Member home places the links beside the card on a computer.
+              "lg:group-has-[[data-own-community]]/shell:hidden")}>
             <CommunityLinks className="mx-auto w-full max-w-2xl" />
           </footer>
         ) : null}

@@ -128,6 +128,12 @@
   --nav-active: #dfebfb;
   --graphic: #6da1e3;            /* line drawings on full-page messages */
   --graphic-soft: #c3daf7;
+  --map-none: #e4e8ed;           /* map: nobody yet, then fewer to more */
+  --map-1: #9bc1f1;
+  --map-2: #6da1e3;
+  --map-3: #4680c9;
+  --map-4: #1e4f89;
+  --map-5: var(--primary);
 
   /* Major-second type scale; 13px is the smallest text. Overriding the sizes here
      moves every text-* class in the app onto it without touching public pages. */
@@ -137,6 +143,7 @@
   --radius-md: 0.5rem;
 
   --text-3xl: 1.8125rem;  --text-3xl--line-height: 2.25rem;
+  --text-4xl: 2.5625rem;  --text-4xl--line-height: 3rem;
 
   --font-hanken: var(--font-inter);
   --font-hanken-ext: var(--font-inter-ext);
