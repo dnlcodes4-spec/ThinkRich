@@ -15,6 +15,7 @@ export function LoginForm({ next }: { next?: string }) {
   return (
     <form action={action} noValidate className="flex flex-col gap-4">
       {next ? <input type="hidden" name="next" value={next} /> : null}
+      <FormError message={state.error} />
       <Input
         label="Email"
         name="email"
@@ -29,8 +30,7 @@ export function LoginForm({ next }: { next?: string }) {
         autoComplete="current-password"
         required
       />
-      <FormError message={state.error} />
-      <Button type="submit" loading={pending} className="w-full">
+      <Button type="submit" size="lg" loading={pending} className="mt-2 w-full">
         Sign in
       </Button>
     </form>

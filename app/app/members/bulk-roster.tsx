@@ -147,7 +147,7 @@ export function BulkRoster({
       {selected.size > 0 ? (
         <form
           action={action}
-          className="sticky bottom-4 mt-4 flex flex-col gap-2 rounded-card border border-primary/40 bg-surface p-4 shadow-lg"
+          className="sticky bottom-20 lg:bottom-4 mt-4 flex flex-col gap-2 rounded-card border border-primary/40 bg-surface p-4 shadow-lg"
         >
           <input type="hidden" name="ids" value={[...selected].join(",")} />
           <div className="flex items-center justify-between gap-3">

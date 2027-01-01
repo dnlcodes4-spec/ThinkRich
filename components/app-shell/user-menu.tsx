@@ -3,83 +3,75 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { signOut } from "@/app/login/actions";
+import { initials } from "@/lib/initials";
 import { Icon } from "./icons";
 
-// The "You" menu in the header: shows who is signed in and where to go for
-// account actions. Notifications are a separate header control. Closes on
-// outside-click and Escape; sign-out posts the existing server action.
-export function UserMenu({
-  name,
-  roleLabel,
-  email,
-}: {
-  name: string;
-  roleLabel: string;
-  email: string;
-}) {
+// The account menu in the header: who is signed in, their account page, and
+// sign out. Plain links and a button in a panel, so Tab works as expected.
+// Closes on a click outside, on Escape (focus returns to the button) and when
+// focus leaves it.
+export function UserMenu({ name, roleLabel, email }: { name: string; roleLabel: string; email: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    function onDown(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    function onDown(e: PointerEvent) {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      button.current?.focus();
     }
-    document.addEventListener("mousedown", onDown);
+    document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("pointerdown", onDown);
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
 
-  const initial = (name || email || "?").trim().charAt(0).toUpperCase();
+  const row =
+    "flex min-h-11 w-full items-center gap-3 px-4 text-left text-base text-foreground transition-colors hover:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
   return (
-    <div ref={ref} className="relative">
+    <div
+      ref={ref}
+      className="relative shrink-0"
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
+        ref={button}
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-haspopup="menu"
         aria-expanded={open}
-        className="flex min-h-11 items-center gap-2 rounded-full border border-border bg-surface py-1 pl-2 pr-2.5 lg:pl-1 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:min-h-9"
+        aria-label={`Your account${name ? `, ${name}` : ""}${roleLabel ? `, ${roleLabel}` : ""}`}
+        className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-md px-1 text-foreground transition-colors hover:bg-selected focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:h-10"
       >
-        <span className="grid size-7 place-items-center rounded-full bg-primary text-xs text-primary-foreground">
-          {initial}
+        <span className="grid size-8 place-items-center rounded-full bg-nav-active text-xs font-semibold text-primary">
+          {initials(name || email)}
         </span>
-        <span className="hidden max-w-32 truncate sm:inline">{name || "You"}</span>
-        <Icon name="chevron" className="size-4 text-muted" />
+        <Icon name="chevron" className="hidden size-4 md:block" />
       </button>
 
       {open ? (
-        <div
-          role="menu"
-          className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-card border border-border bg-surface shadow-lg"
-        >
+        <div className="absolute right-0 top-full z-50 mt-2 w-66 overflow-hidden rounded-lg border border-border-strong bg-surface shadow-lg">
           <div className="border-b border-border px-4 py-3">
-            <p className="truncate text-sm font-semibold text-foreground">{name || "Your account"}</p>
-            <p className="truncate text-xs text-muted">{roleLabel}</p>
-            {email ? <p className="mt-0.5 truncate text-xs text-muted">{email}</p> : null}
+            <p className="text-base font-semibold text-foreground">{name || "Your account"}</p>
+            <p className="text-sm text-muted">{roleLabel}</p>
+            {email ? <p className="text-sm break-words text-muted">{email}</p> : null}
           </div>
-          <Link
-            href="/app/account"
-            role="menuitem"
-            onClick={() => setOpen(false)}
-            className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-foreground transition-colors hover:bg-surface-muted"
-          >
-            <Icon name="profile" className="size-4 text-muted" />
+          <Link href="/app/account" onClick={() => setOpen(false)} className={row}>
+            <Icon name="profile" className="size-5 text-muted" />
             Your account
           </Link>
           <form action={signOut} className="border-t border-border">
-            <button
-              type="submit"
-              role="menuitem"
-              className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-foreground transition-colors hover:bg-surface-muted"
-            >
-              <Icon name="signout" className="size-4 text-muted" />
+            <button type="submit" className={row}>
+              <Icon name="signout" className="size-5 text-muted" />
               Sign out
             </button>
           </form>

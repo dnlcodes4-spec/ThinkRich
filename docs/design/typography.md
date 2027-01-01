@@ -4,6 +4,10 @@ Type is the primary carrier of information, so it must be legible for everyone â
 members reading on small, low-cost phones in bright sunlight. Rules here favour **clarity and
 size over density**.
 
+> **Signed-in app and sign-in page:** Inter for everything, on a 1.125 scale (13, 14, 16, 18, 20, 23, 29, 36),
+> with 13px as the smallest text. See [ADR-0022](../architecture/decisions/0022-dashboard-surface-inter-and-navy-only.md).
+> The rest of this page describes the public pages.
+
 ## Typeface
 
 Chosen deliberately (see [ADR-0009](../architecture/decisions/0009-type-system.md)); Geist was the

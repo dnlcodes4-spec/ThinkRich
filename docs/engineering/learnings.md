@@ -363,3 +363,9 @@ history, or an existing doc.
   `vietnamese` file. Check claims like this in a browser (CDP `CSS.getPlatformFontsForNode`): the
   `latin-ext` range lists ṣ and ₦, but these typefaces have no glyph for either.
 - **Action:** all fonts are in `app/fonts/` and load with `next/font/local`.
+
+### 2027-01-01 - Chrome spends the first Escape on clearing a search box
+- **Context:** the phone's full-screen person search is a native `<dialog>`, which normally closes on Escape.
+- **Lesson:** inside `<input type="search">` the first Escape clears the text and the dialog stays open. Unit
+  tests do not show this, because jsdom has neither behaviour.
+- **Action:** handle Escape on the dialog itself, and check keyboard behaviour in a real browser.

@@ -9,6 +9,13 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
 ## [Unreleased]
 
 ### Added
+- **Find a person from any page** (CR-0034). Coordinators and partner admins can search by name or
+  membership number from the header. It shows up to five voters and three team members, and opens the full
+  list. Results follow the same area limits as the voters list, and searches stay out of web addresses.
+- **New dashboard menu, header and sign-in page** (CR-0034, ADR-0022). The side menu is grouped, shows
+  how many corrections are waiting, and lights up one place at a time. Registering is a button in the header.
+  On phones, More is a page instead of a pop-up. Members get a bar across the top on a computer. The logo
+  has navy letters on white, where its white letters could not be seen.
 - **SQL suites run automatically.** `npm run test:sql` runs every suite in `supabase/tests`
   against production, each in a rolled-back transaction, after any migration production has not
   applied yet; CI runs it on pull requests from this repository (ADR-0019), behind the `production-sql`
