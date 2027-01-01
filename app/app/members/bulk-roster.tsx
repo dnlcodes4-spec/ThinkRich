@@ -1,16 +1,20 @@
 "use client";
 
-import { useActionState, useEffect, useEffectEvent, useState } from "react";
+import { useActionState, useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { StatusPill, type MemberStatus } from "@/components/ui/status-pill";
-import { MemberLoginCell } from "./member-login-cell";
-import { MemberLifecycleCell } from "./member-lifecycle-cell";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/app-shell/icons";
 import { Modal, ModalActions } from "@/components/ui/modal";
 import { Textarea } from "@/components/ui/textarea";
 import { useActionFeedback } from "@/components/ui/use-action-feedback";
+import { cn } from "@/lib/cn";
+import { shortDate } from "@/lib/dates";
+import { counted } from "@/lib/home";
 import { bulkNotify, type BulkNotifyState } from "./bulk-actions";
+import type { DeleteGate } from "./lifecycle";
+import { MemberLoginCell } from "./member-login-cell";
+import { RowActions } from "./row-actions";
 
 export type BulkRow = {
   id: string;
@@ -20,22 +24,42 @@ export type BulkRow = {
   created_at: string;
   email: string | null;
   user_id: string | null;
+  /** "Oregun, Ikeja". Left out for a leader, whose voters share one place. */
+  place?: string;
+  /** Paused voters only. */
+  gate?: DeleteGate;
 };
 
 const initial: BulkNotifyState = { status: "idle" };
+const th = "px-3 py-3 text-left text-xs font-semibold text-muted";
+const td = "px-3 py-2";
 
-// The roster with multi-select and a bulk message bar (CR-0031). Selection lives
-// in client state (plain checkboxes), NOT a form, so the per-row login/lifecycle
-// forms are never nested inside it. The pop-up holds its own form that posts the
-// selected ids. Authorization is re-checked server-side under the caller's RLS.
+/** What a phone says instead of the login column. Nothing when all is well. */
+function loginNote(r: BulkRow): string | null {
+  if (r.user_id || r.status === "deleted") return null;
+  return r.email ? "No app login yet" : "No email, so no app login";
+}
+
+// The list with multi-select and a message bar (CR-0031). What is ticked lives in
+// client state, NOT a form, so the forms inside a row are never nested in one.
+// The pop-up holds its own form that posts the chosen ids. Authorization is
+// re-checked server-side under the caller's RLS.
 export function BulkRoster({
   rows,
-  retention,
+  noun = "voter",
+  filterButton,
+  empty,
 }: {
   rows: BulkRow[];
-  retention: Record<string, string>;
+  noun?: "voter" | "member";
+  /** Sits beside Select on a phone. */
+  filterButton?: ReactNode;
+  /** Shown in place of the list when there are no rows. */
+  empty?: ReactNode;
 }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Phones show the boxes only after Select is pressed.
+  const [selecting, setSelecting] = useState(false);
   const [writing, setWriting] = useState(false);
 
   const toggle = (id: string) =>
@@ -45,122 +69,164 @@ export function BulkRoster({
       else next.add(id);
       return next;
     });
-  const allShownSelected = rows.length > 0 && rows.every((r) => selected.has(r.id));
-  const toggleAll = () =>
-    setSelected(allShownSelected ? new Set() : new Set(rows.map((r) => r.id)));
-
-  const hasFrozen = rows.some((r) => r.status === "frozen");
-  const registered = (iso: string) =>
-    new Date(iso).toLocaleDateString("en-NG", { year: "numeric", month: "short", day: "numeric" });
+  // Only what is on screen counts: nobody is messaged who cannot be seen here.
+  const picked = rows.filter((r) => selected.has(r.id));
+  const all = rows.length > 0 && picked.length === rows.length;
+  const clear = () => setSelected(new Set());
 
   return (
-    <div className="mt-8">
-      {/* Desktop table */}
-      <div className="hidden overflow-x-auto rounded-card border border-border lg:block">
-        <table className="w-full text-sm">
-          <caption className="sr-only">Registered voters in your scope</caption>
-          <thead>
-            <tr className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted">
-              <th className="w-10 px-3 py-2">
-                <input
-                  type="checkbox"
-                  checked={allShownSelected}
-                  onChange={toggleAll}
-                  aria-label="Select all on this page"
-                  className="size-4 accent-primary"
-                />
-              </th>
-              <th className="px-3 py-2">Voter</th>
-              <th className="px-3 py-2">Number</th>
-              <th className="px-3 py-2">Registered</th>
-              <th className="px-3 py-2">Status</th>
-              <th className="px-3 py-2">Login</th>
-              {hasFrozen ? <th className="px-3 py-2">Actions</th> : null}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-b border-border last:border-0">
-                <td className="px-3 py-2">
-                  <input
-                    type="checkbox"
-                    checked={selected.has(r.id)}
-                    onChange={() => toggle(r.id)}
-                    aria-label={`Select ${r.full_name}`}
-                    className="size-4 accent-primary"
-                  />
-                </td>
-                <td className="px-3 py-2">
-                  <Link href={`/app/members/${r.id}`} className="font-medium text-primary underline-offset-4 hover:underline">
-                    {r.full_name}
-                  </Link>
-                </td>
-                <td className="px-3 py-2 font-mono">{r.membership_number}</td>
-                <td className="px-3 py-2">{registered(r.created_at)}</td>
-                <td className="px-3 py-2"><StatusPill status={r.status} /></td>
-                <td className="px-3 py-2"><MemberLoginCell id={r.id} name={r.full_name} hasLogin={!!r.user_id} hasEmail={!!r.email} /></td>
-                {hasFrozen ? (
-                  <td className="px-3 py-2">
-                    {r.status === "frozen" ? (
-                      <MemberLifecycleCell id={r.id} name={r.full_name} status={r.status} retentionUntil={retention[r.id] ?? null} />
-                    ) : null}
-                  </td>
-                ) : null}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div className="flex flex-col gap-4">
+      <div className="flex gap-3 *:flex-1 lg:hidden">
+        {filterButton}
+        {rows.length > 0 ? (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setSelecting((v) => !v);
+              clear();
+            }}
+          >
+            {selecting ? "Done" : "Select"}
+          </Button>
+        ) : null}
       </div>
 
-      {/* Mobile cards */}
-      <ul className="flex flex-col gap-3 lg:hidden">
-        {rows.map((r) => (
-          <li key={r.id} className="rounded-card border border-border bg-surface p-4">
-            <div className="flex items-start gap-3">
-              <input
-                type="checkbox"
-                checked={selected.has(r.id)}
-                onChange={() => toggle(r.id)}
-                aria-label={`Select ${r.full_name}`}
-                className="mt-1 size-4 accent-primary"
-              />
-              <div className="min-w-0 flex-1">
-                <Link href={`/app/members/${r.id}`} className="font-semibold text-foreground underline-offset-4 hover:underline">
-                  {r.full_name}
-                </Link>
-                <p className="font-mono text-xs text-muted">{r.membership_number}</p>
-                <p className="mt-1 text-xs text-muted">Registered {registered(r.created_at)}</p>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <StatusPill status={r.status} />
-                  {r.status === "frozen" ? (
-                    <MemberLifecycleCell id={r.id} name={r.full_name} status={r.status} retentionUntil={retention[r.id] ?? null} />
-                  ) : (
-                    <MemberLoginCell id={r.id} name={r.full_name} hasLogin={!!r.user_id} hasEmail={!!r.email} />
-                  )}
-                </div>
-              </div>
-            </div>
-          </li>
-        ))}
-      </ul>
+      {rows.length === 0 ? (
+        empty
+      ) : (
+        <>
+          <div className="rounded-card border border-border max-lg:hidden">
+            <table className="w-full text-sm">
+              <caption className="sr-only">Registered {noun}s</caption>
+              <thead>
+                <tr className="border-b border-border-strong bg-surface-muted">
+                  <th scope="col" className="w-12 rounded-tl-card py-3 pl-4 text-left">
+                    <input
+                      type="checkbox"
+                      checked={all}
+                      ref={(box) => {
+                        if (box) box.indeterminate = picked.length > 0 && !all;
+                      }}
+                      onChange={() => setSelected(all ? new Set() : new Set(rows.map((r) => r.id)))}
+                      aria-label="Select everyone shown"
+                      className="block size-4.5 accent-primary"
+                    />
+                  </th>
+                  <th scope="col" className={th}>
+                    {noun === "voter" ? "Voter" : "Member"}
+                  </th>
+                  <th scope="col" className={cn(th, "max-xl:hidden")}>
+                    Membership number
+                  </th>
+                  <th scope="col" className={cn(th, "max-xl:hidden")}>
+                    Registered
+                  </th>
+                  <th scope="col" className={th}>
+                    Status
+                  </th>
+                  <th scope="col" className={th}>
+                    App login
+                  </th>
+                  <th scope="col" className="w-14 rounded-tr-card">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr
+                    key={r.id}
+                    className={cn("border-border not-first:border-t", selected.has(r.id) && "bg-selected")}
+                  >
+                    <td className="py-2 pl-4">
+                      <input
+                        type="checkbox"
+                        checked={selected.has(r.id)}
+                        onChange={() => toggle(r.id)}
+                        aria-label={`Select ${r.full_name}`}
+                        className="block size-4.5 accent-primary"
+                      />
+                    </td>
+                    <th scope="row" className={cn(td, "text-left font-normal")}>
+                      <Link
+                        href={`/app/members/${r.id}`}
+                        className="rounded-sm text-base font-semibold break-words text-primary hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      >
+                        {r.full_name}
+                      </Link>
+                      {r.place ? <p className="text-sm text-muted">{r.place}</p> : null}
+                      <p className="font-mono text-sm text-muted xl:hidden">{r.membership_number}</p>
+                    </th>
+                    <td className={cn(td, "font-mono whitespace-nowrap max-xl:hidden")}>{r.membership_number}</td>
+                    <td className={cn(td, "whitespace-nowrap max-xl:hidden")}>{shortDate(r.created_at)}</td>
+                    <td className={td}>
+                      <StatusPill status={r.status} />
+                    </td>
+                    <td className={cn(td, "w-60")}>
+                      <MemberLoginCell
+                        id={r.id}
+                        name={r.full_name}
+                        hasLogin={!!r.user_id}
+                        hasEmail={!!r.email}
+                        removed={r.status === "deleted"}
+                      />
+                    </td>
+                    <td className="py-2 pr-3 pl-1">
+                      <RowActions id={r.id} name={r.full_name} status={r.status} gate={r.gate ?? null} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-      {selected.size > 0 ? (
-        <div className="sticky bottom-20 mt-4 flex items-center gap-2 rounded-card border border-border-strong bg-surface p-2 pl-4 shadow-xl lg:bottom-4">
-          <span className="mr-auto text-base font-semibold text-foreground">{selected.size} selected</span>
-          <Button variant="secondary" size="sm" onClick={() => setSelected(new Set())}>
+          <ul className="border-t border-border-strong lg:hidden">
+            {rows.map((r) => (
+              <PhoneRow
+                key={r.id}
+                row={r}
+                selecting={selecting}
+                on={selected.has(r.id)}
+                onToggle={() => toggle(r.id)}
+              />
+            ))}
+          </ul>
+        </>
+      )}
+
+      {picked.length > 0 ? (
+        // Above the tabs on a phone, which are 4rem tall.
+        <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex items-center gap-2 bg-primary px-4 py-3 text-primary-foreground sm:-mx-6 sm:px-6 lg:bottom-4 lg:mx-0 lg:self-start lg:rounded-md lg:py-2 lg:pr-2 lg:pl-4">
+          <span role="status" className="mr-auto text-base lg:mr-3 lg:text-sm">
+            {counted(picked.length, noun, `${noun}s`)} selected
+          </span>
+          <Button
+            size="sm"
+            onClick={clear}
+            className="border border-graphic focus-visible:outline-white! max-lg:hidden"
+          >
             Clear
           </Button>
-          <Button size="sm" onClick={() => setWriting(true)}>Message them</Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setWriting(true)}
+            className="border-transparent! text-primary! focus-visible:outline-white!"
+          >
+            Message them
+          </Button>
         </div>
       ) : null}
 
       {writing ? (
         <MessageModal
-          people={rows.filter((r) => selected.has(r.id))}
+          people={picked}
+          noun={noun}
           onClose={() => setWriting(false)}
           onSent={() => {
             setWriting(false);
-            setSelected(new Set());
+            setSelecting(false);
+            clear();
           }}
         />
       ) : null}
@@ -168,15 +234,69 @@ export function BulkRoster({
   );
 }
 
+function PhoneRow({
+  row: r,
+  selecting,
+  on,
+  onToggle,
+}: {
+  row: BulkRow;
+  selecting: boolean;
+  on: boolean;
+  onToggle: () => void;
+}) {
+  const note = loginNote(r);
+  const details = (
+    <span className="min-w-0 flex-1 text-sm text-muted">
+      <span className="flex items-start justify-between gap-3">
+        {selecting ? (
+          <span className="min-w-0 text-base font-semibold break-words text-foreground">{r.full_name}</span>
+        ) : (
+          <Link
+            href={`/app/members/${r.id}`}
+            className="min-w-0 text-base font-semibold break-words text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
+          >
+            {r.full_name}
+          </Link>
+        )}
+        <StatusPill status={r.status} />
+      </span>
+      {r.place ? <span className="block">{r.place}</span> : null}
+      <span className="block font-mono">{r.membership_number}</span>
+      {note ? <span className="block">{note}</span> : null}
+    </span>
+  );
+  return (
+    <li className={cn("relative border-b border-border", on && "-mx-4 bg-selected px-4 sm:-mx-6 sm:px-6")}>
+      {selecting ? (
+        // The whole row is the target, not just the box.
+        <label className="flex items-start gap-4 py-3">
+          <input
+            type="checkbox"
+            checked={on}
+            onChange={onToggle}
+            className="mt-0.5 size-5 shrink-0 accent-primary"
+          />
+          <span className="sr-only">Select </span>
+          {details}
+        </label>
+      ) : (
+        <div className="flex py-3">{details}</div>
+      )}
+    </li>
+  );
+}
+
 const MAX = 500;
-const voters = (n: number) => `${n} voter${n === 1 ? "" : "s"}`;
 
 function MessageModal({
   people,
+  noun,
   onClose,
   onSent,
 }: {
   people: BulkRow[];
+  noun: string;
   onClose: () => void;
   onSent: () => void;
 }) {
@@ -188,11 +308,12 @@ function MessageModal({
     if (state.status === "success") sent();
   }, [state]);
 
-  const reach = people.filter((p) => p.user_id).length;
+  const many = (n: number) => counted(n, noun, `${noun}s`);
+  const reach = people.filter((p) => p.user_id && p.status !== "deleted").length;
   const missed = people.length - reach;
 
   return (
-    <Modal wide onClose={onClose} busy={pending} title={`Message ${voters(people.length)}`}>
+    <Modal wide onClose={onClose} busy={pending} title={`Message ${many(people.length)}`}>
       <form action={action} noValidate className="mt-5 flex flex-col gap-4">
         <input type="hidden" name="ids" value={people.map((p) => p.id).join(",")} />
         <Textarea
@@ -209,8 +330,8 @@ function MessageModal({
           <p className="flex items-start gap-3 rounded-md bg-selected p-3 text-sm text-foreground">
             <Icon name="bell" className="size-5 shrink-0 text-primary" />
             {people.length === 1
-              ? "This voter has no app login, so the message cannot reach them."
-              : `${missed} of ${voters(people.length)} ${missed === 1 ? "has" : "have"} no app login, so the message cannot reach them.`}
+              ? `This ${noun} has no app login, so the message cannot reach them.`
+              : `${missed} of ${many(people.length)} ${missed === 1 ? "has" : "have"} no app login, so the message cannot reach them.`}
           </p>
         ) : null}
         <ModalActions apart={false}>
@@ -218,7 +339,7 @@ function MessageModal({
             Cancel
           </Button>
           <Button type="submit" loading={pending} disabled={reach === 0}>
-            {reach === 0 ? "No one to send to" : `Send to ${voters(reach)}`}
+            {reach === 0 ? "No one to send to" : `Send to ${many(reach)}`}
           </Button>
         </ModalActions>
       </form>

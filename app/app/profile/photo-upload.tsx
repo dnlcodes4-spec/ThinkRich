@@ -25,7 +25,7 @@ function Frame({ children }: { children: React.ReactNode }) {
 function Inner({ currentUrl, onReset }: { currentUrl: string | null; onReset: () => void }) {
   const [state, action, pending] = useActionState(uploadPhoto, initial);
   const [preview, setPreview] = useState<string | null>(null);
-  const { error } = useActionFeedback(state, { successMessage: "Photo updated." });
+  const { error } = useActionFeedback(state, { artifact: true });
 
   if (state.status === "success") {
     return (

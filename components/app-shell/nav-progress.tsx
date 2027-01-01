@@ -71,6 +71,8 @@ export function NavProgress() {
         return;
       }
       if (url.origin !== window.location.origin) return;
+      // Files, not pages: the address never changes, so the bar would hang.
+      if (/\/(card|export)$/.test(url.pathname)) return;
       if (url.pathname === window.location.pathname && url.search === window.location.search) return;
       start();
     }

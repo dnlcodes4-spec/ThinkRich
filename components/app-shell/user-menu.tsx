@@ -1,48 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
 import { signOut } from "@/app/login/actions";
+import { popoverRow, usePopover } from "@/components/ui/use-popover";
 import { initials } from "@/lib/initials";
 import { Icon } from "./icons";
 
 // The account menu in the header: who is signed in, their account page, and
-// sign out. Plain links and a button in a panel, so Tab works as expected.
-// Closes on a click outside, on Escape (focus returns to the button) and when
-// focus leaves it.
+// sign out.
 export function UserMenu({ name, roleLabel, email }: { name: string; roleLabel: string; email: string }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    function onDown(e: PointerEvent) {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    }
-    function onKey(e: KeyboardEvent) {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      button.current?.focus();
-    }
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  const row =
-    "flex min-h-11 w-full items-center gap-3 px-4 text-left text-base text-foreground transition-colors hover:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  const { open, setOpen, box, button, onBlur } = usePopover();
+  const row = popoverRow;
 
   return (
     <div
-      ref={ref}
+      ref={box}
       className="relative shrink-0"
-      onBlur={(e) => {
-        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
-      }}
+      onBlur={onBlur}
     >
       <button
         ref={button}

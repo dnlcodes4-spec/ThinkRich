@@ -94,18 +94,31 @@ export async function cancelOptOut(): Promise<void> {
 
 // ─────────────────────────── leader/admin: reactivate / delete ───────────────────────────
 
-export async function reactivateMember(formData: FormData): Promise<void> {
+export type LifecycleResult = { ok: true } | { ok: false; message: string };
+const refused = (message: string): LifecycleResult => ({ ok: false, message });
+/** What to tell someone when the database says no (codes from migration 0063). */
+function whyNot(code: string | undefined, gone: string, other: string) {
+  if (code === "42501") return refused("You cannot do this for this voter.");
+  return refused(code === "P0002" ? gone : other);
+}
+
+export async function reactivateMember(formData: FormData): Promise<LifecycleResult> {
   const c = await caller();
+  if (!c.ok) return refused(c.message);
   // Mirrors the database rule so a member never makes the call.
-  if (!c.ok || c.role === "member") return;
+  if (c.role === "member") return refused("You cannot do this for this voter.");
   const id = z.string().uuid().safeParse(formData.get("member_id"));
-  if (!id.success) return;
+  if (!id.success) return refused("Voter not found.");
 
   const { data, error } = await c.supabase.rpc("reactivate_member", { p_member: id.data });
   const member = data?.[0];
   if (error || !member) {
     if (error) console.error("reactivate_member refused", error.code, error.message);
-    return;
+    return whyNot(
+      error?.code,
+      "This membership is no longer paused. Reload the page.",
+      "Could not reactivate this voter. Please try again.",
+    );
   }
 
   // Notify the member that a leader/admin reactivated them (N4).
@@ -125,13 +138,16 @@ export async function reactivateMember(formData: FormData): Promise<void> {
     subjectId: id.data,
   });
   revalidatePath("/app/members");
+  revalidatePath("/app/members/[id]", "page");
+  return { ok: true };
 }
 
-export async function deleteMember(formData: FormData): Promise<void> {
+export async function deleteMember(formData: FormData): Promise<LifecycleResult> {
   const c = await caller();
-  if (!c.ok || c.role === "member") return;
+  if (!c.ok) return refused(c.message);
+  if (c.role === "member") return refused("You cannot do this for this voter.");
   const id = z.string().uuid().safeParse(formData.get("member_id"));
-  if (!id.success) return;
+  if (!id.success) return refused("Voter not found.");
 
   // Erases PII, releases the VIN, removes a member-role login profile and
   // resolves the request, in one transaction, after checking scope and the
@@ -140,7 +156,11 @@ export async function deleteMember(formData: FormData): Promise<void> {
   const removed = data?.[0];
   if (error || !removed) {
     if (error) console.error("delete_member refused", error.code, error.message);
-    return;
+    return whyNot(
+      error?.code,
+      "This membership cannot be deleted yet. Nothing was deleted.",
+      "Could not delete this voter. Nothing was deleted. Please try again.",
+    );
   }
 
   // The photo and the login live outside Postgres, so they go after the
@@ -157,4 +177,6 @@ export async function deleteMember(formData: FormData): Promise<void> {
   });
 
   revalidatePath("/app/members");
+  revalidatePath("/app/members/[id]", "page");
+  return { ok: true };
 }

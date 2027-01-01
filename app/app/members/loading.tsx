@@ -1,19 +1,19 @@
+import { PageMain } from "@/components/app-shell/page";
 import { LoadingRegion, Skeleton, SkeletonHeader } from "@/components/ui/skeleton";
 
-// Roster shape: heading, search bar, then rows. Matches the real page so the
-// layout does not shift when the members arrive.
+// The list's shape: heading, filters, then rows, so nothing jumps when it arrives.
 export default function MembersLoading() {
   return (
-    <main className="app-fade-in mx-auto w-full max-w-4xl flex-1 px-6 py-12">
-      <LoadingRegion label="Loading voters">
+    <PageMain>
+      <LoadingRegion label="Loading">
         <SkeletonHeader />
-        <Skeleton className="mt-6 h-11 w-full" />
-        <div className="mt-8 flex flex-col gap-2">
-          {Array.from({ length: 5 }, (_, i) => (
-            <Skeleton key={i} className="h-14 rounded-card" />
+        <Skeleton className="mt-6 h-12 w-full lg:h-10 lg:max-w-190" />
+        <div className="mt-6 flex flex-col gap-px overflow-hidden rounded-card">
+          {Array.from({ length: 8 }, (_, i) => (
+            <Skeleton key={i} className="h-16 rounded-none" />
           ))}
         </div>
       </LoadingRegion>
-    </main>
+    </PageMain>
   );
 }

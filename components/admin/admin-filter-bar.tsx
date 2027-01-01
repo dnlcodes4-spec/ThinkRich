@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { geoOptions, type GeoLevel } from "./geo-options";
 import type { GeoFilter } from "@/lib/admin-list";
 
 // A shared, no-JS filter bar for the admin lists (CR-0028): a GET form with an
@@ -25,7 +25,7 @@ type Props = {
   showGeo?: boolean;
   /** Deepest geographic level offered (default polling_unit). Caps the cascade for
    *  surfaces whose rows only reach a given level, e.g. a Team tier of State admins. */
-  maxDepth?: "state" | "lga" | "ward" | "polling_unit";
+  maxDepth?: GeoLevel;
   /** Omit to hide the status select. */
   statusOptions?: StatusOption[];
   statusLabel?: string;
@@ -50,32 +50,7 @@ export async function AdminFilterBar({
   hiddenFields = {},
   hasActiveFilters,
 }: Props) {
-  const supabase = showGeo ? await createClient() : null;
-  const depthRank = { state: 0, lga: 1, ward: 2, polling_unit: 3 } as const;
-  const reaches = (level: keyof typeof depthRank) => depthRank[level] <= depthRank[maxDepth];
-
-  // Only load the options for levels the caller can actually pick: a level is
-  // pickable when it is not locked and its parent is chosen (or unscoped).
-  const stateId = locked.state_id ?? current.state_id;
-  const lgaId = locked.lga_id ?? current.lga_id;
-  const wardId = locked.ward_id ?? current.ward_id;
-
-  const [states, lgas, wards, units] = supabase
-    ? await Promise.all([
-        locked.state_id || !reaches("state")
-          ? null
-          : supabase.from("states").select("id, name").order("name").then((r) => r.data ?? []),
-        !locked.lga_id && stateId && reaches("lga")
-          ? supabase.from("lgas").select("id, name").eq("state_id", stateId).order("name").then((r) => r.data ?? [])
-          : null,
-        !locked.ward_id && lgaId && reaches("ward")
-          ? supabase.from("wards").select("id, name").eq("lga_id", lgaId).order("name").then((r) => r.data ?? [])
-          : null,
-        !locked.polling_unit_id && wardId && reaches("polling_unit")
-          ? supabase.from("polling_units").select("id, name").eq("ward_id", wardId).order("name").then((r) => r.data ?? [])
-          : null,
-      ])
-    : [null, null, null, null];
+  const places = showGeo ? await geoOptions(locked, current, maxDepth) : null;
 
   const geoSelect = (
     name: string,
@@ -135,12 +110,12 @@ export async function AdminFilterBar({
         ) : null}
       </div>
 
-      {showGeo ? (
+      {places ? (
         <div className="flex flex-wrap items-end gap-3">
-          {reaches("state") ? geoSelect("state", "State", "All states", states, current.state_id) : null}
-          {reaches("lga") ? geoSelect("lga", "LGA", "All LGAs", lgas, current.lga_id) : null}
-          {reaches("ward") ? geoSelect("ward", "Ward", "All wards", wards, current.ward_id) : null}
-          {reaches("polling_unit") ? geoSelect("pu", "Polling unit", "All polling units", units, current.polling_unit_id) : null}
+          {geoSelect("state", "State", "All states", places.state, current.state_id)}
+          {geoSelect("lga", "LGA", "All LGAs", places.lga, current.lga_id)}
+          {geoSelect("ward", "Ward", "All wards", places.ward, current.ward_id)}
+          {geoSelect("pu", "Polling unit", "All polling units", places.polling_unit, current.polling_unit_id)}
         </div>
       ) : null}
 

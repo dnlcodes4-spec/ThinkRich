@@ -11,6 +11,7 @@ import {
   type GeoFilter,
   type MemberStatusFilter,
 } from "@/lib/admin-list";
+import { counted, number } from "@/lib/home";
 
 // Name + membership number only. The filter bar is a GET form, so `q` reaches
 // URLs and logs; government IDs (NIN/VIN) and contact details (email/phone) must
@@ -69,18 +70,44 @@ export function applyMemberListFilters<T>(query: T, f: MemberListFilters): T {
   if (f.geo.lga_id) q = q.eq("lga_id", f.geo.lga_id);
   if (f.geo.ward_id) q = q.eq("ward_id", f.geo.ward_id);
   if (f.geo.polling_unit_id) q = q.eq("polling_unit_id", f.geo.polling_unit_id);
-  // The no-email quick filter wins over a status choice (deleted rows excluded:
-  // their email is nulled by anonymisation, not a real gap).
+  if (f.status) q = q.eq("status", f.status);
+  // Removed rows are left out: erasing them blanks the email, which is not a gap
+  // anyone can fill.
   if (f.noEmailOnly) q = q.is("email", null).is("user_id", null).neq("status", "deleted");
   else if (f.noLoginOnly) q = q.is("user_id", null).neq("status", "deleted");
-  else if (f.status) q = q.eq("status", f.status);
   return q as T;
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
-/** True when any filter narrows the roster, for the "match your filters" copy. */
-export function hasActiveMemberFilters(f: MemberListFilters): boolean {
-  return Boolean(
-    f.q || f.status || f.noEmailOnly || f.noLoginOnly || f.geo.state_id || f.geo.lga_id || f.geo.ward_id || f.geo.polling_unit_id,
-  );
+/**
+ * How many filters are on. The caller's own area is not one of them: it is
+ * always there, and nobody chose it.
+ */
+export function activeMemberFilters(f: MemberListFilters, locked: GeoFilter): number {
+  const levels = ["state_id", "lga_id", "ward_id", "polling_unit_id"] as const;
+  return [
+    f.q,
+    f.status,
+    f.noEmailOnly || f.noLoginOnly,
+    ...levels.map((level) => f.geo[level] && !locked[level]),
+  ].filter(Boolean).length;
+}
+
+export type RosterCounts = { active: number; paused: number; removed: number };
+
+/** "4,211 records: 4,102 active, 71 paused, 38 removed." */
+export function rosterLine({ active, paused, removed }: RosterCounts, noun: string, place?: string): string {
+  const all = active + paused + removed;
+  const people = counted(all, noun, `${noun}s`);
+  const split = [
+    `${number(active)} active`,
+    paused ? `${number(paused)} paused` : "",
+    removed ? `${number(removed)} removed` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  if (all === 0) return place ? `No ${noun}s in ${place} yet.` : `No ${noun}s yet.`;
+  // Someone who was removed is a record, no longer a voter.
+  if (removed) return `${counted(all, "record", "records")}: ${split}.`;
+  return place ? `${people} in ${place}. ${split}.` : `${people}: ${split}.`;
 }

@@ -12,6 +12,7 @@ import { Modal, ModalActions } from "./modal";
  */
 export function ConfirmSubmit({
   label,
+  about,
   question,
   detail,
   confirmLabel,
@@ -19,6 +20,8 @@ export function ConfirmSubmit({
   loading = false,
 }: {
   label: string;
+  /** Who or what, for a screen reader when many rows have the same button. */
+  about?: string;
   /** The title, e.g. "Reset Musa Ibrahim's password?" */
   question: string;
   /** What will happen, e.g. "Their current password stops working." */
@@ -43,6 +46,7 @@ export function ConfirmSubmit({
     <>
       <Button variant={destructive ? "destructive" : "secondary"} size="sm" onClick={() => setAsking(true)}>
         {label}
+        {about ? <span className="sr-only"> for {about}</span> : null}
       </Button>
       {asking ? (
         <Modal onClose={() => setAsking(false)} title={question} description={detail} busy={busy}>

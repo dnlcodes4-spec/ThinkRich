@@ -9,6 +9,11 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
 ## [Unreleased]
 
 ### Added
+- **New voters list** (CR-0034). Filters apply as soon as they are chosen, and a filtered list can be shared as a
+  link. Each row shows the voter's area and whether they can sign in, with the rest behind a "..." button. On a
+  phone it is a simple list: press a voter to open them, or Select to message several, and add fifty at a time.
+- **New page for one voter**, with the photo, details, app login, role, organisation and correction requests in
+  one place. A paused membership says so at the top, and can be started again there.
 - **New home pages for everyone** (CR-0034). Each home opens with the one number that matters: a leader's first
   ten, the people in a coordinator's area, the people a partner brought in, or the whole movement. Under it are
   the few things worth acting on, then the newest voters. Members see the candidates the movement backs where
@@ -251,6 +256,10 @@ Entries are derived from [Conventional Commits](https://www.conventionalcommits.
   has always permitted it, and the old `NEXT_TIER` table contradicted the database.
 
 ### Fixed
+- **Short messages such as "Photo updated" now appear.** They were written for T-025 but the part that shows
+  them was never added to the app, so nothing was ever seen.
+- Reactivating or deleting a voter says when it did not work. Before, nothing happened and nothing was said.
+- The voters list no longer says "match your filters" when no filter is on.
 - **A list could change by itself after a refused form.** React puts lists back on their first option once a form
   settles, so a second try at a correction could have been sent for the wrong detail.
 - **A second bulk message could not be written** without reloading: after one was sent, every new tick cleared at once.

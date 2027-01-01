@@ -23,6 +23,7 @@ export function Modal({
   busy = false,
   persistent = false,
   wide = false,
+  calm = false,
   children,
 }: {
   onClose: () => void;
@@ -33,6 +34,8 @@ export function Modal({
   /** For something shown once, like a password: only its own button closes it. */
   persistent?: boolean;
   wide?: boolean;
+  /** Starts on the pop-up itself, not its first box, so a phone's keyboard stays down. */
+  calm?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -50,17 +53,19 @@ export function Modal({
     };
     dialog.addEventListener("close", onNativeClose);
     dialog.showModal();
+    if (calm) dialog.focus();
     return () => {
       // Closing it ourselves, before it leaves the page, is what returns the
       // keyboard to the button that opened it.
       dialog.removeEventListener("close", onNativeClose);
       dialog.close();
     };
-  }, []);
+  }, [calm]);
 
   return (
     <dialog
       ref={ref}
+      tabIndex={calm ? -1 : undefined}
       aria-labelledby={titleId}
       aria-describedby={description ? textId : undefined}
       onCancel={(e) => {

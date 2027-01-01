@@ -12,28 +12,31 @@ import { Button } from "@/components/ui/button";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Input } from "@/components/ui/input";
 import { Modal, ModalActions } from "@/components/ui/modal";
+import { useToast } from "@/components/ui/toast";
 import { TempPasswordModal } from "@/components/ui/temp-password-modal";
 
 const initial: ProvisionState = { status: "idle" };
 
-// Per-row login control on the roster. For a voter without a login (but with an
-// email) it creates one; for a voter who already has a login it can reset the
-// password. Either way the one-time temporary password opens in a pop-up (it is
+// Whether a voter can sign in, and the one thing to do about it. For a voter
+// without a login (but with an email) it creates one; for a voter who already has
+// a login it can reset the password. Either way the one-time temporary password opens in a pop-up (it is
 // shown once and never stored, so a reset is the only way to recover a missed one).
 export function MemberLoginCell({
   id,
   name,
   hasLogin,
   hasEmail,
+  removed = false,
 }: {
   id: string;
   name: string;
   hasLogin: boolean;
   hasEmail: boolean;
+  /** Removed from the movement: nothing to offer. */
+  removed?: boolean;
 }) {
   const router = useRouter();
   const [issued, setIssued] = useState<ProvisionState>();
-  const [adding, setAdding] = useState(false);
   // True between Done and the refreshed list arriving.
   const [created, setCreated] = useState(false);
   const [provState, provAction, provPending] = useActionState(provisionMemberLoginAction, initial);
@@ -49,65 +52,64 @@ export function MemberLoginCell({
   }
 
   function done() {
+    const made = !!issued?.tempPassword;
     setIssued(undefined);
     if (hasLogin) return;
     // The actions do not refresh the list themselves: that would take the password
     // away before it was copied. Now it is safe to.
-    setCreated(true);
+    // An email can be saved without a login: then the list offers to create one.
+    if (made) setCreated(true);
     router.refresh();
   }
 
-  let cell;
+  const forWhom = <span className="sr-only"> for {name}</span>;
+  let words = "No login yet";
+  let control = null;
+  let problem = null;
   if (hasLogin) {
-    cell = (
-      <form action={resetAction} className="flex flex-col items-start gap-1">
+    words = "Has login";
+    control = (
+      <form action={resetAction}>
         <input type="hidden" name="member_id" value={id} />
         <ConfirmSubmit
           label="Reset password"
+          about={name}
           question={`Reset ${name}'s password?`}
           detail="Their current password stops working straight away. You will get a temporary one to give them."
           confirmLabel="Reset password"
           loading={resetPending}
         />
-        <Problem state={resetState} />
       </form>
     );
+    problem = <Problem state={resetState} />;
   } else if (created) {
-    cell = <span className="text-sm text-muted">Has login</span>;
+    words = "Has login";
+  } else if (removed) {
+    words = "No login";
   } else if (!hasEmail) {
     // A voter registered before CR-0025 may have no email. Adding one also
     // creates their login.
-    cell = (
-      <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>
-        Add email
-      </Button>
-    );
+    words = "No email";
+    control = <AddEmail id={id} name={name} onSaved={setIssued} />;
   } else {
-    cell = (
-      <form action={provAction} className="flex flex-col items-start gap-1">
+    control = (
+      <form action={provAction}>
         <input type="hidden" name="member_id" value={id} />
         <Button type="submit" variant="secondary" size="sm" loading={provPending}>
-          Create login
+          Create login{forWhom}
         </Button>
-        <Problem state={provState} />
       </form>
     );
+    problem = <Problem state={provState} />;
   }
 
   return (
     <>
-      {cell}
-      {adding ? (
-        <AddEmailModal
-          id={id}
-          name={name}
-          onClose={() => setAdding(false)}
-          onSaved={(state) => {
-            setAdding(false);
-            setIssued(state);
-          }}
-        />
-      ) : null}
+      <div className="flex items-center justify-between gap-2">
+        <span className={words === "Has login" ? "text-foreground" : "text-muted"}>{words}</span>
+        {control}
+      </div>
+      {problem}
       {issued?.tempPassword ? (
         <TempPasswordModal who={name} value={issued.tempPassword} onDone={done} />
       ) : issued ? (
@@ -131,14 +133,55 @@ function Problem({ state }: { state: ProvisionState }) {
   );
 }
 
+/** Adds a missing email. Without `onSaved` it says what happened by itself. */
+export function AddEmail({
+  id,
+  name,
+  hasLogin = false,
+  onSaved,
+}: {
+  id: string;
+  name: string;
+  /** They sign in already, so no login is made. */
+  hasLogin?: boolean;
+  onSaved?: (state: ProvisionState) => void;
+}) {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [adding, setAdding] = useState(false);
+  return (
+    <>
+      <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>
+        Add email<span className="sr-only"> for {name}</span>
+      </Button>
+      {adding ? (
+        <AddEmailModal
+          id={id}
+          name={name}
+          hasLogin={hasLogin}
+          onClose={() => setAdding(false)}
+          onSaved={(state) => {
+            setAdding(false);
+            if (onSaved) return onSaved(state);
+            toast(state.message ?? "Email saved.", "success");
+            router.refresh();
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
 function AddEmailModal({
   id,
   name,
+  hasLogin,
   onClose,
   onSaved,
 }: {
   id: string;
   name: string;
+  hasLogin: boolean;
   onClose: () => void;
   onSaved: (state: ProvisionState) => void;
 }) {
@@ -154,7 +197,11 @@ function AddEmailModal({
       onClose={onClose}
       busy={pending}
       title={`Add an email for ${name}`}
-      description="This also creates their app login. You will get a temporary password to give them."
+      description={
+        hasLogin
+          ? "They can sign in already, and that does not change."
+          : "This also creates their app login. You will get a temporary password to give them."
+      }
     >
       <form action={action} className="mt-5 flex flex-col gap-4">
         <input type="hidden" name="member_id" value={id} />
@@ -173,7 +220,7 @@ function AddEmailModal({
             Cancel
           </Button>
           <Button type="submit" loading={pending}>
-            Save and create login
+            {hasLogin ? "Save email" : "Save and create login"}
           </Button>
         </ModalActions>
       </form>
