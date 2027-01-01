@@ -17,8 +17,9 @@
 --     wider role, and members moved to a partner since (0056 keeps registered_by).
 --     A coordinator sees voters by area and organisation, so taking them shows
 --     nobody new. A LEADER sees everyone registered under them, wherever they
---     live, so a leader cannot be given voters of this organisation that the
---     caller cannot see. The caller can take those, or someone more senior can.
+--     live. So voters of this organisation that the caller cannot see go to
+--     nobody but the caller: not to a leader, and not to a coordinator whom the
+--     caller could make a leader afterwards. Someone more senior can move them.
 -- Who looks after a voter changes; nothing else about the voter does.
 --
 -- Rollback: drop function public.hand_over_voters(uuid, uuid). Moved voters stay
@@ -56,7 +57,7 @@ begin
     raise exception 'that person cannot take these voters' using errcode = 'P0002';
   end if;
 
-  if t.role = 'leader' and exists (
+  if t.id <> c.uid and exists (
     select 1 from public.members m
      where m.registered_by = f.id
        and m.partner_id is not distinct from f.partner_id

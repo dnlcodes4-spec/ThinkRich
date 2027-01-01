@@ -106,6 +106,9 @@ update public.members set state_id = 'a0000000-0000-4000-8000-000000000001', lga
  where id = 'e0000000-0000-4000-8000-000000000021';
 select pg_temp.check((select lga_id = 'b0000000-0000-4000-8000-000000000002' from public.members where id = 'e0000000-0000-4000-8000-000000000021'), 'setup: the voter lives in the far LGA');
 select pg_temp.refused('e0000000-0000-4000-8000-000000000001','e0000000-0000-4000-8000-000000000002','e0000000-0000-4000-8000-000000000003','P0002','a leader is not given voters the caller cannot see');
+update public.profiles set role = 'unit_coordinator' where id = 'e0000000-0000-4000-8000-000000000003';
+select pg_temp.refused('e0000000-0000-4000-8000-000000000001','e0000000-0000-4000-8000-000000000002','e0000000-0000-4000-8000-000000000003','P0002','nor is a coordinator the caller could make a leader afterwards');
+update public.profiles set role = 'leader' where id = 'e0000000-0000-4000-8000-000000000003';
 select pg_temp.as_user('e0000000-0000-4000-8000-000000000001');
 select pg_temp.check(public.hand_over_voters('e0000000-0000-4000-8000-000000000002', 'e0000000-0000-4000-8000-000000000001') = 3, 'the caller may take them');
 select pg_temp.check((select count(*) from public.members where id = 'e0000000-0000-4000-8000-000000000021') = 0, 'and still cannot see the one outside their area');
