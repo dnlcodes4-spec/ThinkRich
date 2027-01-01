@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import type { CallerProfile } from "@/lib/auth/caller";
 import { getCallerPartner } from "@/lib/auth/partner";
+import { PageMain } from "@/components/app-shell/page";
 import { buttonClasses } from "@/components/ui/button";
 import { Icon } from "@/components/app-shell/icons";
 import { NigeriaMap, type StateDatum } from "@/components/map/nigeria-map";
@@ -11,7 +12,7 @@ import { placeLine } from "@/lib/person-search";
 import { ROLE_RANK, isNationalTier, isPartnerScoped } from "@/lib/roles";
 import { countOf, fetchOwnMember, type Supabase } from "./data";
 import { HomeHeading } from "./home-heading";
-import { HomeMain, PhoneRegister } from "./home-main";
+import { PhoneRegister } from "./home-main";
 import { NewestPeople } from "./newest-people";
 import { SummaryStrip, membershipItem, unreadItem } from "./summary-strip";
 
@@ -61,7 +62,7 @@ export async function CoordinatorHome({ profile, firstName }: { profile: CallerP
   const canDecide = ROLE_RANK[profile.role] <= ROLE_RANK.state_admin;
 
   return (
-    <HomeMain>
+    <PageMain>
       <HomeHeading
         title={
           total === null
@@ -148,7 +149,7 @@ export async function CoordinatorHome({ profile, firstName }: { profile: CallerP
           }
         />
       )}
-    </HomeMain>
+    </PageMain>
   );
 }
 

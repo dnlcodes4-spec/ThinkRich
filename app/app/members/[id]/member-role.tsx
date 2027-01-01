@@ -1,13 +1,21 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useEffectEvent, useState } from "react";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { FormError } from "@/components/ui/form-error";
+import { Modal, ModalActions } from "@/components/ui/modal";
+import { useActionFeedback } from "@/components/ui/use-action-feedback";
 import { changeRole, type RoleChangeState } from "@/app/app/members/role-actions";
 import { roleLabel, type Role } from "@/lib/terms";
 
 const initial: RoleChangeState = { status: "idle" };
+
+type Props = {
+  profileId: string;
+  name: string;
+  currentRole: Role;
+  options: Role[];
+};
 
 // Promote a voter from their own record (CR-0009 §3.3, T-046).
 //
@@ -16,55 +24,65 @@ const initial: RoleChangeState = { status: "idle" };
 // allowed the upgrade, but nothing offered it. The authorization is still the
 // `profiles_update` policy behind `changeRole`; `options` only decides what the
 // picker lists.
-export function MemberRole({
-  profileId,
-  name,
-  currentRole,
-  options,
-}: {
-  profileId: string;
-  name: string;
-  currentRole: Role;
-  options: Role[];
-}) {
-  const [state, action, pending] = useActionState(changeRole, initial);
-  const choices = options.filter((r) => r !== currentRole);
-  if (choices.length === 0) return null;
+export function MemberRole(props: Props) {
+  const [open, setOpen] = useState(false);
+  if (props.options.every((r) => r === props.currentRole)) return null;
+  return (
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Change role
+      </Button>
+      {open ? <RoleModal {...props} onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
 
-  const isMember = currentRole === "member";
+function RoleModal({ profileId, name, currentRole, options, onClose }: Props & { onClose: () => void }) {
+  const [state, action, pending] = useActionState(changeRole, initial);
+  const [role, setRole] = useState("");
+  const { error } = useActionFeedback(state);
+  const done = useEffectEvent(onClose);
+  useEffect(() => {
+    if (state.status === "success") done();
+  }, [state]);
 
   return (
-    <details className="mt-4 rounded-card border border-border bg-surface-muted p-4">
-      <summary className="-m-4 cursor-pointer p-4 text-sm font-semibold text-foreground">
-        {isMember ? "Promote this voter" : "Change their role"}
-      </summary>
-      {state.status === "success" ? (
-        <p className="mt-4 text-sm font-medium text-success">{state.message}</p>
-      ) : (
-        <form action={action} className="mt-4 grid gap-4 sm:max-w-md">
-          <input type="hidden" name="profile_id" value={profileId} />
-          <Select label="New role" name="new_role" defaultValue="" required>
-            <option value="" disabled>
-              Choose a role
-            </option>
-            {choices.map((r) => (
+    <Modal
+      onClose={onClose}
+      busy={pending}
+      title={`Change ${name}'s role`}
+      description={`Their role now is ${roleLabel(currentRole)}. They keep their membership number and card, and sign in as before.`}
+    >
+      <form action={action} noValidate className="mt-5 flex flex-col gap-4">
+        <input type="hidden" name="profile_id" value={profileId} />
+        <Select
+          label="New role"
+          name="new_role"
+          value={role}
+          onChange={(e) => setRole(e.target.value)}
+          error={error}
+          hint="A role covers the area already on their record."
+        >
+          <option value="" disabled>
+            Choose a role
+          </option>
+          {options
+            .filter((r) => r !== currentRole)
+            .map((r) => (
               <option key={r} value={r}>
                 {roleLabel(r)}
               </option>
             ))}
-          </Select>
-          <p className="text-xs text-muted">
-            {name} keeps their membership number and card, and signs in as before. Their area
-            carries over, so a role needs the full area on record down to the level it covers.
-          </p>
-          {state.status === "error" ? <FormError message={state.message} /> : null}
-          <div>
-            <Button type="submit" variant="secondary" loading={pending}>
-              {isMember ? "Promote" : "Change role"}
-            </Button>
-          </div>
-        </form>
-      )}
-    </details>
+        </Select>
+        <ModalActions apart={false}>
+          <Button variant="secondary" disabled={pending} onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" loading={pending}>
+            Change role
+          </Button>
+        </ModalActions>
+      </form>
+    </Modal>
   );
 }

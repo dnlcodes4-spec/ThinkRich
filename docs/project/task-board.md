@@ -54,7 +54,7 @@ _Not yet refined / not yet Ready._
 **CR-0034: Dashboard redesign (P1), in waves. [Design notes](../design/dashboard-shell-redesign.md):**
 - **T-142**: Shell, person search, phone More page, sign-in page. Built and approved, in review (PR #160). _(CR-0034)_
 - **T-143**: Shared parts and pop-ups: labels, form fields, one modal style, offline, failed and not-found pages. Built and approved, in review. _(CR-0034)_
-- **T-144**: Homes, voters, requests, team, and app access on one page. Homes and the map are built and approved, in review. _(CR-0034)_
+- **T-144**: Homes, voters, requests, team, and app access on one page. Homes and the map are in review (#162). The voters list and the voter page are approved, in review. Correction requests are next. _(CR-0034)_
 - **T-145**: Statistics, navy renumbering, 30-day count migration by state and LGA (then add the column to the homes), and an index on `members.created_at`. _(CR-0034)_
 - **T-146**: Account, member, national and partner screens. _(CR-0034)_
 - **T-147**: Stop preloading the public fonts on dashboard pages. _(CR-0034, ADR-0022)_

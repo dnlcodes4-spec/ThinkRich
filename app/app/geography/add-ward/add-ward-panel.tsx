@@ -28,7 +28,7 @@ export function AddWardPanel({
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [state, action, pending] = useActionState(addWard, initial);
-  const { error } = useActionFeedback(state);
+  const { error } = useActionFeedback(state, { artifact: true });
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

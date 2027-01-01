@@ -378,6 +378,11 @@ history, or an existing doc.
   tests do not show this, because jsdom has neither behaviour.
 - **Action:** handle Escape on the dialog itself, and check keyboard behaviour in a real browser.
 
+### 2027-01-01 - A helper that does nothing outside its provider hides a missing provider
+- **Context:** `useToast` is a no-op without `<ToastProvider>`. The provider was written in T-025 and never mounted, so
+  no toast ever appeared, and every unit test passed because tests add their own provider.
+- **Action:** mounted in `app/app/layout.tsx`. For anything that depends on a provider, check once in the running app.
+
 ### 2027-01-01 - A dialog's "close" event arrives late, and React mounts twice in development
 - **Context:** every pop-up passed its unit tests and none stayed open in the browser.
 - **Lesson:** in development React mounts, unmounts and mounts again. Closing a `<dialog>` queues its `close` event, so

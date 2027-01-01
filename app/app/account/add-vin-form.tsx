@@ -16,7 +16,7 @@ const initial: AddVinState = { status: "idle" };
 export function AddVinForm() {
   const router = useRouter();
   const [state, action, pending] = useActionState(addMyVin, initial);
-  const { error } = useActionFeedback(state);
+  const { error } = useActionFeedback(state, { artifact: true });
   const done = state.status === "success";
 
   useEffect(() => {

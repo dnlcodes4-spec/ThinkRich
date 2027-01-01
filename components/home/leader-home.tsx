@@ -1,10 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
+import { PageMain } from "@/components/app-shell/page";
 import { CopyButton } from "@/components/ui/copy-button";
 import { FIRST_GOAL, cannotSignInDetail, counted, leaderHeadline, number } from "@/lib/home";
 import { countOf, fetchOwnMember } from "./data";
 import { GoalBar } from "./goal-bar";
 import { HomeHeading } from "./home-heading";
-import { HomeMain, PhoneRegister } from "./home-main";
+import { PhoneRegister } from "./home-main";
 import { NewestPeople } from "./newest-people";
 import { SummaryStrip, membershipItem, unreadItem } from "./summary-strip";
 
@@ -44,7 +45,7 @@ export async function LeaderHome({ userId, firstName }: { userId: string; firstN
       : leaderHeadline(count, firstName);
 
   return (
-    <HomeMain>
+    <PageMain>
       <HomeHeading {...head} />
       {/* Past ten the bar goes away and the count keeps rising. */}
       {count !== null && count < FIRST_GOAL ? <GoalBar count={count} /> : null}
@@ -84,6 +85,6 @@ export async function LeaderHome({ userId, firstName }: { userId: string; firstN
         seeAll={count ? `See all ${number(count)}` : "See all voters"}
         emptyText="Register your first voter and they will appear here."
       />
-    </HomeMain>
+    </PageMain>
   );
 }

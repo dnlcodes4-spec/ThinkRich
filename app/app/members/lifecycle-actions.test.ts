@@ -91,4 +91,12 @@ describe("member lifecycle through the database functions", () => {
     await deleteMember(form());
     expect(rpc).not.toHaveBeenCalled();
   });
+
+  it("says why when the database refuses, instead of doing nothing", async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: "P0002", message: "membership is not paused" } });
+    expect(await reactivateMember(form())).toMatchObject({ ok: false, message: expect.stringMatching(/no longer paused/) });
+    expect(await deleteMember(form())).toMatchObject({ ok: false, message: expect.stringMatching(/Nothing was deleted/) });
+    rpc.mockResolvedValue({ data: null, error: { code: "42501", message: "outside your scope" } });
+    expect(await reactivateMember(form())).toMatchObject({ ok: false, message: expect.stringMatching(/cannot do this/) });
+  });
 });

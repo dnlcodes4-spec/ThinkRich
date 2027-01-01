@@ -140,6 +140,17 @@ Home pages as built (approved by Daniel, 2027-01-01). Where they differ from the
 - "No email" leaves out staff whose membership has no email but who already sign in. A partner's headline counts its
   members only, so a new partner starts at 0 rather than at its own account.
 
+Voters list and voter page as built (approved by the owner, 2027-01-01). Where they differ from the boards, and why:
+
+- A paused voter shows their real login, not "Cannot sign in": they can sign in, and that is how they start again.
+- 50 rows a page, not 10. "Clear filters" also sits in the row, and "Export CSV" is under the list on a phone.
+- The voter page has an "App login" line and, when paused, a box with Reactivate and Delete. A phone's list has no
+  buttons, so these had to live somewhere.
+- Correction requests on the voter page keep Approve and Decline until the requests screen is rebuilt.
+- "Download card", not "View card", as on the homes.
+- Filters, page controls and the row menu are shared parts (`components/ui/list-filters.tsx`, `list-pager.tsx`,
+  `use-popover.ts`) for the requests, team and activity lists. Those still use the old bar.
+
 What each role gets: only State and LGA Coordinators see Add ward; Unit Coordinators have no candidates; the
 National Coordinator has no Partners, People or Move; a community partner has Home, Register, Members and Statistics;
 a campaign partner has the coordinator screens plus Activity.

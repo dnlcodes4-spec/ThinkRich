@@ -1,3 +1,4 @@
+import { ToastProvider } from "@/components/ui/toast";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCaller } from "@/lib/auth/caller";
@@ -90,6 +91,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       data-surface="dashboard"
       className={cn(interVariables, "flex min-h-svh flex-1 bg-background text-foreground")}
     >
+      <ToastProvider>
       {/* Suspense: NavProgress reads useSearchParams, which otherwise opts the
           whole shell into client rendering. */}
       <Suspense fallback={null}>
@@ -156,6 +158,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           split (CR-0008) the root layout also renders the umbrella landing,
           which is not installable. */}
       <ServiceWorkerRegistrar />
+      </ToastProvider>
     </div>
   );
 }
