@@ -82,7 +82,10 @@ describe("status parsers", () => {
   });
   it("accepts valid correction statuses, rejects others", () => {
     expect(parseCorrectionStatus("pending")).toBe("pending");
-    expect(parseCorrectionStatus("deleted")).toBeUndefined();
+    expect(parseCorrectionStatus("approved")).toBe("approved");
+    expect(parseCorrectionStatus("any")).toBe("any");
+    expect(parseCorrectionStatus("deleted")).toBe("pending");
+    expect(parseCorrectionStatus(undefined)).toBe("pending");
   });
 });
 

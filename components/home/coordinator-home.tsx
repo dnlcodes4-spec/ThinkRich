@@ -6,10 +6,11 @@ import { PageMain } from "@/components/app-shell/page";
 import { buttonClasses } from "@/components/ui/button";
 import { Icon } from "@/components/app-shell/icons";
 import { NigeriaMap, type StateDatum } from "@/components/map/nigeria-map";
+import { areaPhrase } from "@/lib/area";
 import { daysAgo } from "@/lib/dates";
 import { counted, joinedLine } from "@/lib/home";
 import { placeLine } from "@/lib/person-search";
-import { ROLE_RANK, isNationalTier, isPartnerScoped } from "@/lib/roles";
+import { canReviewCorrections, isNationalTier, isPartnerScoped } from "@/lib/roles";
 import { countOf, fetchOwnMember, type Supabase } from "./data";
 import { HomeHeading } from "./home-heading";
 import { PhoneRegister } from "./home-main";
@@ -59,7 +60,7 @@ export async function CoordinatorHome({ profile, firstName }: { profile: CallerP
     (!national && noEmail === null) ||
     (!community && pending === null);
   // The roles review_change_request (0062) accepts: State Coordinators and up.
-  const canDecide = ROLE_RANK[profile.role] <= ROLE_RANK.state_admin;
+  const canDecide = canReviewCorrections(profile.role);
 
   return (
     <PageMain>
@@ -173,24 +174,6 @@ async function nationwideTotal(supabase: Supabase): Promise<number | null> {
     return null;
   }
   return Number(data ?? 0);
-}
-
-// "in Lagos", "in Oregun ward". A polling unit's name is a full address, too
-// long for a headline.
-async function areaPhrase(supabase: Supabase, p: CallerProfile): Promise<string | null> {
-  const [table, id, after] =
-    p.role === "state_admin"
-      ? (["states", p.state_id, ""] as const)
-      : p.role === "lg_admin"
-        ? (["lgas", p.lga_id, ""] as const)
-        : p.role === "ward_admin"
-          ? (["wards", p.ward_id, " ward"] as const)
-          : ([null, null, ""] as const);
-  if (!table) return p.role === "unit_coordinator" ? "in your polling unit" : null;
-  if (!id) return null;
-  const { data, error } = await supabase.from(table).select("name").eq("id", id).maybeSingle();
-  if (error) console.error(`[home] area name failed: ${error.code}`);
-  return data ? `in ${data.name}${after}` : null;
 }
 
 async function newestInScope(supabase: Supabase, withState: boolean) {

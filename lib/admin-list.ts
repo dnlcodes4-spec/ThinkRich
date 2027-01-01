@@ -74,10 +74,10 @@ export function parseMemberStatus(raw: string | undefined): MemberStatusFilter |
 export const CORRECTION_STATUSES = ["pending", "approved", "rejected"] as const;
 export type CorrectionStatusFilter = (typeof CORRECTION_STATUSES)[number];
 
-export function parseCorrectionStatus(raw: string | undefined): CorrectionStatusFilter | undefined {
-  return (CORRECTION_STATUSES as readonly string[]).includes(raw ?? "")
-    ? (raw as CorrectionStatusFilter)
-    : undefined;
+/** The list opens on what is waiting. "any" is every request. */
+export function parseCorrectionStatus(raw: string | undefined): CorrectionStatusFilter | "any" {
+  if (raw === "any") return "any";
+  return CORRECTION_STATUSES.find((s) => s === raw) ?? "pending";
 }
 
 /**

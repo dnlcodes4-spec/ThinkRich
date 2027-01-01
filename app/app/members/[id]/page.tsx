@@ -5,14 +5,15 @@ import { createClient } from "@/lib/supabase/server";
 import { requireCaller } from "@/lib/auth/caller";
 import { tryCreateAdminClient } from "@/lib/supabase/admin";
 import { StatusPill, type MemberStatus } from "@/components/ui/status-pill";
-import { isNationalTier, isPartnerScoped, roleLabel } from "@/lib/terms";
+import { canReviewCorrections } from "@/lib/roles";
+import { roleLabel } from "@/lib/terms";
 import { PageHeading, PageMain } from "@/components/app-shell/page";
 import { Icon } from "@/components/app-shell/icons";
 import { getCallerPartner } from "@/lib/auth/partner";
 import { shortDate } from "@/lib/dates";
 import { placeLine } from "@/lib/person-search";
 import { fieldLabel } from "../change-request-fields";
-import { reviewChangeRequest } from "../detail-actions";
+import { Decide } from "../decide";
 import { LeaderPhotoUpload } from "./leader-photo";
 import { PausedActions } from "../lifecycle";
 import { AddEmail, MemberLoginCell } from "../member-login-cell";
@@ -20,7 +21,7 @@ import { deleteGates, shownName } from "../records";
 import { MoveMember } from "./move-member";
 import { MemberRole } from "./member-role";
 import { isChangeableRole, manageableRoles, ROLE_RANK, type Role } from "@/app/app/admin/new-account/tiers";
-import { Button, buttonClasses } from "@/components/ui/button";
+import { buttonClasses } from "@/components/ui/button";
 import { Section } from "./section";
 
 export const metadata: Metadata = {
@@ -89,7 +90,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
     roleOptions.length > 0 &&
     ROLE_RANK[currentRole] > ROLE_RANK[me.role as Role];
 
-  const canReview = isNationalTier(me.role) || isPartnerScoped(me.role) || me.role === "state_admin";
+  const canReview = canReviewCorrections(me.role);
   const requests = reqs.data ?? [];
   const card =
     status === "active" ? (
@@ -259,10 +260,13 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
                         <StatusPill status={r.status as MemberStatus} className="max-sm:mt-0.5" />
                       </div>
                       {canReview && r.status === "pending" ? (
-                        <div className="flex gap-2 max-sm:*:flex-1">
-                          <Decide id={r.id} decision="reject" label="Decline" />
-                          <Decide id={r.id} decision="approve" label="Approve" />
-                        </div>
+                        <Decide
+                          compact
+                          id={r.id}
+                          name={name}
+                          field={fieldLabel(r.field)}
+                          canBeTold={!!member.user_id}
+                        />
                       ) : null}
                     </li>
                   ))}
@@ -285,17 +289,5 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
       <dt className="text-sm text-muted sm:w-52 sm:shrink-0 sm:text-base">{label}</dt>
       <dd className="min-w-0 flex-1 text-base font-medium break-words text-foreground">{children}</dd>
     </div>
-  );
-}
-
-function Decide({ id, decision, label }: { id: string; decision: "approve" | "reject"; label: string }) {
-  return (
-    <form action={reviewChangeRequest}>
-      <input type="hidden" name="request_id" value={id} />
-      <input type="hidden" name="decision" value={decision} />
-      <Button type="submit" variant="secondary" size="sm" className="w-full">
-        {label}
-      </Button>
-    </form>
   );
 }

@@ -47,6 +47,11 @@ export function isCoordinator(role: Role | string | null | undefined): boolean {
   return known(role) && ROLE_RANK[role] < ROLE_RANK.leader;
 }
 
+/** Who may apply or decline a correction: the roles review_change_request (0062) accepts. */
+export function canReviewCorrections(role: Role | string | null | undefined): boolean {
+  return known(role) && ROLE_RANK[role] <= ROLE_RANK.state_admin;
+}
+
 /**
  * Country-wide authority: the National Coordinator and everyone above. A partner
  * admin shares the national rank but its authority is its partition, not the

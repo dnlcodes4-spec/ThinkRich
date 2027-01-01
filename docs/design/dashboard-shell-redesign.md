@@ -146,10 +146,17 @@ Voters list and voter page as built (approved by the owner, 2027-01-01). Where t
 - 50 rows a page, not 10. "Clear filters" also sits in the row, and "Export CSV" is under the list on a phone.
 - The voter page has an "App login" line and, when paused, a box with Reactivate and Delete. A phone's list has no
   buttons, so these had to live somewhere.
-- Correction requests on the voter page keep Approve and Decline until the requests screen is rebuilt.
+- Correction requests on the voter page have Apply and Decline, the same as the requests screen.
 - "Download card", not "View card", as on the homes.
 - Filters, page controls and the row menu are shared parts (`components/ui/list-filters.tsx`, `list-pager.tsx`,
   `use-popover.ts`) for the requests, team and activity lists. Those still use the old bar.
+
+Correction requests as built (approved by the owner, 2027-01-01). Where it differs from the boards, and why:
+
+- "View voter" is on the phone too, beside the name.
+- After a decision the next request opens by itself. On a phone you go back to the list.
+- Someone with no app login gets no notification, so the line says to tell them yourself.
+- A partner organisation's staff wait for "your Partner Admin", not a State Coordinator.
 
 What each role gets: only State and LGA Coordinators see Add ward; Unit Coordinators have no candidates; the
 National Coordinator has no Partners, People or Move; a community partner has Home, Register, Members and Statistics;
