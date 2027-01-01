@@ -32,19 +32,16 @@ export function DataTable<T>({
   className,
 }: DataTableProps<T>) {
   return (
-    <div className={cn("overflow-x-auto", className)}>
-      <table className="w-full border-collapse overflow-hidden rounded-card border border-border text-sm">
+    <div className={cn("overflow-x-auto rounded-card border border-border", className)}>
+      <table className="w-full border-collapse text-sm">
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead>
-          <tr>
+          <tr className="border-b border-border-strong bg-surface-muted">
             {columns.map((column) => (
               <th
                 key={column.key}
                 scope="col"
-                className={cn(
-                  "border-b border-border bg-surface-muted px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-muted",
-                  column.className,
-                )}
+                className={cn("px-4 py-3 text-left text-xs font-semibold text-muted", column.className)}
               >
                 {column.header}
               </th>
@@ -53,15 +50,9 @@ export function DataTable<T>({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={getRowKey(row)}>
+            <tr key={getRowKey(row)} className="border-border not-first:border-t">
               {columns.map((column) => (
-                <td
-                  key={column.key}
-                  className={cn(
-                    "border-b border-border px-4 py-3 last:[&>*]:mb-0",
-                    column.className,
-                  )}
-                >
+                <td key={column.key} className={cn("px-4 py-3 text-foreground", column.className)}>
                   {column.render(row)}
                 </td>
               ))}

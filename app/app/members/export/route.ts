@@ -119,6 +119,7 @@ export async function GET(request: Request) {
   if (filters.geo.state_id || filters.geo.lga_id || filters.geo.ward_id || filters.geo.polling_unit_id) kinds.push("area");
   if (filters.status) kinds.push("status");
   if (filters.noEmailOnly) kinds.push("no-email");
+  if (filters.noLoginOnly) kinds.push("no-login");
   await logActivityAs(profile.id, {
     action: "roster.exported",
     summary: `Exported ${rows.length} voter${rows.length === 1 ? "" : "s"} to CSV${kinds.length ? ` (filtered by ${kinds.join(", ")})` : ""}`,

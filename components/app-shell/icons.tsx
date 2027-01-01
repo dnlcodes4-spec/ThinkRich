@@ -30,7 +30,8 @@ export type IconName =
   | "log"
   | "health"
   | "check"
-  | "alert";
+  | "alert"
+  | "announce";
 
 const paths: Record<IconName, React.ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5" />,
@@ -121,6 +122,7 @@ const paths: Record<IconName, React.ReactNode> = {
       <path d="M12 7.5v5.5M12 16.3v.1" />
     </>
   ),
+  announce: <path d="M4 10v4h3l8 4V6l-8 4zM18.5 9.5a4 4 0 0 1 0 5" />,
   plus: <path d="M12 5v14M5 12h14" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   "add-place": <path d="M12 3 3 8l9 5 9-5-9-5ZM3 13l6 3.3M18 14v7M14.5 17.5h7" />,

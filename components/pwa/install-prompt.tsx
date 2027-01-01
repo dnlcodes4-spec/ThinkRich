@@ -60,10 +60,9 @@ export function InstallPrompt() {
     <div className="rounded-card border border-border bg-surface p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold text-foreground">Install the app</p>
-          <p className="mt-0.5 text-xs text-muted">
-            Add ThinkRich to your home screen for quick access and a full-screen, app-like
-            experience.
+          <p className="text-base font-semibold text-foreground">Install the app</p>
+          <p className="mt-0.5 text-sm text-muted">
+            Add Think-Winners to your home screen and open it like any other app.
           </p>
         </div>
         <Button variant="secondary" size="sm" className="shrink-0" onClick={() => setDismissed(true)}>
@@ -76,7 +75,7 @@ export function InstallPrompt() {
           Add to home screen
         </Button>
       ) : isIOS ? (
-        <p className="mt-3 text-xs text-muted">
+        <p className="mt-3 text-sm text-muted">
           On iPhone or iPad: tap the <span aria-hidden="true">⎋</span> Share button, then{" "}
           <strong className="font-semibold text-foreground">Add to Home Screen</strong>.
         </p>
