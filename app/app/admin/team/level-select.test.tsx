@@ -17,7 +17,7 @@ describe("LevelSelect", () => {
         ]}
       />,
     );
-    const select = screen.getByRole("combobox", { name: "Show" });
+    const select = screen.getByRole("combobox", { name: "Role" });
     expect(select).toHaveValue("state_admin");
     await userEvent.selectOptions(select, "Leaders");
     expect(push).toHaveBeenCalledWith("/app/admin/team?level=leader");

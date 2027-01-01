@@ -81,9 +81,37 @@ export const LEVEL_LABEL: Record<Exclude<GeoLevel, null>, string> = {
 };
 
 
-const GEO_ORDER: GeoLevel[] = ["state", "lga", "ward", "polling_unit"];
+/** Said before a State Coordinator leaves the post: the database closes a state
+ *  that has none left (0031). */
+export function leavingNote(role: Role | null, state?: string | null): string | undefined {
+  if (role !== "state_admin") return undefined;
+  return `If they are the only State Coordinator for ${state ?? "their state"}, no one can register there until it has one again.`;
+}
+
+export type PlaceLevel = Exclude<GeoLevel, null>;
+const GEO_ORDER: PlaceLevel[] = ["state", "lga", "ward", "polling_unit"];
 const SCOPE_COLUMNS = ["state_id", "lga_id", "ward_id", "polling_unit_id"] as const;
 export type ScopeColumn = (typeof SCOPE_COLUMNS)[number];
+export type Scope = Record<ScopeColumn, string | null>;
+
+/** Where each level of an area is kept, and the column of the level above it. */
+export const PLACE = {
+  state: { column: "state_id", table: "states", above: null },
+  lga: { column: "lga_id", table: "lgas", above: "state_id" },
+  ward: { column: "ward_id", table: "wards", above: "lga_id" },
+  polling_unit: { column: "polling_unit_id", table: "polling_units", above: "ward_id" },
+} as const satisfies Record<PlaceLevel, { column: ScopeColumn; table: string; above: ScopeColumn | null }>;
+
+/**
+ * The places a role needs that this person's record lacks, widest first. Moving
+ * an LGA Coordinator to leader needs a ward and a polling unit. A member needs
+ * none: their area comes from their own membership.
+ */
+export function missingLevels(role: Role, has: Scope): PlaceLevel[] {
+  const level = ROLE_LEVEL[role];
+  if (role === "member" || level === null) return [];
+  return GEO_ORDER.slice(0, GEO_ORDER.indexOf(level) + 1).filter((l) => !has[PLACE[l].column]);
+}
 
 // Which scope columns must be null for a role at this level. Mirrors
 // `profiles_scope_matches_role` (0040) exactly: a role only keeps the columns

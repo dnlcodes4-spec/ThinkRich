@@ -102,4 +102,14 @@ describe("ListFilters", () => {
     type("ada ");
     expect(router.replace).not.toHaveBeenCalled();
   });
+
+  it("keeps what is not a filter when the filters are cleared", () => {
+    render(
+      <ListFilters basePath="/t" params={{ level: "leader", q: "ada" }} keep={{ level: "leader" }} searchLabel="Name" selects={[]} toggles={[]} active={1}>
+        <FilterRow />
+      </ListFilters>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(router.push).toHaveBeenCalledWith("/t?level=leader", { scroll: false });
+  });
 });

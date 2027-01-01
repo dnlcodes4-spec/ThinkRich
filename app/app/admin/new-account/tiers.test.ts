@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { allowedTargets, isChangeableRole, manageableRoles, scopeColumnsToClear } from "./tiers";
+import { allowedTargets, isChangeableRole, manageableRoles, missingLevels, scopeColumnsToClear } from "./tiers";
 
 // A partner admin shares rank 1 with the national admin, so `allowedTargets`
 // already offers every role strictly below rank 1 and never super_admin,
@@ -63,5 +63,18 @@ describe("role picker for changeRole", () => {
 
   it("offers a leader nothing", () => {
     expect(manageableRoles("leader").filter(isChangeableRole)).toEqual([]);
+  });
+});
+
+describe("missingLevels", () => {
+  const lga = { state_id: "s", lga_id: "l", ward_id: null, polling_unit_id: null };
+  it("is what the role needs and the record lacks, widest first", () => {
+    expect(missingLevels("leader", lga)).toEqual(["ward", "polling_unit"]);
+    expect(missingLevels("ward_admin", lga)).toEqual(["ward"]);
+    expect(missingLevels("state_admin", lga)).toEqual([]);
+    expect(missingLevels("lg_admin", { state_id: null, lga_id: null, ward_id: null, polling_unit_id: null })).toEqual(["state", "lga"]);
+  });
+  it("asks nothing for a member, whose membership has the area", () => {
+    expect(missingLevels("member", lga)).toEqual([]);
   });
 });

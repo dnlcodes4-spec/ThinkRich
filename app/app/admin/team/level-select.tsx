@@ -5,8 +5,8 @@ import { startNavProgress } from "@/components/app-shell/nav-progress";
 import { Select } from "@/components/ui/select";
 
 /**
- * The level filter on a phone. As chips, eight levels filled half the screen
- * before the first name; desktop has the room and keeps them.
+ * Which role is listed, on a phone. As buttons, seven roles filled half the
+ * screen before the first name; a computer has the room and keeps them.
  */
 export function LevelSelect({
   current,
@@ -20,7 +20,7 @@ export function LevelSelect({
     <Select
       // Follow the URL on back/forward, not the last choice made here.
       key={current}
-      label="Show"
+      label="Role"
       defaultValue={current}
       onChange={(e) => {
         startNavProgress();
